@@ -31,6 +31,9 @@ whether you look or not.</p>
     <li><b>Standby</b> (grey): no show is on, so Air Defender is not checking (see <b>Check for aircraft during</b>
         in Settings). It shows the next scheduled show; checks start 2 minutes before it.</li>
     <li><b>Disabled</b> (grey): Air Defender is switched off in Settings.</li>
+    <li><b>EMERGENCY CLOSE</b> (red): someone pressed <b>Emergency close</b> (top right) or ran the Air Defender:
+        Emergency Close command. Every head is closed and stays closed, through restarts too, until <b>Open heads</b>
+        is pressed. It overrides everything, even Air Defender being switched off.</li>
     <li><b>Not running</b> (red): the detection loop has stopped (or has not reported in for 2 minutes). Restart FPPD
         (or reboot). A slow flight-data service does not cause this: it shows as a feed problem.</li>
 </ul>

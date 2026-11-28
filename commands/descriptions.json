@@ -36,5 +36,24 @@
                 "optional": false
             }
         ]
+    },
+    {
+        "name": "Air Defender: Emergency Close",
+        "description": "Closes every moving-head shutter and holds them closed, on this FPP and, if it is the Player, on every Remote, until it is turned Off here or Open heads is pressed on the dashboard. No timer; it stays on through a restart. The same as Emergency close on the dashboard.",
+        "script": "emergency.sh",
+        "args": [
+            {
+                "name": "Action",
+                "description": "On closes the heads, Off opens them, Toggle switches",
+                "type": "string",
+                "contents": [
+                    "On",
+                    "Off",
+                    "Toggle"
+                ],
+                "default": "On",
+                "optional": false
+            }
+        ]
     }
 ]

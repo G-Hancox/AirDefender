@@ -9,6 +9,7 @@
  *   php airdefender_test_cli.php start <seconds>
  *   php airdefender_test_cli.php stop
  *   php airdefender_test_cli.php checknow <minutes>   (0 ends it)
+ *   php airdefender_test_cli.php emergency on|off|toggle
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -41,5 +42,13 @@ if ($action === 'checknow') {
     exit($until ? 0 : 1);
 }
 
-fwrite(STDERR, "Usage: php airdefender_test_cli.php start <seconds> | stop | checknow <minutes>\n");
+if ($action === 'emergency') {
+    $want = strtolower((string) ($argv[2] ?? 'on'));
+    $on = $want === 'toggle' ? airdefender_emergency() === null : $want !== 'off';
+    $ok = airdefender_emergency_set($on, 'FPP command');
+    echo $ok ? ($on ? "Emergency close ON: all heads closed\n" : "Emergency close off\n") : "Could not change emergency close\n";
+    exit($ok ? 0 : 1);
+}
+
+fwrite(STDERR, "Usage: php airdefender_test_cli.php start <seconds> | stop | checknow <minutes> | emergency on|off|toggle\n");
 exit(2);

@@ -268,6 +268,11 @@ arrows), then press the lock again to save it.
 - **View log** shows when the heads were closed and opened, and tests, for **Today**, **Yesterday** (handy when a show
   runs past midnight) or the **Last 7 days**, newest first, with how many times the heads closed. **Everything**
   shows the full log instead.
+- **Emergency close** (top right) closes every moving head at once and holds them closed until you press **Open
+  heads**, which asks first. No timer; it stays on through an FPPD restart or a reboot, and it overrides everything:
+  tests, aircraft checks, show times, even Air Defender being switched off in Settings. Pressed on the Player, the
+  Remotes close too. The banner turns red and says when and from where it was pressed, and the log records pressing
+  and releasing it with the address it came from.
 - **Clear log** deletes the Air Defender log. Otherwise it keeps everything until FPP's own log rotation trims it,
   which only happens once it reaches 10 MB.
 
@@ -278,6 +283,8 @@ Available in playlists, schedules and command presets:
 - **Air Defender: Start Test** (seconds): like Test on the dashboard.
 - **Air Defender: Stop Test**: ends a running test.
 - **Air Defender: Check Now** (minutes, 5 to 720; 0 ends it): tracks aircraft outside show times, like Manual tracking on the dashboard's Test tab. (It keeps its old name so playlists that use it keep working.)
+- **Air Defender: Emergency Close** (On, Off or Toggle): the same as the dashboard's Emergency close button. On a
+  Pi you can wire a real button to it with FPP's GPIO inputs.
 
 ## Flight data
 
@@ -424,7 +431,7 @@ there first.
 | Flight-data services, backup, fetching and parsing | `scripts/airdefender_feeds.php`, `scripts/airdefender_adsb.php` |
 | Your own receiver: address check, finding its data, stale-data check | `scripts/airdefender_receiver.php` |
 | Which playlists count, and FPP's schedule | `scripts/airdefender_playlists.php`, `scripts/airdefender_time.php` |
-| Tests, Manual tracking, Last Event, log | `scripts/airdefender_test.php`, `scripts/airdefender_status.php` |
+| Tests, Manual tracking, Emergency close, Last Event, log | `scripts/airdefender_test.php`, `scripts/airdefender_status.php` |
 | Where the status file lives (memory, or the plugin folder) | `scripts/airdefender_statefile.php` |
 | HTTP requests with their status (fopen and `stream_get_meta_data`, no `$http_response_header`) | `scripts/airdefender_http.php` |
 | Atomic file writes and the lock every test / manual-tracking change is made under | `scripts/airdefender_files.php` |
@@ -433,7 +440,7 @@ there first.
 | The plugin's version, from `VERSION` | `scripts/airdefender_version.php`, `VERSION` |
 | The Player's UI password (on a Remote), in `plugindata/AirDefender/` (0600) | `scripts/airdefender_secret.php` |
 | Command-line check (asks the flight-data service once) | `scripts/airdefender_check.php` |
-| FPP commands (Start Test, Stop Test, Check Now) | `commands/descriptions.json`, `commands/test_start.sh`, `commands/test_stop.sh`, `commands/check_now.sh`, `scripts/airdefender_test_cli.php` |
+| FPP commands (Start Test, Stop Test, Check Now, Emergency Close) | `commands/descriptions.json`, `commands/test_start.sh`, `commands/test_stop.sh`, `commands/check_now.sh`, `commands/emergency.sh`, `scripts/airdefender_test_cli.php` |
 | Dashboard and its endpoint | `www/index.php`, `www/test_api.php` |
 | Settings page, built from FPP's setting helpers | `www/settings.php`, `settings.json` |
 | Help behind FPP's **?** button | `help/www/index.php`, `help/www/settings.php` |
@@ -443,12 +450,12 @@ there first.
 | Install, update and uninstall hooks; release notes for Plugin Manager | `scripts/fpp_install.sh`, `scripts/fpp_upgrade.sh`, `scripts/fpp_uninstall.sh`, `scripts/fpp_releasenotes.sh` |
 | fppd start and stop hooks | `scripts/preStart.sh`, `scripts/postStart.sh`, `scripts/postStop.sh` |
 | Plugin Manager listing and privacy section, and FPP's schema for it | `pluginInfo.json`, `pluginInfo.schema.json`, `icon.png`, `icon.svg` |
-| Tests (no FPP needed; how to run each is at the top of the file) | `tests/test_state_race.php`, `tests/test_zones_race.php`, `tests/test_ignore_areas.php`, `tests/deadzones_core_test.cpp`, `tests/deadzones_check_test.cpp`, `tests/deadzones_config_test.cpp`, `tests/deadzones_sample.json` |
+| Tests (no FPP needed; how to run each is at the top of the file) | `tests/test_state_race.php`, `tests/test_zones_race.php`, `tests/test_ignore_areas.php`, `tests/test_emergency.php`, `tests/deadzones_core_test.cpp`, `tests/deadzones_check_test.cpp`, `tests/deadzones_config_test.cpp`, `tests/deadzones_sample.json` |
 | The plugin's API routes, for FPP's API page | `apiDocs.json` |
 | How DeadZones was planned and built, step by step | `docs/DEADZONES_PLAN.md` |
 | Docs, licence, release notes, git ignore list | `README.md`, `LICENSE`, `CHANGELOG.md`, `.gitignore` |
 
-Runtime files written on the device (not in git): `heads.json`, `test.json`, `override.json`, `last_event.json`,
+Runtime files written on the device (not in git): `heads.json`, `test.json`, `override.json`, `emergency.json`, `last_event.json`,
 `loop.lock` and `state.lock` in the plugin folder, `plugin-AirDefender.log` in FPP's logs folder, and the Player's password in
 `plugindata/AirDefender/`. The status the dashboard reads, `state.json`, is kept in memory (`/dev/shm/AirDefender/`,
 or the plugin folder where that can't be used), written when something in it changes and every 30 seconds.

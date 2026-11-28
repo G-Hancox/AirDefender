@@ -549,6 +549,7 @@ while (true) {
     [$lat, $lon] = airdefender_location($settings);
 
     $test = airdefender_test_status();
+    $emergency = airdefender_emergency();
 
     // Only check for aircraft when there is a show to protect (When to Check),
     // unless manual tracking is on.
@@ -729,7 +730,12 @@ while (true) {
     $planeNow = $lastTriggerAt > 0 && $lastTriggerAt >= ($lastFetchOkAt ?? 0) && $feedError === null
         && $now - $lastTriggerAt <= $fetchInterval + 2;
 
-    if ($test['active']) {
+    if ($emergency !== null) {
+        // Emergency close beats everything, even the plugin being switched off.
+        $safe = true;
+        $reason = 'emergency';
+        $event = 'Emergency close: all heads closed until Open heads is pressed';
+    } elseif ($test['active']) {
         $safe = true;
         $reason = 'test';
         $event = "Test running: safety on";
@@ -844,6 +850,7 @@ while (true) {
         'safetyMode' => $safe,
         'reason' => $reason,
         'testActive' => $test['active'],
+        'emergency' => $emergency,
         'testUntil' => $test['active'] ? $test['endsAt'] : null,
         'lastEvent' => $event,
         'holdUntil' => $reason === 'hold' ? $lastTriggerAt + $clearDelay

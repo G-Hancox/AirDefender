@@ -231,3 +231,51 @@ function airdefender_override_stop(): void
         }
     });
 }
+
+/*
+ * Emergency close: every head closed until someone presses Open heads (or runs
+ * the Air Defender: Emergency Close command with Off). No timer, and it survives
+ * a restart or reboot (emergency.json in the plugin folder, written only when it
+ * is pressed or released). It overrides everything else, even the plugin being
+ * switched off in Settings.
+ */
+function airdefender_emergency_file(): string
+{
+    return dirname(__DIR__) . "/emergency.json";
+}
+
+/* ['since' => unix time, 'from' => who pressed it], or null when it isn't on. */
+function airdefender_emergency(): ?array
+{
+    $data = json_decode((string) @file_get_contents(airdefender_emergency_file()), true);
+    if (!is_array($data) || empty($data['since'])) {
+        return null;
+    }
+    return ['since' => (int) $data['since'], 'from' => (string) ($data['from'] ?? '')];
+}
+
+/* Turn it on or off; true when it ends up as asked. Logged with where it came from. */
+function airdefender_emergency_set(bool $on, string $from): bool
+{
+    return airdefender_locked(airdefender_state_lock_file(), function () use ($on, $from) {
+        $now = airdefender_emergency();
+        if ($on) {
+            if ($now !== null) {
+                return true;
+            }
+            if (!airdefender_write_atomic(airdefender_emergency_file(), json_encode(['since' => time(), 'from' => $from]))) {
+                return false;
+            }
+            airdefender_event("EMERGENCY CLOSE pressed (from {$from}): all heads closed until Open heads is pressed.");
+            return true;
+        }
+        if ($now === null) {
+            return true;
+        }
+        if (!@unlink(airdefender_emergency_file()) && file_exists(airdefender_emergency_file())) {
+            return false;
+        }
+        airdefender_event("Emergency close released (from {$from}): heads back to normal.");
+        return true;
+    });
+}

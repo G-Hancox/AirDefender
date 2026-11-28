@@ -2,6 +2,13 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **Emergency close**: a button at the top right of the dashboard closes every moving head at once and holds them
+  closed until you press **Open heads** (which asks first). No timer, it stays on through a restart, and it
+  overrides everything, even Air Defender being switched off. Pressed on the Player, the Remotes close too. Also an
+  FPP command, **Air Defender: Emergency Close** (On, Off or Toggle), so a real button on a Pi's GPIO can trigger it.
+
 ## 1.9.0 (2026-11-25)
 
 - **Ignore areas (optional, off by default)**: for shows near an airport or helipad. Outline the place on a map on

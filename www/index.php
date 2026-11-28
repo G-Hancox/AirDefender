@@ -106,6 +106,9 @@ $airdefenderPage = array(
                 <button type="button" class="btn btn-outline-secondary text-body" data-tab="test" aria-pressed="false"><i class="fas fa-fw fa-stopwatch"></i> Test</button>
             </div>
             <a class="buttons" href="plugin.php?plugin=AirDefender&amp;page=www/settings.php"><i class="fas fa-fw fa-cog"></i> Settings</a>
+            <!-- Emergency close: one click closes every head until Open heads is pressed (FPP's style until it's on, then red). -->
+            <button type="button" class="buttons" id="adEmergency" aria-label="Emergency close: close every moving head and hold them closed until Open heads is pressed">
+                <i class="fas fa-fw fa-hand-paper"></i> <span id="adEmergencyText">Emergency close</span></button>
         </div>
     </div>
 
@@ -388,7 +391,15 @@ $airdefenderPage = array(
     function renderBanner() {
         var title, sub, cls;
         var left = testLeft();
-        if (live && !live.loopRunning) {
+        var em = status && status.emergency;
+        if (em) {
+            cls = 'danger'; title = 'EMERGENCY CLOSE';
+            sub = (live && !live.loopRunning)
+                ? "On, but the detection loop isn't running, so the heads may NOT be closed. Restart FPPD (or reboot)."
+                : 'All heads closed until you press Open heads \u00b7 since '
+                    + new Date(em.since * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+                    + (em.from ? ' (from ' + em.from + ')' : '');
+        } else if (live && !live.loopRunning) {
             cls = 'danger'; title = 'Not running';
             sub = "Air Defender's detection loop is not running, so aircraft are not being checked. Restart FPPD (or reboot).";
         } else if (status.active && left > 0) {
@@ -435,7 +446,9 @@ $airdefenderPage = array(
             $id('adOverrideLeft').textContent = 'Manual tracking active \u00b7 ' + leftText;
             $id('adOverrideLeftCard').textContent = 'Manual tracking active \u00b7 ' + leftText;
         }
-        hide($id('adBannerTestStop'), !(status.active && left > 0));
+        hide($id('adBannerTestStop'), !(status.active && left > 0) || !!em);
+        $id('adEmergency').className = em ? 'btn btn-danger' : 'buttons';
+        $id('adEmergencyText').textContent = em ? 'Open heads' : 'Emergency close';
         $id('adBanner').className = 'alert alert-' + cls + ' d-flex flex-wrap align-items-center justify-content-between gap-3';
         $id('adBannerTitle').textContent = title;
         $id('adBannerSub').textContent = sub;
@@ -1011,6 +1024,14 @@ $airdefenderPage = array(
             .catch(function (e) { toast('Could not start the test: ' + e.message, false); }));
     });
     $id('adBannerTestStop').addEventListener('click', function () { $id('adTestStop').click(); });
+    // Emergency close: closing is instant; opening asks first.
+    $id('adEmergency').addEventListener('click', function () {
+        var on = !(status && status.emergency);
+        if (!on && !confirm('Open the moving heads again?\n\nThey go back to normal: the sequence, tests and aircraft checks.')) { return; }
+        busy(this, call('POST', on ? 'action=emergency&on=1' : 'action=emergency&on=0&confirm=open')
+            .then(function () { toast(on ? 'Emergency close: heads closing.' : 'Heads opened.'); setTimeout(poll, 1500); })
+            .catch(function (e) { toast((on ? 'Could not close the heads: ' : 'Could not open the heads: ') + e.message, false); }));
+    });
 
     // Status and Test tabs; the last one used is remembered in this browser.
     function setTab(name, remember) {

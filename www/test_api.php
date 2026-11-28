@@ -31,6 +31,7 @@
  *                                        -> DeadZones aiming (scripts/airdefender_aim.php)
  *   POST action=zones_get | zone_save | zone_delete | tilt_limit | landmark_set | realign | realign_undo | zones_import
  *                                        -> DeadZones zones (scripts/airdefender_deadzones.php)
+ *   POST action=emergency&on=1 | on=0&confirm=open -> Emergency close on / off
  *   POST action=ignore_get | ignore_save&area=<json>&replaces=<name or ''> | ignore_delete&name=
  *                                        -> Ignore areas (scripts/airdefender_ignore.php)
  *   GET ...&log=today|yesterday|week&what=events|all -> log lines for View log
@@ -123,6 +124,22 @@ switch ($action) {
         if (airdefender_override_start($_POST['minutes'] ?? 60) === null) {
             http_response_code(500);
             echo json_encode(['error' => 'Could not save the override. Check that the plugin folder is writable.']);
+            exit;
+        }
+        $status = airdefender_test_status();
+        break;
+    case 'emergency':
+        // Closing is one click. Opening must say so (confirm=open), so a stray or replayed
+        // request can't open the heads.
+        $on = (string) ($_POST['on'] ?? '') === '1';
+        if (!$on && (string) ($_POST['confirm'] ?? '') !== 'open') {
+            http_response_code(409);
+            echo json_encode(['error' => 'Not opened: the request did not confirm opening the heads.']);
+            exit;
+        }
+        if (!airdefender_emergency_set($on, (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown address'))) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Could not save it. Check that the plugin folder is writable.']);
             exit;
         }
         $status = airdefender_test_status();
@@ -233,6 +250,7 @@ $live = airdefender_live_status(($_GET['view'] ?? '') === 'detailed');
 // The loop's own safety state, apart from a test (the test shows separately).
 $status['loopSafety'] = $live['safe'] && $live['reason'] !== 'test';
 $status['live'] = $live;
+$status['emergency'] = airdefender_emergency();   // read directly: the banner shows it at once
 $status['lastEvent'] = airdefender_last_event();
 
 echo json_encode($status);
