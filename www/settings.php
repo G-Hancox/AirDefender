@@ -1173,7 +1173,9 @@ HTML
     // Aircraft Air Defender sees right now, while it is checking (or with Manual tracking on the dashboard).
     function igPlanes() {
         if (!ig.map || $id('adIgnoreEditor').classList.contains('d-none') || ig.popupOpen) { return; }
+        var seq = ig.planeSeq = (ig.planeSeq || 0) + 1;
         fetch(API + '&view=detailed', { credentials: 'same-origin', cache: 'no-store' }).then(readJson).then(function (d) {
+            if (seq !== ig.planeSeq) { return; }   // a newer refresh already started: don't draw an older one over it
             var list = (d.live && d.live.aircraft) || [], elev = (d.live && d.live.limits && d.live.limits.elevationFt) || 0;
             ig.planes.clearLayers();
             $id('adIgnorePlanesNote').textContent = list.length ? 'Blue dots are aircraft Air Defender sees now (grey: already ignored); click one for its height.'
@@ -2189,7 +2191,20 @@ HTML
         var opts = { credentials: 'same-origin', cache: 'no-store' };
         if (q) { opts.method = 'POST'; opts.headers = { 'Content-Type': 'application/x-www-form-urlencoded' }; opts.body = q.replace(/^\?/, ''); }
         return fetch(CHECK, opts)
-            .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { throw new Error(d.error || (r.status === 404 ? 'The DeadZones part of Air Defender isn\u2019t running (see the status above).' : 'HTTP ' + r.status)); } return d; }); });
+            .then(function (r) {
+                // A reply that isn't valid data is an error, never treated as an empty answer.
+                return r.text().then(function (t) {
+                    var d = null;
+                    try { d = JSON.parse(t); } catch (e) { d = null; }
+                    if (!r.ok) {
+                        throw new Error((d && d.error) || (r.status === 404 ? 'The DeadZones part of Air Defender isn\u2019t running (see the status above).' : 'HTTP ' + r.status));
+                    }
+                    if (d === null || typeof d !== 'object') {
+                        throw new Error('FPP sent back something that isn\u2019t a valid answer. Restart FPPD and try again.');
+                    }
+                    return d;
+                });
+            });
     }
     function checkRow(seq) {
         var id = 'adCheck-' + seq.replace(/[^A-Za-z0-9]/g, '_'), item = $id(id);

@@ -8,6 +8,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   closed until you press **Open heads** (which asks first). No timer, it stays on through a restart, and it
   overrides everything, even Air Defender being switched off. Pressed on the Player, the Remotes close too (those with Air Defender switched on). Also an
   FPP command, **Air Defender: Emergency Close** (On, Off or Toggle), so a real button on a Pi's GPIO can trigger it.
+- **DeadZones fix**: if FPP's answer to **Check my sequences** came back garbled, the sequence was marked **OK** even
+  though it was never checked. It now says **Not checked** and why.
 
 ## 1.9.0 (2026-11-25)
 
