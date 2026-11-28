@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.10.0 (2026-11-28)
 
 - **Emergency close**: a button on the dashboard's status banner closes every moving head at once and holds them
   closed until you press **Open heads** (which asks first). No timer, it stays on through a restart, and it
