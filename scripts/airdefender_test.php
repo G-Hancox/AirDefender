@@ -247,9 +247,16 @@ function airdefender_emergency_file(): string
 /* ['since' => unix time, 'from' => who pressed it], or null when it isn't on. */
 function airdefender_emergency(): ?array
 {
-    $data = json_decode((string) @file_get_contents(airdefender_emergency_file()), true);
-    if (!is_array($data) || empty($data['since'])) {
+    $file = airdefender_emergency_file();
+    clearstatcache(true, $file);
+    if (!file_exists($file)) {
         return null;
+    }
+    // The file being there is what counts. If it's damaged (a bad SD card, say), the heads stay closed
+    // anyway: an emergency must never be undone by a broken file. Open heads deletes it.
+    $data = json_decode((string) @file_get_contents($file), true);
+    if (!is_array($data) || empty($data['since'])) {
+        return ['since' => (int) (@filemtime($file) ?: time()), 'from' => 'unknown (damaged emergency.json)'];
     }
     return ['since' => (int) $data['since'], 'from' => (string) ($data['from'] ?? '')];
 }

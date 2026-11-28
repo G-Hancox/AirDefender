@@ -26,6 +26,7 @@ function airdefender_dash_setting(string $key, string $default): string
 
 list($airdefenderFeed) = airdefender_effective_feed(airdefender_dash_setting('adsbSourceUrl', ''));
 $airdefenderTest = airdefender_test_status();
+$airdefenderTest['emergency'] = airdefender_emergency();   // so the first paint already shows Emergency close
 $airdefenderPage = array(
     'test' => $airdefenderTest,
     'live' => airdefender_live_status(true),

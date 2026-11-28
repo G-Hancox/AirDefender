@@ -27,6 +27,15 @@ check('turning it off again is fine and logs nothing more', airdefender_emergenc
     && substr_count($log(), 'Emergency close released') === 1);
 check('pressing and releasing are logged with the address', strpos($log(), 'pressed (from 10.0.0.7)') !== false
     && strpos($log(), 'released (from 10.0.0.7)') !== false);
+// A damaged file (a bad SD card, say) must keep the heads closed, and Open heads must still clear it.
+file_put_contents(airdefender_emergency_file(), '{"since": 17');
+check('a damaged emergency.json still counts as on', airdefender_emergency() !== null);
+check('Open heads clears a damaged one', airdefender_emergency_set(false, 'x') && airdefender_emergency() === null
+    && !file_exists(airdefender_emergency_file()));
+file_put_contents(airdefender_emergency_file(), '');
+check('an empty emergency.json still counts as on', airdefender_emergency() !== null);
+airdefender_emergency_set(false, 'x');
+
 if (function_exists('pcntl_fork')) {
     $pids = [];
     for ($i = 0; $i < 10; $i++) {

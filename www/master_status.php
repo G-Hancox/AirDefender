@@ -30,13 +30,14 @@ $updated = isset($state['lastUpdated']) ? strtotime($state['lastUpdated']) : fal
 // Read the test directly rather than from state.json, so a test reaches the
 // remotes without waiting a second for the loop to notice it.
 $test = airdefender_test_status();
+$emergency = airdefender_emergency() !== null;   // likewise read directly, so the Remotes close at once
 
 echo json_encode([
     'plugin' => 'AirDefender',
     'role' => $role,
-    'safe' => $test['active'] || !empty($state['safetyMode']),
-    'reason' => $test['active'] ? 'test' : ($state['reason'] ?? 'unknown'),
-    'event' => $test['active'] ? "Test running" : (string) ($state['lastEvent'] ?? ''),
+    'safe' => $emergency || $test['active'] || !empty($state['safetyMode']),
+    'reason' => $emergency ? 'emergency' : ($test['active'] ? 'test' : ($state['reason'] ?? 'unknown')),
+    'event' => $emergency ? 'Emergency close' : ($test['active'] ? "Test running" : (string) ($state['lastEvent'] ?? '')),
     'holdUntil' => $test['active'] ? null : ($state['holdUntil'] ?? null),
     'testActive' => $test['active'],
     'testRemaining' => $test['remaining'],

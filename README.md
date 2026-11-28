@@ -271,7 +271,7 @@ arrows), then press the lock again to save it.
 - **Emergency close** (top right) closes every moving head at once and holds them closed until you press **Open
   heads**, which asks first. No timer; it stays on through an FPPD restart or a reboot, and it overrides everything:
   tests, aircraft checks, show times, even Air Defender being switched off in Settings. Pressed on the Player, the
-  Remotes close too. The banner turns red and says when and from where it was pressed, and the log records pressing
+  Remotes close too (those with Air Defender switched on, since a switched-off Remote doesn't follow its Player). The banner turns red and says when and from where it was pressed, and the log records pressing
   and releasing it with the address it came from.
 - **Clear log** deletes the Air Defender log. Otherwise it keeps everything until FPP's own log rotation trims it,
   which only happens once it reaches 10 MB.
