@@ -107,9 +107,6 @@ $airdefenderPage = array(
                 <button type="button" class="btn btn-outline-secondary text-body" data-tab="test" aria-pressed="false"><i class="fas fa-fw fa-stopwatch"></i> Test</button>
             </div>
             <a class="buttons" href="plugin.php?plugin=AirDefender&amp;page=www/settings.php"><i class="fas fa-fw fa-cog"></i> Settings</a>
-            <!-- Emergency close: one click closes every head until Open heads is pressed (FPP's style until it's on, then red). -->
-            <button type="button" class="buttons" id="adEmergency" aria-label="Emergency close: close every moving head and hold them closed until Open heads is pressed">
-                <i class="fas fa-fw fa-hand-paper"></i> <span id="adEmergencyText">Emergency close</span></button>
         </div>
     </div>
 
@@ -126,6 +123,10 @@ $airdefenderPage = array(
             <span class="badge text-bg-secondary fs-6 text-wrap text-start" id="adOverrideLeft"></span>
             <button type="button" class="btn btn-outline-secondary text-body" data-override-end>Stop</button>
         </div>
+        <!-- Emergency close: one click closes every head until Open heads is pressed. In the banner, away from the
+             everyday buttons: FPP's style until pressed, then a white Open heads on the red banner. -->
+        <button type="button" class="buttons ms-auto" id="adEmergency" aria-label="Emergency close: close every moving head and hold them closed until Open heads is pressed">
+            <i class="fas fa-fw fa-hand-paper"></i> <span id="adEmergencyText">Emergency close</span></button>
     </div>
     </div>
     <?php if ($airdefenderPage['deadZones']): ?>
@@ -448,7 +449,7 @@ $airdefenderPage = array(
             $id('adOverrideLeftCard').textContent = 'Manual tracking active \u00b7 ' + leftText;
         }
         hide($id('adBannerTestStop'), !(status.active && left > 0) || !!em);
-        $id('adEmergency').className = em ? 'btn btn-danger' : 'buttons';
+        $id('adEmergency').className = em ? 'btn btn-light text-danger fw-bold border-0 ms-auto' : 'buttons ms-auto';
         $id('adEmergencyText').textContent = em ? 'Open heads' : 'Emergency close';
         $id('adBanner').className = 'alert alert-' + cls + ' d-flex flex-wrap align-items-center justify-content-between gap-3';
         $id('adBannerTitle').textContent = title;

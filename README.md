@@ -268,7 +268,7 @@ arrows), then press the lock again to save it.
 - **View log** shows when the heads were closed and opened, and tests, for **Today**, **Yesterday** (handy when a show
   runs past midnight) or the **Last 7 days**, newest first, with how many times the heads closed. **Everything**
   shows the full log instead.
-- **Emergency close** (top right) closes every moving head at once and holds them closed until you press **Open
+- **Emergency close** (on the right of the status banner) closes every moving head at once and holds them closed until you press **Open
   heads**, which asks first. No timer; it stays on through an FPPD restart or a reboot, and it overrides everything:
   tests, aircraft checks, show times, even Air Defender being switched off in Settings. Pressed on the Player, the
   Remotes close too (those with Air Defender switched on, since a switched-off Remote doesn't follow its Player). The banner turns red and says when and from where it was pressed, and the log records pressing
