@@ -2,6 +2,11 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.11.1 (2026-11-28)
+
+- **Fix**: the **Count aircraft on the ground** box from 1.11.0 didn't appear on the Limits tab. It's there now,
+  under the altitude note.
+
 ## 1.11.0 (2026-11-28)
 
 - **Count aircraft on the ground (optional, off by default)**, on the Limits tab: for shows right by an airport.

@@ -459,7 +459,7 @@ there first.
 | Install, update and uninstall hooks; release notes for Plugin Manager | `scripts/fpp_install.sh`, `scripts/fpp_upgrade.sh`, `scripts/fpp_uninstall.sh`, `scripts/fpp_releasenotes.sh` |
 | fppd start and stop hooks | `scripts/preStart.sh`, `scripts/postStart.sh`, `scripts/postStop.sh` |
 | Plugin Manager listing and privacy section, and FPP's schema for it | `pluginInfo.json`, `pluginInfo.schema.json`, `icon.png`, `icon.svg` |
-| Tests (no FPP needed; how to run each is at the top of the file) | `tests/test_state_race.php`, `tests/test_zones_race.php`, `tests/test_ignore_areas.php`, `tests/test_emergency.php`, `tests/deadzones_core_test.cpp`, `tests/deadzones_check_test.cpp`, `tests/deadzones_config_test.cpp`, `tests/deadzones_sample.json` |
+| Tests (no FPP needed; how to run each is at the top of the file) | `tests/test_state_race.php`, `tests/test_zones_race.php`, `tests/test_ignore_areas.php`, `tests/test_emergency.php`, `tests/test_settings_page.php`, `tests/deadzones_core_test.cpp`, `tests/deadzones_check_test.cpp`, `tests/deadzones_config_test.cpp`, `tests/deadzones_sample.json` |
 | The plugin's API routes, for FPP's API page | `apiDocs.json` |
 | How DeadZones was planned and built, step by step | `docs/DEADZONES_PLAN.md` |
 | Docs, licence, release notes, git ignore list | `README.md`, `LICENSE`, `CHANGELOG.md`, `.gitignore` |

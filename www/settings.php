@@ -289,7 +289,7 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
 
         <div class="tab-pane fade" id="ad-limits" role="tabpanel" aria-labelledby="ad-limits-tab">
             <?php airdefender_print_group('Safety limits', array('distanceNM', 'altitudeThresholdFt',
-                airdefender_row('adLimitsRow', '', "<span class='form-text' id='adLimitsHelp'></span>"), 'clearDelaySec', 'fetchInterval')); ?>
+                airdefender_row('adLimitsRow', '', "<span class='form-text' id='adLimitsHelp'></span>"), 'countGroundAircraft', 'clearDelaySec', 'fetchInterval')); ?>
             <?php airdefender_print_group('Ignore areas', array('ignoreAreasEnabled', airdefender_row('adIgnoreRow', '', <<<'HTML'
 <div id="adIgnore" class="d-none">
   <p class="form-text mt-0">Outline places near you where aircraft park or taxi, like an airport ramp or a helipad. An aircraft
