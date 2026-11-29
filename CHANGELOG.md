@@ -4,7 +4,9 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## Unreleased (dev)
 
-- **Radar**: the sweep's trail now fades out behind the beam instead of being one solid wedge.
+- **Radar**: the sweep's trail now fades out behind the beam instead of being one solid wedge, and aircraft outside
+  your limits light up as the beam passes them, then dim until it comes round again. Aircraft inside your limits
+  (the ones closing the heads) stay fully bright all the time.
 
 ## 1.11.1 (2026-11-28)
 

@@ -90,7 +90,11 @@ $airdefenderPage = array(
     .airdefender-radar.turning .scope { stroke: var(--bs-primary); stroke-dasharray: 6 4; }
     .airdefender-sweep { transform-origin: 100px 100px; animation: airdefender-spin linear infinite; }
     @keyframes airdefender-spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .airdefender-sweep { animation: none; } }
+    /* Aircraft outside your limits light up as the beam passes them, then dim until it comes round again (the
+       timing is set per aircraft from its bearing). Ones inside your limits never dim. */
+    .airdefender-radar .plane.blip { animation-name: airdefender-blip; animation-timing-function: linear; animation-iteration-count: infinite; }
+    @keyframes airdefender-blip { 0%, 3% { opacity: 1; } 70%, 100% { opacity: .4; } }
+    @media (prefers-reduced-motion: reduce) { .airdefender-sweep, .airdefender-radar .plane.blip { animation: none; } }
     .airdefender-radar.idle { opacity: .55; }
 </style>
 
@@ -817,6 +821,15 @@ $airdefenderPage = array(
             var x = (100 + r * Math.sin(a)).toFixed(1), y = (100 - r * Math.cos(a)).toFixed(1);
             var s = p.in ? 1.6 : 1, kind = planeKind(p);
             var g = el('g', { 'class': p.in ? 'plane in' : (p.ign ? 'plane ign' : 'plane'), transform: 'translate(' + x + ' ' + y + ')' });
+            // Lights up as the beam passes its bearing, then dims: not for aircraft inside your limits (they stay
+            // as bright as ever), ones in Ignore areas (already greyed), or while the sweep is stopped.
+            if (!p.in && !p.ign && !idle) {
+                var onScreen = (((p.brg - rotation) % 360) + 360) % 360;   // degrees clockwise from the top, as the beam turns
+                var sinceHit = (((Date.now() - (sweepAnchor + onScreen / 360 * period)) % period) + period) % period;
+                g.classList.add('blip');
+                g.style.animationDuration = (period / 1000) + 's';
+                g.style.animationDelay = (-sinceHit / 1000) + 's';
+            }
             if (p.trk !== null && p.trk !== undefined) {
                 // An arrow pointing the way it's heading: solid for a plane, inside a rotor ring for a helicopter,
                 // hollow for a drone, balloon, glider or anything else.
