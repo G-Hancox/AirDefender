@@ -1,6 +1,6 @@
 <h2>Air Defender Settings</h2>
 
-<p>The page has five tabs, in the order you would set things up. Like FPP's own settings, each setting saves as soon
+<p>The page has seven tabs, in the order you would set things up. Like FPP's own settings, each setting saves as soon
 as you change it (a note pops up to say so) and takes effect within a second; FPP does not need a restart. The
 <b>?</b> beside a setting explains it.</p>
 
@@ -22,7 +22,7 @@ as you change it (a note pops up to say so) and takes effect within a second; FP
         its own file in FPP's plugindata folder that only the fpp user can read, and never shown. Type it and press
         <b>Save password</b>; <b>Remove</b> clears the saved one.</li>
 </ul>
-<p>On a Remote, only General and Moving heads are shown: the rest is set on the Player.</p>
+<p>On a Remote, General, Moving heads, Warnings and DeadZones are shown: the rest is set on the Player.</p>
 
 <h3>Moving heads</h3>
 <p>One row per head (up to 8). <b>Add head</b> adds a row; the bin button removes one (after asking). <b>Reorder</b> unlocks the list: drag each head by its grip (mouse or finger), then press <b>Done reordering</b> to lock the new order. Each head takes its DeadZones values and zones with it.</p>
@@ -121,6 +121,31 @@ until you pick the model again.</p>
         is open.</li>
 </ul>
 
+
+<h3>Limits</h3>
+<ul>
+    <li><b>Distance</b> (nautical miles, 1 to 15; a setting saved above 15 is used as 15) and <b>Altitude</b> (feet): heads close when an aircraft is inside the
+        distance <i>and</i> below the altitude. With a <b>Show elevation</b> set, the altitude is measured above your
+        show, and the note under it shows what that is above sea level.</li>
+    <li><b>Hold after it leaves</b>: how long, in seconds, heads stay closed after the last aircraft leaves
+        (0&ndash;600, default 30), so one on the edge of the area does not flash them on and off.</li>
+    <li><b>Check every</b>: how often, in seconds, to ask for new flight data (5 to 15; never slower, so a fast aircraft can't get too close between looks). Every 10 seconds is about
+        1,800 requests in a 5-hour show night, which matters because free services limit how many they answer. A
+        smaller distance may want a quicker check.</li>
+</ul>
+
+<h3>Warnings</h3>
+<p>Tick the warnings you want. Each is added to the top of FPP's pages and goes away by itself once it no longer
+applies. Apps that pass on FPP's warnings, such as FPPMon, can send them to your phone. Needs the compiled part built at install.</p>
+<ul>
+    <li><b>No flight data for 2 minutes</b>: during a show, the service hasn't answered (on a Remote: it can't reach
+        the Player). It says if <b>Close heads if the feed is down</b> has closed them.</li>
+    <li><b>Aircraft detection stopped</b>: no check-in from it for 90 seconds.</li>
+    <li><b>DeadZones turned itself off</b>: after an error, only if you use DeadZones.</li>
+    <li><b>Aircraft closed the heads</b> (off by default): one warning from when an aircraft closes the heads until the
+        all clear, not one per aircraft. Near an airport this can be often. Given by the Player only.</li>
+</ul>
+<p>The first three are on by default; they mean the heads aren't protected. The flight data one is only given during show times.</p>
 
 <h3>DeadZones</h3>
 <p>Closes a moving head's shutter while it points into an area you've marked out (a neighbour's window, the road), and

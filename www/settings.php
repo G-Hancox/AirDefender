@@ -144,6 +144,7 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-when-tab" data-bs-toggle="tab" href="#ad-when" role="tab" aria-controls="ad-when" aria-selected="false">When &amp; where</a></li>
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-feed-tab" data-bs-toggle="tab" href="#ad-feed" role="tab" aria-controls="ad-feed" aria-selected="false">Flight data</a></li>
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-limits-tab" data-bs-toggle="tab" href="#ad-limits" role="tab" aria-controls="ad-limits" aria-selected="false">Limits</a></li>
+        <li class="nav-item"><a class="nav-link" id="ad-notify-tab" data-bs-toggle="tab" href="#ad-notify" role="tab" aria-controls="ad-notify" aria-selected="false">Warnings</a></li>
         <li class="nav-item"><a class="nav-link" id="ad-dz-tab" data-bs-toggle="tab" href="#ad-dz" role="tab" aria-controls="ad-dz" aria-selected="false">DeadZones</a></li>
     </ul>
 
@@ -342,6 +343,13 @@ HTML
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
+        <div class="tab-pane fade" id="ad-notify" role="tabpanel" aria-labelledby="ad-notify-tab">
+            <p>Tick the warnings you want. Each appears at the top of FPP&rsquo;s pages and goes away by itself once it no longer
+                applies. Apps that pass on FPP&rsquo;s warnings, such as FPPMon, can send them to your phone. The first three mean the
+                heads aren&rsquo;t protected; the flight data one is only given during show times. Needs Air Defender&rsquo;s compiled
+                part (built when it is installed).</p>
+            <?php airdefender_print_group('FPP warnings', array('warnFeedDown', 'warnLoopStopped', 'warnDeadZones', 'warnAircraft')); ?>
+        </div>
         <div class="tab-pane fade" id="ad-dz" role="tabpanel" aria-labelledby="ad-dz-tab">
             <?php airdefender_print_group('DeadZones', array('deadZonesEnabled', 'deadZonesWhen')); ?>
             <div class="mb-3" id="adDzStatus" role="status"></div>

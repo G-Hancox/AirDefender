@@ -109,7 +109,7 @@ Every page has help behind FPP's **?** button.
 
 ## Settings
 
-The settings page has five tabs, in the order you'd set things up, like FPP's own settings. Each setting saves as you change it (a note pops up to
+The settings page has seven tabs, in the order you'd set things up, like FPP's own settings. Each setting saves as you change it (a note pops up to
 say so) and takes effect within a second; no restart is needed.
 
 | Tab | What's there |
@@ -119,8 +119,10 @@ say so) and takes effect within a second; no restart is needed.
 | **When & where** | **Check for aircraft during** (all scheduled shows, or only selected playlists) with the playlist list, the show location and its elevation. |
 | **Flight data** | The service (or your own receiver's address), **Test connection**, an optional backup service (also for your own receiver), and **Close heads if the feed is down**. |
 | **Limits** | Distance (1 to 15 NM), altitude (ft), hold after the aircraft leaves, and how often to check. |
+| **Warnings** | A tick for each FPP warning you want (see [FPP warnings](#fpp-warnings)). |
+| **DeadZones** | Optional: see [DeadZones](#deadzones-optional). |
 
-On a Remote only **General** and **Moving heads** are shown: the rest is set on the Player.
+On a Remote, **General**, **Moving heads**, **Warnings** and **DeadZones** are shown: the rest is set on the Player.
 
 ### Picking heads by model
 
@@ -290,6 +292,28 @@ arrows), then press the lock again to save it.
 - **Clear log** deletes the Air Defender log. Otherwise it keeps everything until FPP's own log rotation trims it,
   which only happens once it reaches 10 MB.
 
+## FPP warnings
+
+Air Defender can add a warning to the top of FPP's own pages, and it goes away by itself once it no longer applies.
+Tick the ones you want on the **Warnings** tab. On by default, because they mean the heads aren't protected:
+
+- **No flight data for 2 minutes** during a show (on a Remote: **can't reach the Player for 2 minutes**). It says
+  whether the heads are closed for it (**Close heads if the feed is down**).
+- **Aircraft detection has stopped** (no check-in for 90 seconds).
+- **DeadZones turned itself off** after an error, if you use it.
+
+Off by default:
+
+- **Aircraft closed the heads**: one warning from when an aircraft closes the heads until the all clear (not one per
+  aircraft, and the words don't change, so a phone gets one notice per hold). Near an airport this can be often.
+  Given by the Player only, so a Remote doesn't repeat it.
+
+The flight data warning is only given during show times; detection stopped and DeadZones off can come at any time,
+since they mean nothing is watching. Apps that pass on FPP's warnings, such as **FPPMon**, can send them to your
+phone, with nothing to set up in Air Defender. It needs the compiled part
+built at install (the same one DeadZones uses); without it there are no warnings, and the dashboard still shows
+everything.
+
 ## FPP commands
 
 Available in playlists, schedules and command presets:
@@ -440,6 +464,7 @@ there first.
 | Detection loop: reads settings every second, checks the feed, decides, holds or releases the overlays | `scripts/airdefender_loop.php` |
 | Watchdog that keeps the loop running; fppd starts and stops it (through the compiled part when it's built, else through the lifecycle callbacks) | `callbacks.sh`, `scripts/airdefender_supervise.sh`, `scripts/airdefender_start.sh`, `scripts/airdefender_stop.sh` |
 | DeadZones, inside fppd: the per-frame check, its settings file, Check my sequences, and its routes (`/api/plugin-apis/AirDefender/deadzones`, `.../deadzones/check`) | `src/AirDefenderPlugin.cpp`, `src/DeadZonesCore.h`, `src/DeadZonesConfig.h`, `src/DeadZonesCheck.h`, `Makefile`, `scripts/build_deadzones.sh`; tests in `tests/` |
+| FPP warnings (feed down, detection stopped, DeadZones off), from the loop's `state.json` and the plugin settings | `src/AdWarnings.h` (which warnings), `src/AirDefenderPlugin.cpp` (adds and removes them); tests in `tests/warnings_test.cpp` |
 | DeadZones zones and aiming (writes `deadzones.json` for the compiled part when settings change) | `scripts/airdefender_deadzones.php`, `scripts/airdefender_aim.php` |
 | Radar tracks: where each aircraft that held the heads has been, until the all clear | `scripts/airdefender_tracks.php` |
 | Ignore areas: which aircraft are parked in an area, the log lines, and saving areas; the map editor's code (Leaflet 1.9.4, BSD licence), loaded only when the editor opens | `scripts/airdefender_ignore.php`, `www/lib/leaflet/` |

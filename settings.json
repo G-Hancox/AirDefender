@@ -15,6 +15,15 @@
                 "radarTracks"
             ]
         },
+        "airdefenderNotify": {
+            "description": "Warnings",
+            "settings": [
+                "warnFeedDown",
+                "warnLoopStopped",
+                "warnDeadZones",
+                "warnAircraft"
+            ]
+        },
         "airdefenderWhen": {
             "description": "When to check",
             "settings": [
@@ -234,6 +243,30 @@
         "feedFallback": {
             "description": "Use a backup service",
             "tip": "If the chosen service stops answering or limits requests, ask another in the same check, and go back to the chosen one when it answers (it is tried again every minute). adsb.fi and adsb.lol back each other up; your own receiver falls back on adsb.fi. Off by default, because turning it on means the backup service is sent your show's location (rounded to about 1 km) while it is used.",
+            "type": "checkbox",
+            "default": "0"
+        },
+        "warnFeedDown": {
+            "description": "No flight data for 2 minutes",
+            "tip": "During a show, the flight data service hasn't answered for 2 minutes (on a Remote: it can't reach the Player), so heads aren't protected. It says whether Close heads if the feed is down has closed them.",
+            "type": "checkbox",
+            "default": "1"
+        },
+        "warnLoopStopped": {
+            "description": "Aircraft detection stopped",
+            "tip": "Air Defender's detection hasn't checked in for 90 seconds, so nothing is watching for aircraft.",
+            "type": "checkbox",
+            "default": "1"
+        },
+        "warnDeadZones": {
+            "description": "DeadZones turned itself off",
+            "tip": "DeadZones hit an error and switched itself off (only if you use DeadZones). Plane safety still works.",
+            "type": "checkbox",
+            "default": "1"
+        },
+        "warnAircraft": {
+            "description": "Aircraft closed the heads",
+            "tip": "Off by default. A warning while an aircraft has the heads closed: one when they close, gone at the all clear (not one per aircraft). Near an airport this can be often. Given by the Player only.",
             "type": "checkbox",
             "default": "0"
         },

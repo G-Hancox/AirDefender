@@ -11,6 +11,11 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 - **Aircraft tracks** (optional, off by default; Settings, General): an aircraft that holds the heads closed leaves an orange track on the radar, a dot each check,
   fading towards the oldest (the last 30 checks). Each aircraft has its own track (by its transponder code, so they never
   swap); one that leaves keeps its track, and all of them clear together at the all clear. Kept in memory with the radar's other data.
+- **Warnings tab** (new, after Limits): tick which FPP warnings you want. Each adds a warning to the top of FPP's
+  pages and goes again once it no longer applies; apps that pass on FPP's warnings, such as **FPPMon**, can send them
+  to your phone. On by default: **no flight data for 2 minutes** during a show (or a Remote losing its Player),
+  **aircraft detection stopped**, and **DeadZones turned itself off** after an error. Off by default: **aircraft closed
+  the heads**, one warning from when they close until the all clear (not one per aircraft), from the Player.
 
 ## 1.11.2 (2026-11-28)
 
