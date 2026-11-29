@@ -38,6 +38,7 @@ require_once(__DIR__ . "/airdefender_feeds.php");
 require_once(__DIR__ . "/airdefender_adsb.php");
 require_once(__DIR__ . "/airdefender_version.php");
 require_once(__DIR__ . "/airdefender_ignore.php");
+require_once(__DIR__ . "/airdefender_tracks.php");
 require_once(__DIR__ . "/airdefender_secret.php");
 require_once(__DIR__ . "/airdefender_playlists.php");
 require_once(__DIR__ . "/airdefender_receiver.php");
@@ -144,17 +145,6 @@ function airdefender_location(array $settings): array
 /* ---------- ADS-B ---------- */
 
 
-
-/* Compass bearing in degrees (0 = north) from the show to a point. */
-function airdefender_bearing(float $lat1, float $lon1, float $lat2, float $lon2): float
-{
-    $p1 = deg2rad($lat1);
-    $p2 = deg2rad($lat2);
-    $dl = deg2rad($lon2 - $lon1);
-    $y = sin($dl) * cos($p2);
-    $x = cos($p1) * sin($p2) - sin($p1) * cos($p2) * cos($dl);
-    return fmod(rad2deg(atan2($y, $x)) + 360, 360);
-}
 
 /*
  * Aircraft the feed returned, nearest first, for the dashboard's radar: at most
@@ -474,6 +464,7 @@ $masterError = null;
 $lastReportKey = null;       // what state.json last said, and when it was written
 $lastReportAt = 0;
 $ignoring = [];             // aircraft id => the Ignore area it is parked in, for the log
+$tracks = [];               // the radar's tracks of aircraft that held the heads, until the all clear (airdefender_tracks.php)
 
 airdefender_log("Detection loop started (Air Defender " . airdefender_version() . ", pid " . getmypid() . ").");
 
@@ -686,6 +677,7 @@ while (true) {
             $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes);
             airdefender_log_once('feed', null);
             $hit = airdefender_find_trigger($lat, $lon, $maxNm, $maxFt, $planes);
+            $tracks = airdefender_tracks_add($tracks, $planes, $lat, $lon, $maxNm, $maxFt);
             if ($hit !== null) {
                 $lastTriggerAt = $now;
                 $lastTrigger = $hit;
@@ -812,6 +804,14 @@ while (true) {
         airdefender_log_once('master', null);
     }
 
+    // The all clear for aircraft (whatever else, like a test or Emergency close, is holding the heads): no aircraft
+    // inside, the feed not holding for one, and the hold run out. Then the radar's tracks go.
+    $aircraftHolding = $detecting && $lastTriggerAt > 0 && ($planeNow
+        || ($feedError !== null && $lastTriggerAt >= ($lastFetchOkAt ?? 0)) || $now - $lastTriggerAt < $clearDelay);
+    if (!$aircraftHolding) {
+        $tracks = [];
+    }
+
     /* --- act --- */
     $outputsOk = $outputs->apply($safe, $heads, AirDefenderOutputs::fppdRunId());
     airdefender_log_once('outputs', $outputsOk ? null : "Could not set the shutter overlays: {$outputs->lastError}");
@@ -872,6 +872,7 @@ while (true) {
         'feedOnBackup' => $onBackup,
         'feedChosen' => airdefender_feed_label($feedTemplate),
         'nearby' => $role === 'master' && $detecting ? $nearby : [],
+        'tracks' => $role === 'master' && $detecting && $tracks && $lat !== null ? airdefender_tracks_report($tracks, $lat, $lon) : [],
         // Ignore areas: on or off, and the aircraft being ignored now (the dashboard says so; never silent).
         'ignoreAreas' => ['on' => $ignoreAreas !== [], 'count' => count($ignoreAreas),
             'ignoring' => $role === 'master' && $detecting ? array_map(function ($id, $area) { return ['id' => (string) $id, 'area' => $area]; },

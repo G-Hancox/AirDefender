@@ -92,6 +92,17 @@ function airdefender_age_text(int $sec): string
     return $sec < 120 ? "{$sec} s" : ($sec < 7200 ? round($sec / 60) . " min" : round($sec / 3600) . " h");
 }
 
+/* Compass bearing in degrees (0 = north) from the show to a point. */
+function airdefender_bearing(float $lat1, float $lon1, float $lat2, float $lon2): float
+{
+    $p1 = deg2rad($lat1);
+    $p2 = deg2rad($lat2);
+    $dl = deg2rad($lon2 - $lon1);
+    $y = sin($dl) * cos($p2);
+    $x = cos($p1) * sin($p2) - sin($p1) * cos($p2) * cos($dl);
+    return fmod(rad2deg(atan2($y, $x)) + 360, 360);
+}
+
 function airdefender_distance_nm(float $lat1, float $lon1, float $lat2, float $lon2): float
 {
     $earthRadiusNm = 3440.065;

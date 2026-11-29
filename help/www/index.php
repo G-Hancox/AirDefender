@@ -57,7 +57,9 @@ only looks at your limits.</p>
 <p>Your show is the dot in the middle, north is up unless you turn the radar, and the dashed yellow ring is your
 distance limit (brighter and bolder while an aircraft is inside it). The rings inside it are marked in nautical miles (for a 5 NM limit: 1, 2, 3, 4 and 5), and the compass letters and bearing ticks sit round the outside. Yellow marks are aircraft inside your limits (close enough and low enough); grey marks are aircraft
 that are too high or too far. Grey ones light up as the sweep passes them and dim until it comes round again; yellow
-ones always stay bright. Aircraft parked in an <b>Ignore area</b> are shown faded. An aircraft that reports its heading is a small arrow pointing the way it is flying: solid for a plane, inside a ring
+ones always stay bright. Aircraft parked in an <b>Ignore area</b> are shown faded. An aircraft that holds the heads closed
+leaves a yellow <b>track</b>, a dot each check, fading towards where it was first seen. Each aircraft has its own (they
+never swap), one that leaves keeps its track, and all of them clear together at the all clear. An aircraft that reports its heading is a small arrow pointing the way it is flying: solid for a plane, inside a ring
 for a helicopter, and hollow for a drone, balloon, glider or anything else. One that doesn't report a heading is a dot. Hover over a mark for its callsign, distance, height (above your show once
 <b>Show elevation</b> is set in Settings) and heading. Tap an aircraft for its details in the <b>Aircraft</b> card. Aircraft on the ground are not shown, unless <b>Count aircraft on the ground</b> is ticked (Limits): then they show,
 at 0 ft, as on the ground.

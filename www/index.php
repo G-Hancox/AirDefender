@@ -71,6 +71,9 @@ $airdefenderPage = array(
     .airdefender-radar .beam { stroke: var(--bs-success); }
     .airdefender-radar .centre { fill: var(--bs-success); }
     /* The limit: a soft dashed yellow boundary, bright and bolder while an aircraft is inside it. */
+    /* Tracks of aircraft that held the heads: the same yellow as the aircraft, fading towards the oldest point. */
+    .airdefender-radar .trail { stroke: var(--bs-warning); stroke-width: 1.6; stroke-linecap: round; fill: none; }
+    .airdefender-radar .trail-dot { fill: var(--bs-warning); }
     /* Text drawn over the rings (Fill the card): an outline in the scope's colour keeps it readable. */
     .airdefender-radar .on-scope { paint-order: stroke; stroke: var(--bs-success-bg-subtle); stroke-width: 3px; stroke-linejoin: round; }
     .airdefender-radar .limit { fill: none; stroke: var(--bs-warning); opacity: .8; stroke-width: 1.4; stroke-dasharray: 4 3; }
@@ -861,16 +864,38 @@ $airdefenderPage = array(
             setSkyNote('Standby', 'Standby: not checking right now.');
             return;
         }
-        var planes = live.aircraft || [], inside = 0, highlight = shownKey(planes);
-        planes.forEach(function (p) {
-            var r = fill ? p.nm / outer * R : Math.min(1, p.nm / outer) * R, a = (p.brg - rotation) * Math.PI / 180;
+        // Where a distance (NM) and bearing land on the radar, for aircraft and their tracks alike: round, just past the
+        // rim at most; filling the card, out to the box's edge (anything further sits on the edge in its direction).
+        function place(nm, brg) {
+            var r = fill ? nm / outer * R : Math.min(1, nm / outer) * R, a = (brg - rotation) * Math.PI / 180;
             var px = r * Math.sin(a), py = -r * Math.cos(a);
-            if (fill) {   // out to the box's edge; anything further sits on the edge in its direction
+            if (fill) {
                 var room = Math.min(Math.abs(px) > 1e-6 ? (VW / 2 - 6) / Math.abs(px) : Infinity,
                                     Math.abs(py) > 1e-6 ? (VH / 2 - 6) / Math.abs(py) : Infinity, 1);
                 px *= room; py *= room;
             }
-            var x = (100 + px).toFixed(1), y = (100 + py).toFixed(1);
+            return [100 + px, 100 + py];
+        }
+        // Tracks: where each aircraft that held the heads has been, one dot per check, fading towards the oldest. Each
+        // aircraft has its own, and they stay until the all clear (drawn under the aircraft).
+        (live.tracks || []).forEach(function (t) {
+            var pts = (t.pts || []).map(function (q) { return place(q[0], q[1]); });
+            if (!pts.length) { return; }
+            var tg = el('g', { 'class': 'track' }, undefined, body);
+            el('title', {}, t.id + ': where it went while it held the heads', tg);
+            pts.forEach(function (q, i) {
+                var fade = (0.25 + 0.75 * (i + 1) / pts.length).toFixed(2);
+                if (i > 0) {
+                    el('line', { x1: pts[i - 1][0].toFixed(1), y1: pts[i - 1][1].toFixed(1), x2: q[0].toFixed(1), y2: q[1].toFixed(1),
+                                 'class': 'trail', 'stroke-opacity': fade }, undefined, tg);
+                }
+                el('circle', { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: 1.6, 'class': 'trail-dot', 'fill-opacity': fade }, undefined, tg);
+            });
+        });
+        var planes = live.aircraft || [], inside = 0, highlight = shownKey(planes);
+        planes.forEach(function (p) {
+            var spot = place(p.nm, p.brg);
+            var x = spot[0].toFixed(1), y = spot[1].toFixed(1);
             var s = p.in ? 1.6 : 1, kind = planeKind(p);
             var g = el('g', { 'class': p.in ? 'plane in' : (p.ign ? 'plane ign' : 'plane'), transform: 'translate(' + x + ' ' + y + ')' });
             // Lights up as the beam passes its bearing, then dims: not for aircraft inside your limits (they stay
