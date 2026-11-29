@@ -66,7 +66,7 @@ $airdefenderPage = array(
     }
     .airdefender-radar .scope { fill: var(--bs-success-bg-subtle); stroke: var(--bs-success); }
     .airdefender-radar .grid { fill: none; stroke: var(--bs-success-border-subtle); }
-    .airdefender-radar .wedge { fill: var(--bs-success); opacity: .25; }
+    .airdefender-radar .wedge { fill: var(--bs-success); stroke: none; }   /* each slice sets its own fill-opacity */
     .airdefender-radar .beam { stroke: var(--bs-success); }
     .airdefender-radar .centre { fill: var(--bs-success); }
     /* The limit: a soft dashed yellow boundary, bright and bolder while an aircraft is inside it. */
@@ -765,8 +765,19 @@ $airdefenderPage = array(
         var period = syncSweep() * 1000;
         sweep.style.animationDuration = (period / 1000) + 's';
         sweep.style.animationDelay = (-(((Date.now() - sweepAnchor) % period) + period) % period / 1000) + 's';
-        var ex = (100 - R * Math.sin(Math.PI / 3)).toFixed(1), ey = (100 - R * Math.cos(Math.PI / 3)).toFixed(1);
-        el('path', { d: 'M100 100 L' + ex + ' ' + ey + ' A' + R + ' ' + R + ' 0 0 1 100 ' + (100 - R) + ' Z', 'class': 'wedge' }, undefined, sweep);
+        // The trail behind the beam fades out. SVG can't shade a fill round a circle, so it's stacked wedges that all
+        // start at the beam and end further and further back, each very faint: near the beam they all overlap (brightest),
+        // further back fewer do, so it fades smoothly with no seams between them.
+        var TRAIL = 90, LAYERS = 36, PEAK = 0.38;
+        var layerOpacity = (1 - Math.pow(1 - PEAK, 1 / LAYERS)).toFixed(4);
+        var at = function (deg) {
+            var r = deg * Math.PI / 180;
+            return (100 - R * Math.sin(r)).toFixed(2) + ' ' + (100 - R * Math.cos(r)).toFixed(2);
+        };
+        for (var i = 1; i <= LAYERS; i++) {
+            el('path', { d: 'M100 100 L' + at(TRAIL * i / LAYERS) + ' A' + R + ' ' + R + ' 0 0 1 100 ' + (100 - R) + ' Z',
+                'class': 'wedge', 'fill-opacity': layerOpacity }, undefined, sweep);
+        }
         el('line', { x1: 100, y1: 100, x2: 100, y2: 100 - R, 'class': 'beam', 'stroke-width': 2, 'stroke-linecap': 'round' }, undefined, sweep);
         el('circle', { cx: 100, cy: 100, r: (R * limNm / outer).toFixed(1), 'class': 'limit' });
         // Each ring's distance, down the lower right (clear of the compass letters).

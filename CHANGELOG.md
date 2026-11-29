@@ -2,6 +2,10 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **Radar**: the sweep's trail now fades out behind the beam instead of being one solid wedge.
+
 ## 1.11.1 (2026-11-28)
 
 - **Fix**: the **Count aircraft on the ground** box from 1.11.0 didn't appear on the Limits tab. It's there now,
