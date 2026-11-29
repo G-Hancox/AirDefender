@@ -49,6 +49,9 @@ While it runs the banner says <b>Manual tracking active</b> with the time left a
 (The FPP command for it is still called Air Defender: Check Now, so playlists that use it keep working.)</p>
 
 <h3>Sky (Detailed)</h3>
+<p>The radar is round unless <b>Radar shape</b> (Settings, General) is set to <b>Fill the card</b>: then it uses the whole
+card, the rings and sweep carry on out to the corners, the compass letters sit inside the edges, and an aircraft past the
+edge sits on it in its direction. The card stays the same size either way.</p>
 <p>Your show is the dot in the middle, north is up unless you turn the radar, and the dashed yellow ring is your
 distance limit (brighter and bolder while an aircraft is inside it). The rings inside it are marked in nautical miles (for a 5 NM limit: 1, 2, 3, 4 and 5), and the compass letters and bearing ticks sit round the outside. Yellow marks are aircraft inside your limits (close enough and low enough); grey marks are aircraft
 that are too high or too far. Grey ones light up as the sweep passes them and dim until it comes round again; yellow

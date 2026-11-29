@@ -40,6 +40,7 @@ $airdefenderPage = array(
     ),
     // The compass direction shown at the top of the radar (0 = north up).
     'radarRotation' => ((int) airdefender_dash_setting('radarRotation', '0') % 360 + 360) % 360,
+    'radarShape' => airdefender_dash_setting('radarShape', 'round') === 'card' ? 'card' : 'round',
     'feedLabel' => airdefender_feed_label($airdefenderFeed),
     // DeadZones on: the heads card also says when one is closed because it points into a zone.
     'deadZones' => airdefender_dash_setting('deadZonesEnabled', '0') === '1',
@@ -70,6 +71,8 @@ $airdefenderPage = array(
     .airdefender-radar .beam { stroke: var(--bs-success); }
     .airdefender-radar .centre { fill: var(--bs-success); }
     /* The limit: a soft dashed yellow boundary, bright and bolder while an aircraft is inside it. */
+    /* Text drawn over the rings (Fill the card): an outline in the scope's colour keeps it readable. */
+    .airdefender-radar .on-scope { paint-order: stroke; stroke: var(--bs-success-bg-subtle); stroke-width: 3px; stroke-linejoin: round; }
     .airdefender-radar .limit { fill: none; stroke: var(--bs-warning); opacity: .8; stroke-width: 1.4; stroke-dasharray: 4 3; }
     .airdefender-radar.has-in .limit { opacity: 1; stroke-width: 2; }
     .airdefender-radar .label, .airdefender-radar .plane { fill: var(--bs-secondary-color); }
@@ -740,7 +743,28 @@ $airdefenderPage = array(
         // come inside are seen.
         var limNm = lim.nm > 0 ? lim.nm : 5;
         var outer = limNm * 1.12;
-        var R = 80;   // leaves room round the rim for the compass letters and bearing ticks
+        // Radar shape (Settings, General): Round, or Fill the card. Filling the card keeps the card the same size and uses
+        // its whole box: the drawing is widened (or heightened) to the box's shape, the compass letters move inside the
+        // edges, so the scale can be a little bigger, and rings, sweep and aircraft carry on out to the corners.
+        var fill = cfg.radarShape === 'card';
+        var VW = 200, VH = 200;
+        if (fill) {
+            var box = svg.getBoundingClientRect();
+            if (box.width > 0 && box.height > 0) {
+                if (box.width >= box.height) { VW = 200 * box.width / box.height; } else { VH = 200 * box.height / box.width; }
+            }
+        }
+        var X0 = 100 - VW / 2, Y0 = 100 - VH / 2;
+        svg.setAttribute('viewBox', X0.toFixed(2) + ' ' + Y0.toFixed(2) + ' ' + VW.toFixed(2) + ' ' + VH.toFixed(2));
+        var R = fill ? 90 : 80;   // round: leaves room round the rim for the compass letters and bearing ticks
+        var FAR = fill ? Math.sqrt(VW * VW + VH * VH) / 2 + 4 : R;   // how far rings and the sweep reach
+        // Where a line from the centre at angle a (radians, clockwise from the top) meets the box, 'inset' inside its edge.
+        function edgeAt(a, inset) {
+            var sx = Math.sin(a), cy = Math.cos(a);
+            var t = Math.min(Math.abs(sx) > 1e-6 ? (VW / 2 - inset) / Math.abs(sx) : Infinity,
+                             Math.abs(cy) > 1e-6 ? (VH / 2 - inset) / Math.abs(cy) : Infinity);
+            return [100 + t * sx, 100 - t * cy];
+        }
         function el(tag, attrs, text, parent) {
             var e = document.createElementNS(NS, tag);
             for (var k in attrs) { e.setAttribute(k, attrs[k]); }
@@ -751,19 +775,33 @@ $airdefenderPage = array(
         svg.textContent = '';
         svg.classList.remove('has-in');   // set again below if an aircraft is inside
         // Drawn like the plugin's icon: a radar scope with range rings and a sweep.
-        el('circle', { cx: 100, cy: 100, r: R, 'class': 'scope', 'stroke-width': 2.5 });
+        var body = svg;   // what the rings and sweep are drawn in: clipped to the box's rounded corners when filling it
+        if (fill) {
+            var bx = { x: (X0 + 1.25).toFixed(2), y: (Y0 + 1.25).toFixed(2), width: (VW - 2.5).toFixed(2), height: (VH - 2.5).toFixed(2), rx: 8 };
+            var clip = el('clipPath', { id: 'adRadarClip' }, undefined, el('defs', {}));
+            el('rect', bx, undefined, clip);
+            el('rect', Object.assign({ 'class': 'scope', 'stroke-width': 2.5 }, bx));
+            body = el('g', { 'clip-path': 'url(#adRadarClip)' });
+        } else {
+            el('circle', { cx: 100, cy: 100, r: R, 'class': 'scope', 'stroke-width': 2.5 });
+        }
         var step = ringStep(limNm), rings = [];
         for (var d = step; d < limNm - step * 0.3; d += step) { rings.push(d); }
         rings.forEach(function (rd) {
-            el('circle', { cx: 100, cy: 100, r: (R * rd / outer).toFixed(1), 'class': 'grid', 'stroke-width': 1 });
+            el('circle', { cx: 100, cy: 100, r: (R * rd / outer).toFixed(1), 'class': 'grid', 'stroke-width': 1 }, undefined, body);
         });
+        if (fill) {   // more rings, same spacing, out to the corners (no labels: past the limit)
+            for (var dd = step * Math.ceil((limNm + step * 0.3) / step); R * dd / outer < FAR; dd += step) {
+                el('circle', { cx: 100, cy: 100, r: (R * dd / outer).toFixed(1), 'class': 'grid', 'stroke-width': 1 }, undefined, body);
+            }
+        }
         rings.push(limNm);
-        el('line', { x1: 100, y1: 100 - R, x2: 100, y2: 100 + R, 'class': 'grid', 'stroke-width': 0.8 });
-        el('line', { x1: 100 - R, y1: 100, x2: 100 + R, y2: 100, 'class': 'grid', 'stroke-width': 0.8 });
+        el('line', { x1: 100, y1: fill ? Y0 : 100 - R, x2: 100, y2: fill ? Y0 + VH : 100 + R, 'class': 'grid', 'stroke-width': 0.8 }, undefined, body);
+        el('line', { x1: fill ? X0 : 100 - R, y1: 100, x2: fill ? X0 + VW : 100 + R, y2: 100, 'class': 'grid', 'stroke-width': 0.8 }, undefined, body);
         // No sweep while nothing is being checked (standby, disabled, loop stopped), so a still radar means idle.
         var idle = !!live && (!live.loopRunning || !live.enabled || (live.role !== 'remote' && live.checking === false));
         svg.classList.toggle('idle', idle);
-        var sweep = el('g', { 'class': 'airdefender-sweep' + (idle ? ' d-none' : '') });
+        var sweep = el('g', { 'class': 'airdefender-sweep' + (idle ? ' d-none' : '') }, undefined, body);
         // One turn per check: the beam passes the top as each check comes in. Rebuilt every refresh, so each one
         // starts where the turn should be and it never jumps.
         var period = syncSweep() * 1000;
@@ -774,15 +812,16 @@ $airdefenderPage = array(
         // further back fewer do, so it fades smoothly with no seams between them.
         var TRAIL = 90, LAYERS = 36, PEAK = 0.38;
         var layerOpacity = (1 - Math.pow(1 - PEAK, 1 / LAYERS)).toFixed(4);
+        var SR = FAR.toFixed(2);   // the sweep's reach: the rim, or the box's corners
         var at = function (deg) {
             var r = deg * Math.PI / 180;
-            return (100 - R * Math.sin(r)).toFixed(2) + ' ' + (100 - R * Math.cos(r)).toFixed(2);
+            return (100 - FAR * Math.sin(r)).toFixed(2) + ' ' + (100 - FAR * Math.cos(r)).toFixed(2);
         };
         for (var i = 1; i <= LAYERS; i++) {
-            el('path', { d: 'M100 100 L' + at(TRAIL * i / LAYERS) + ' A' + R + ' ' + R + ' 0 0 1 100 ' + (100 - R) + ' Z',
+            el('path', { d: 'M100 100 L' + at(TRAIL * i / LAYERS) + ' A' + SR + ' ' + SR + ' 0 0 1 100 ' + (100 - FAR).toFixed(2) + ' Z',
                 'class': 'wedge', 'fill-opacity': layerOpacity }, undefined, sweep);
         }
-        el('line', { x1: 100, y1: 100, x2: 100, y2: 100 - R, 'class': 'beam', 'stroke-width': 2, 'stroke-linecap': 'round' }, undefined, sweep);
+        el('line', { x1: 100, y1: 100, x2: 100, y2: (100 - FAR).toFixed(2), 'class': 'beam', 'stroke-width': 2, 'stroke-linecap': 'round' }, undefined, sweep);
         el('circle', { cx: 100, cy: 100, r: (R * limNm / outer).toFixed(1), 'class': 'limit' });
         // Each ring's distance, down the lower right (clear of the compass letters).
         rings.forEach(function (rd) {
@@ -794,6 +833,11 @@ $airdefenderPage = array(
         for (var deg = 30; deg < 360; deg += 30) {
             if (deg % 90 === 0) { continue; }
             var ta = (deg - rotation) * Math.PI / 180;
+            if (fill) {   // just inside the edge of the box
+                var t1 = edgeAt(ta, 3), t2 = edgeAt(ta, 8);
+                el('line', { x1: t1[0].toFixed(1), y1: t1[1].toFixed(1), x2: t2[0].toFixed(1), y2: t2[1].toFixed(1), 'class': 'grid', 'stroke-width': 1 });
+                continue;
+            }
             el('line', { x1: (100 + (R + 2) * Math.sin(ta)).toFixed(1), y1: (100 - (R + 2) * Math.cos(ta)).toFixed(1),
                          x2: (100 + (R + 6) * Math.sin(ta)).toFixed(1), y2: (100 - (R + 6) * Math.cos(ta)).toFixed(1),
                          'class': 'grid', 'stroke-width': 1 });
@@ -801,10 +845,12 @@ $airdefenderPage = array(
         // The compass points, turned with the radar (its top shows the direction set with the lock button).
         [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(function (c) {
             var a = (c[1] - rotation) * Math.PI / 180, r = R + 10;
-            el('text', { x: (100 + r * Math.sin(a)).toFixed(1), y: (100 - r * Math.cos(a) + 3).toFixed(1),
+            var pt = fill ? edgeAt(a, 10) : [100 + r * Math.sin(a), 100 - r * Math.cos(a)];
+            el('text', { x: pt[0].toFixed(1), y: (pt[1] + 3).toFixed(1),
                          'class': c[0] === 'N' ? 'compass' : 'label', 'font-size': c[0] === 'N' ? 10 : 8, 'text-anchor': 'middle' }, c[0]);
         });
-        el('text', { x: 196, y: 196, 'class': 'limit-label', 'font-size': 8, 'text-anchor': 'end' }, fmtNm(limNm) + ' NM limit');
+        el('text', { x: fill ? (X0 + VW - 6).toFixed(1) : 196, y: fill ? (Y0 + VH - 6).toFixed(1) : 196, 'class': 'limit-label' + (fill ? ' on-scope' : ''), 'font-size': 8,
+                     'text-anchor': 'end' }, fmtNm(limNm) + ' NM limit');
         el('circle', { cx: 100, cy: 100, r: 4, 'class': 'centre' });
 
         if (live.role === 'remote') {
@@ -817,8 +863,14 @@ $airdefenderPage = array(
         }
         var planes = live.aircraft || [], inside = 0, highlight = shownKey(planes);
         planes.forEach(function (p) {
-            var r = Math.min(1, p.nm / outer) * R, a = (p.brg - rotation) * Math.PI / 180;
-            var x = (100 + r * Math.sin(a)).toFixed(1), y = (100 - r * Math.cos(a)).toFixed(1);
+            var r = fill ? p.nm / outer * R : Math.min(1, p.nm / outer) * R, a = (p.brg - rotation) * Math.PI / 180;
+            var px = r * Math.sin(a), py = -r * Math.cos(a);
+            if (fill) {   // out to the box's edge; anything further sits on the edge in its direction
+                var room = Math.min(Math.abs(px) > 1e-6 ? (VW / 2 - 6) / Math.abs(px) : Infinity,
+                                    Math.abs(py) > 1e-6 ? (VH / 2 - 6) / Math.abs(py) : Infinity, 1);
+                px *= room; py *= room;
+            }
+            var x = (100 + px).toFixed(1), y = (100 + py).toFixed(1);
             var s = p.in ? 1.6 : 1, kind = planeKind(p);
             var g = el('g', { 'class': p.in ? 'plane in' : (p.ign ? 'plane ign' : 'plane'), transform: 'translate(' + x + ' ' + y + ')' });
             // Lights up as the beam passes its bearing, then dims: not for aircraft inside your limits (they stay
@@ -860,6 +912,14 @@ $airdefenderPage = array(
                 + (ignored ? ' \u00b7 ' + ignored + ' parked in Ignore areas' : ''));
         }
     }
+
+    // Filling the card: draw again when the card changes shape (window resized, phone turned).
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+        if (cfg.radarShape !== 'card' || view !== 'detailed') { return; }
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderSky, 150);
+    });
 
     /* ---------- turning the radar ---------- */
     function compass(deg) {

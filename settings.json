@@ -8,6 +8,12 @@
                 "masterAddress"
             ]
         },
+        "airdefenderDashboard": {
+            "description": "Dashboard",
+            "settings": [
+                "radarShape"
+            ]
+        },
         "airdefenderWhen": {
             "description": "When to check",
             "settings": [
@@ -251,6 +257,16 @@
                 "Always": "always"
             },
             "default": "playing"
+        },
+        "radarShape": {
+            "description": "Radar shape",
+            "tip": "How the dashboard's radar (Detailed view) is drawn. <b>Round</b>: a round scope, the classic look. <b>Fill the card</b>: uses the whole card, so on a wide screen there's no empty space either side; the rings and sweep carry on out to the corners and you see a little past your limit there. Your limit is still the yellow ring. The card stays the same size either way.",
+            "type": "select",
+            "options": {
+                "Round": "round",
+                "Fill the card": "card"
+            },
+            "default": "round"
         }
     }
 }

@@ -262,7 +262,9 @@ The **status banner** at the top says where things stand:
 
 Choose **Lite** (refreshes every 5 seconds) or **Detailed** (every 2 seconds, adds a **Sky** radar of nearby aircraft
 and every head's state). Your choice is remembered in that browser. The dashboard only asks FPP for anything while it
-is open.
+is open. **Radar shape** (Settings, General) draws the radar **Round** (the default) or to **Fill the card**: on a wide
+screen that uses the empty space either side, with the rings and sweep carrying on to the corners, so you see a little
+past your limit there. The card stays the same size either way.
 
 The radar's range rings are marked in nautical miles, at a round step for your limit, with the dashed yellow limit ring
 last (brighter while an aircraft is inside it) (5 NM: 1, 2, 3, 4, 5; 10 NM: 2.5, 5, 7.5, 10). On the radar, aircraft that report a heading are small arrows pointing the way they fly (inside a ring for a

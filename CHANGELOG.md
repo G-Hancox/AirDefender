@@ -2,6 +2,12 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **Radar shape** (Settings, General): **Round** (as before) or **Fill the card**, which uses the whole Sky card instead
+  of a circle in the middle of it. On a wide screen that fills the empty space either side; the rings and sweep carry on
+  to the corners. The card stays the same size either way.
+
 ## 1.11.2 (2026-11-28)
 
 - **Radar**: the sweep's trail now fades out behind the beam instead of being one solid wedge, and aircraft outside
