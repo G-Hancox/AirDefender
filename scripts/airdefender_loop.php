@@ -494,6 +494,7 @@ while (true) {
     $ignoreAreas = airdefender_truthy(airdefender_setting($settings, 'ignoreAreasEnabled', '0')) ? airdefender_ignore_areas() : [];
     // Count aircraft on the ground (off unless turned on): ones reporting "on the ground" close the heads too.
     $countGround = airdefender_truthy(airdefender_setting($settings, 'countGroundAircraft', '0'));
+    $feedNm = airdefender_feed_radius_nm($maxNm, (string) airdefender_setting($settings, 'radarShape', 'round'));
     // 5 to 15 seconds: a slower check lets a fast aircraft get too close between looks (an older setting above 15 is
     // treated as 15).
     $fetchInterval = min(15, max(5, (int) airdefender_setting($settings, 'fetchInterval', 10)));
@@ -633,7 +634,7 @@ while (true) {
                     airdefender_log("Receiver found: reading {$receiverUrl}.");
                 }
             } else {
-                $url = airdefender_feed_url($template, $lat, $lon, $maxNm);
+                $url = airdefender_feed_url($template, $lat, $lon, $feedNm);
                 // A receiver on this FPP: refuse data its decoder stopped writing.
                 [$planes, $err] = airdefender_is_receiver_feed($template)
                     ? airdefender_fetch_feed($url, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4)

@@ -56,6 +56,17 @@ function airdefender_effective_feed(?string $saved): array
  * house is the show's. Air Defender works out each aircraft's distance from
  * the exact location itself.
  */
+/*
+ * How far round the show to ask an online service for aircraft (airdefender_feed_url adds 1 NM). Only the radar uses
+ * anything past the limit: Round shows just past it, so the limit (the lighter request); Fill the card shows out to the
+ * card's corners, so 2.5 times the limit. Closing the heads only ever looks at the limits. A receiver sends all it
+ * hears anyway.
+ */
+function airdefender_feed_radius_nm(float $limitNm, string $radarShape): float
+{
+    return $radarShape === 'card' ? $limitNm * 2.5 : $limitNm;
+}
+
 function airdefender_feed_url(string $template, float $lat, float $lon, float $nm): string
 {
     return str_replace(

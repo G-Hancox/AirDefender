@@ -6,7 +6,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 - **Radar shape** (Settings, General): **Round** (as before) or **Fill the card**, which uses the whole Sky card instead
   of a circle in the middle of it. On a wide screen that fills the empty space either side; the rings and sweep carry on
-  to the corners. The card stays the same size either way.
+  to the corners. The card stays the same size either way. With Fill the card, the online services are asked for
+  aircraft out to 2.5 times your limit, so the corners show real traffic; Round keeps the lighter request.
 
 ## 1.11.2 (2026-11-28)
 

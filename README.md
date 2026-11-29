@@ -264,7 +264,9 @@ Choose **Lite** (refreshes every 5 seconds) or **Detailed** (every 2 seconds, ad
 and every head's state). Your choice is remembered in that browser. The dashboard only asks FPP for anything while it
 is open. **Radar shape** (Settings, General) draws the radar **Round** (the default) or to **Fill the card**: on a wide
 screen that uses the empty space either side, with the rings and sweep carrying on to the corners, so you see a little
-past your limit there. The card stays the same size either way.
+past your limit there. The card stays the same size either way. To fill those corners, the online services are asked
+for aircraft out to 2.5 times your limit (Round asks for just past it, the lighter request); closing the heads still
+only looks at your limits.
 
 The radar's range rings are marked in nautical miles, at a round step for your limit, with the dashed yellow limit ring
 last (brighter while an aircraft is inside it) (5 NM: 1, 2, 3, 4, 5; 10 NM: 2.5, 5, 7.5, 10). On the radar, aircraft that report a heading are small arrows pointing the way they fly (inside a ring for a
@@ -369,7 +371,9 @@ uses.
 
 - Your **show's location**, rounded to about 1 km, and search radius go to the flight-data service you pick
   (adsb.fi, adsb.lol, or nowhere with your own receiver), only while Air Defender is checking. Air Defender works
-  out each aircraft's distance from your exact location itself. Your own receiver is only asked for its aircraft list.
+  out each aircraft's distance from your exact location itself. The search radius is your distance limit plus 1 NM, or
+  2.5 times the limit plus 1 NM with **Radar shape** set to **Fill the card** (so its corners show real traffic); only
+  the radar uses anything past your limit. Your own receiver is only asked for its aircraft list.
 - Pressing **Look it up** beside Show elevation, or in an Ignore area, sends that location once to api.open-meteo.com.
 - With the **Ignore areas** editor open, your browser loads map pictures of the area you're looking at from
   OpenStreetMap (tile.openstreetmap.org). Air Defender itself sends nothing. So the map can show, installing adds
@@ -461,7 +465,7 @@ there first.
 | Install, update and uninstall hooks; release notes for Plugin Manager | `scripts/fpp_install.sh`, `scripts/fpp_upgrade.sh`, `scripts/fpp_uninstall.sh`, `scripts/fpp_releasenotes.sh` |
 | fppd start and stop hooks | `scripts/preStart.sh`, `scripts/postStart.sh`, `scripts/postStop.sh` |
 | Plugin Manager listing and privacy section, and FPP's schema for it | `pluginInfo.json`, `pluginInfo.schema.json`, `icon.png`, `icon.svg` |
-| Tests (no FPP needed; how to run each is at the top of the file) | `tests/test_state_race.php`, `tests/test_zones_race.php`, `tests/test_ignore_areas.php`, `tests/test_emergency.php`, `tests/test_settings_page.php`, `tests/deadzones_core_test.cpp`, `tests/deadzones_check_test.cpp`, `tests/deadzones_config_test.cpp`, `tests/deadzones_sample.json` |
+| Tests (no FPP needed; how to run each is at the top of the file) | `tests/test_state_race.php`, `tests/test_zones_race.php`, `tests/test_ignore_areas.php`, `tests/test_emergency.php`, `tests/test_settings_page.php`, `tests/test_feed_radius.php`, `tests/deadzones_core_test.cpp`, `tests/deadzones_check_test.cpp`, `tests/deadzones_config_test.cpp`, `tests/deadzones_sample.json` |
 | The plugin's API routes, for FPP's API page | `apiDocs.json` |
 | How DeadZones was planned and built, step by step | `docs/DEADZONES_PLAN.md` |
 | Docs, licence, release notes, git ignore list | `README.md`, `LICENSE`, `CHANGELOG.md`, `.gitignore` |
