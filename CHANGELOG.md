@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.12.0 (2026-11-29)
 
 - **Radar shape** (Settings, General): **Round** (as before) or **Fill the card**, which uses the whole Sky card instead
   of a circle in the middle of it. On a wide screen that fills the empty space either side; the rings and sweep carry on
