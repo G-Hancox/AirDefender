@@ -973,12 +973,14 @@ HTML
         btn.disabled = true; out.className = ''; out.textContent = 'Asking…';
         post({ action: 'feed_test', url: $id('adsbSourceUrl').value, receiver: $id('receiverAddress').value,
                lat: loc.lat, lon: loc.lon, nm: $id('distanceNM').value, ft: $id('altitudeThresholdFt').value,
-               elev: parseInt($id('showElevationFt').value, 10) || 0 }).then(function (d) {
+               elev: parseInt($id('showElevationFt').value, 10) || 0,
+               ground: $id('countGroundAircraft') && $id('countGroundAircraft').checked ? '1' : '0' }).then(function (d) {
             if (!d.ok) { throw new Error(d.error || 'No answer'); }
             out.className = 'text-success-emphasis';
             out.textContent = 'OK · ' + d.aircraft + ' aircraft nearby'
                 + (d.nearest ? ' · nearest ' + d.nearest.id + ' at ' + d.nearest.nm + ' NM' + (d.nearest.ft !== null ? ', ' + d.nearest.ft.toLocaleString() + ' ft' : '') : '')
-                + (d.inside ? ' · ' + d.inside + ' inside your limits' : '') + ' (' + d.ms + ' ms)' + (d.foundAt ? ' · reading ' + d.foundAt : '');
+                + (d.inside ? ' · ' + d.inside + ' inside your limits' : '')
+                + (d.onGround ? ' · ' + d.onGround + ' heard on the ground' : '') + ' (' + d.ms + ' ms)' + (d.foundAt ? ' · reading ' + d.foundAt : '');
         }).catch(function (e) { out.className = 'text-danger'; out.textContent = e.message; })
           .then(function () { btn.disabled = false; });
     });

@@ -18,7 +18,7 @@
  *   POST action=override_off             -> end that early
  *   POST action=elevation&lat=&lon=        -> ground elevation there, in feet (Settings'
  *                                           Look it up), from api.open-meteo.com
- *   POST action=feed_test&url=&lat=&lon=&nm=&ft=&elev=&receiver=
+ *   POST action=feed_test&url=&lat=&lon=&nm=&ft=&elev=&receiver=&ground=1|0
  *                                        -> ask a flight-data service once (Settings'
  *                                           Test connection); only offered services
  *   POST action=set_password&password=   -> save a Remote's copy of the Player's UI password
@@ -195,6 +195,15 @@ switch ($action) {
             exit;
         }
         $planes = airdefender_above_show($planes, airdefender_clamp_elevation($_POST['elev'] ?? 0));
+        // Aircraft heard on the ground: shown separately, and counted like the loop does when
+        // Count aircraft on the ground is ticked (ground=1, the box as it is on the page).
+        $groundSeen = 0;
+        foreach ($planes as $p) {
+            $groundSeen += $p['onGround'] ? 1 : 0;
+        }
+        if ((string) ($_POST['ground'] ?? '') === '1') {
+            $planes = airdefender_count_ground($planes);
+        }
         $airborne = 0;
         $inside = 0;
         $nearest = null;
@@ -211,7 +220,7 @@ switch ($action) {
                 $nearest = ['id' => $p['id'], 'nm' => round($d, 1), 'ft' => $p['altFt'] !== null ? (int) round($p['altFt']) : null];
             }
         }
-        echo json_encode(['ok' => true, 'aircraft' => $airborne, 'inside' => $inside, 'nearest' => $nearest, 'ms' => $ms, 'foundAt' => $foundAt]);
+        echo json_encode(['ok' => true, 'aircraft' => $airborne, 'inside' => $inside, 'onGround' => $groundSeen, 'nearest' => $nearest, 'ms' => $ms, 'foundAt' => $foundAt]);
         exit;
     case 'set_password':
         // A Remote's copy of the Player's UI password ('' removes it). Kept in

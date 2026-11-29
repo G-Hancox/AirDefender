@@ -81,6 +81,9 @@ if ($planes === null) {
     exit(2);
 }
 $planes = airdefender_above_show($planes, $elevationFt);
+if (in_array(strtolower(trim((string) ($settings['countGroundAircraft'] ?? '0'))), ['1', 'true', 'yes', 'on'], true)) {
+    $planes = airdefender_count_ground($planes);   // Count aircraft on the ground, as the loop does
+}
 
 $rows = [];
 foreach ($planes as $p) {
@@ -92,7 +95,7 @@ usort($rows, function ($a, $b) { return $a[0] <=> $b[0]; });
 
 $hits = 0;
 foreach ($rows as [$d, $p, $inside]) {
-    $alt = $p['onGround'] ? 'ground' : ($p['altFt'] === null ? '?' : number_format($p['altFt']) . ' ft');
+    $alt = ($p['onGround'] || !empty($p['ground'])) ? 'ground' : ($p['altFt'] === null ? '?' : number_format($p['altFt']) . ' ft');
     printf("  %-9s %6.2f NM  %10s  %s\n", $p['id'], $d, $alt, $inside ? 'INSIDE LIMITS' : '');
     $hits += $inside ? 1 : 0;
 }
