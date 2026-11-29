@@ -54,6 +54,22 @@ check('concave outline: the notch is outside', !airdefender_point_in_area(1.5, 1
     [[0, 0], [0, 3], [3, 3], [3, 2], [1, 2], [1, 1], [3, 1], [3, 0]]) && airdefender_point_in_area(0.5, 1.5,
     [[0, 0], [0, 3], [3, 3], [3, 2], [1, 2], [1, 1], [3, 1], [3, 0]]));
 
+// Count aircraft on the ground (Limits): ground aircraft count at 0 ft; Ignore areas still skip slow ones inside.
+$gnd = function ($id, $lat, $lon, $gs) { return ['id' => $id, 'lat' => $lat, 'lon' => $lon, 'altFt' => null, 'onGround' => true,
+    'info' => $gs === null ? [] : ['gs' => $gs]]; };
+$ground = ['taxi' => $gnd('GTAXI', 36.001, -85.995, 12), 'roll' => $gnd('GROLL', 36.001, -85.995, 75),
+    'away' => $gnd('GAWAY', 36.004, -85.995, 10), 'nospeed' => $gnd('GNOSPD', 36.001, -85.995, null)];
+check('setting off: ground aircraft left as on the ground', airdefender_ignore_apply($ground, 551, [$checked])['taxi']['onGround'] === true
+    && !isset(airdefender_ignore_apply($ground, 551, [$checked])['taxi']['ignored']));
+$counted = airdefender_count_ground($ground);
+check('setting on: ground aircraft count at 0 ft, marked as on the ground', $counted['taxi']['onGround'] === false
+    && $counted['taxi']['altFt'] === 0.0 && $counted['taxi']['ground'] === true);
+$countedOut = airdefender_ignore_apply($counted, 551, [$checked]);
+check('on the ground, taxiing slowly inside an Ignore area: ignored', ($countedOut['taxi']['ignored'] ?? null) === 'Regional');
+check('on the ground, rolling for takeoff at 75 kt in the area: counts', !isset($countedOut['roll']['ignored']));
+check('on the ground just outside the area: counts', !isset($countedOut['away']['ignored']));
+check('on the ground with no speed: counts', !isset($countedOut['nospeed']['ignored']));
+
 // Refused areas.
 foreach ([
     'no name' => ['name' => ''] + $area,

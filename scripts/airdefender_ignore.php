@@ -150,15 +150,22 @@ function airdefender_ignore_apply(array $planes, float $elevationFt, array $area
     }
     foreach ($planes as $i => $p) {
         $gs = $p['info']['gs'] ?? null;
-        if (!empty($p['onGround']) || $p['altFt'] === null || $gs === null) {
+        if (!empty($p['onGround']) || $gs === null) {
             continue;
         }
-        $reported = $p['altFt'] + $elevationFt;
+        // Counted as on the ground (Count aircraft on the ground): it says it's on the ground, so it is at
+        // the area's ground; only the outline and the speed decide.
+        $onGround = !empty($p['ground']);
+        if (!$onGround && $p['altFt'] === null) {
+            continue;
+        }
+        $above = $onGround ? 0.0 : $p['altFt'] + $elevationFt;
         foreach ($areas as $a) {
-            if ($gs < $a['maxKt'] && $reported - $a['groundFt'] <= $a['ceilingFt']
+            $height = $onGround ? 0.0 : $above - $a['groundFt'];
+            if ($gs < $a['maxKt'] && $height <= $a['ceilingFt']
                 && airdefender_point_in_area((float) $p['lat'], (float) $p['lon'], $a['points'])) {
                 $planes[$i]['ignored'] = $a['name'];
-                $planes[$i]['ignoredAboveFt'] = (int) round($reported - $a['groundFt']);
+                $planes[$i]['ignoredAboveFt'] = (int) round($height);
                 break;
             }
         }

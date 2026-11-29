@@ -29,6 +29,7 @@
             "settings": [
                 "distanceNM",
                 "altitudeThresholdFt",
+                "countGroundAircraft",
                 "clearDelaySec",
                 "fetchInterval"
             ]
@@ -158,6 +159,12 @@
             "step": 100,
             "default": "3000",
             "suffix": "ft"
+        },
+        "countGroundAircraft": {
+            "description": "Count aircraft on the ground",
+            "tip": "Off by default: aircraft that report being on the ground are skipped. Tick this if you live right by an airport and want the heads closed as soon as one inside your distance shows up, even taxiing or waiting on the runway, before it takes off. Expect more closes. Ignore areas still skip ones parked or taxiing inside an area. Only aircraft a receiver can hear on the ground show up: your own receiver hears far more than the online services.",
+            "type": "checkbox",
+            "default": "0"
         },
         "clearDelaySec": {
             "description": "Hold after it leaves",

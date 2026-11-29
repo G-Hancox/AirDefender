@@ -27,6 +27,25 @@ function airdefender_clamp_elevation($value): int
 }
 
 /*
+ * Count aircraft on the ground (off unless the user ticks it on the Limits tab): an
+ * aircraft that reports being on the ground is treated as at ground level (0 ft above
+ * the show) instead of being skipped, so one taxiing or waiting on a runway inside the
+ * distance limit closes the heads before it takes off. 'ground' marks it for the
+ * dashboard, the log and Ignore areas (which can still skip one parked in an area).
+ */
+function airdefender_count_ground(array $planes): array
+{
+    foreach ($planes as $i => $p) {
+        if (!empty($p['onGround'])) {
+            $planes[$i]['onGround'] = false;
+            $planes[$i]['altFt'] = 0.0;
+            $planes[$i]['ground'] = true;
+        }
+    }
+    return $planes;
+}
+
+/*
  * Aircraft report their height above sea level. Subtracting the show's own
  * elevation makes 'altFt' the height above the show, which is what the
  * altitude limit means. With an elevation of 0 nothing changes.

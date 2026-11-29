@@ -185,6 +185,15 @@ checking through requests anyway, because they play inside that show's schedule 
 To test a sequence at another time, use **Manual tracking** on the dashboard's Test tab (30 minutes to 4 hours), or the
 **Air Defender: Check Now** command. It stops by itself when the time runs out.
 
+### Count aircraft on the ground (optional, off by default)
+
+Normally an aircraft that reports being **on the ground** is skipped: it can't be in your beams. If you live right by
+an airport and would rather have the heads shut before a plane takes off, tick **Count aircraft on the ground** on the
+**Limits** tab. Then one that's on the ground inside your distance limit, taxiing or waiting on the runway, closes the
+heads like any other (it shows as *on the ground* on the radar and in the log). Expect more closes. Ignore areas still
+skip one that's parked or taxiing slowly inside an area. It only helps with aircraft a receiver can hear on the
+ground: the online services often can't until they've climbed a little, while your own receiver nearby usually can.
+
 ### Ignore areas (optional, off by default)
 
 If you live near an airport or a helipad, aircraft sitting there can close your heads: many don't send the "on the

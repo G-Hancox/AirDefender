@@ -2,6 +2,13 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **Count aircraft on the ground (optional, off by default)**, on the Limits tab: for shows right by an airport.
+  Aircraft that report being on the ground normally don't count; with this ticked, one taxiing or waiting on the
+  runway inside your distance closes the heads before it takes off. It shows as *on the ground* on the radar and in
+  the log, and Ignore areas still skip ones parked or taxiing slowly inside an area.
+
 ## 1.10.0 (2026-11-28)
 
 - **Emergency close**: a button on the dashboard's status banner closes every moving head at once and holds them

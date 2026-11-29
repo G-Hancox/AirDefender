@@ -177,7 +177,7 @@ function airdefender_nearby(float $lat, float $lon, float $maxNm, float $maxFt, 
             'ft' => $p['altFt'] !== null ? (int) round($p['altFt']) : null,
             'trk' => isset($p['track']) && $p['track'] !== null ? (int) round($p['track']) % 360 : null,
             'in' => $d <= $maxNm && $p['altFt'] !== null && $p['altFt'] <= $maxFt && !isset($p['ignored']),
-        ] + (isset($p['ignored']) ? ['ign' => $p['ignored']] : []) + ($p['info'] ?? []);
+        ] + (isset($p['ignored']) ? ['ign' => $p['ignored']] : []) + (!empty($p['ground']) ? ['gnd' => true] : []) + ($p['info'] ?? []);
     }
     usort($out, function ($a, $b) { return $a['nm'] <=> $b['nm']; });
     return array_slice($out, 0, $max);
@@ -492,6 +492,8 @@ while (true) {
     $elevationFt = airdefender_clamp_elevation(airdefender_setting($settings, 'showElevationFt', 0));
     // Ignore areas (off unless turned on): parked or taxiing aircraft at places the user outlined.
     $ignoreAreas = airdefender_truthy(airdefender_setting($settings, 'ignoreAreasEnabled', '0')) ? airdefender_ignore_areas() : [];
+    // Count aircraft on the ground (off unless turned on): ones reporting "on the ground" close the heads too.
+    $countGround = airdefender_truthy(airdefender_setting($settings, 'countGroundAircraft', '0'));
     // 5 to 15 seconds: a slower check lets a fast aircraft get too close between looks (an older setting above 15 is
     // treated as 15).
     $fetchInterval = min(15, max(5, (int) airdefender_setting($settings, 'fetchInterval', 10)));
@@ -675,6 +677,9 @@ while (true) {
             $lastFetchOkAt = $now;
             $aircraftCount = count($planes);
             $planes = airdefender_above_show($planes, $elevationFt);
+            if ($countGround) {
+                $planes = airdefender_count_ground($planes);
+            }
             $planes = airdefender_ignore_apply($planes, $elevationFt, $ignoreAreas);
             $ignoring = airdefender_ignore_log_changes($ignoring, $planes, 'airdefender_log');
             $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes);
@@ -768,7 +773,7 @@ while (true) {
         $safe = true;
         $reason = 'aircraft';
         $event = "Aircraft {$lastTrigger['id']} at {$lastTrigger['distanceNm']} NM, "
-            . round($lastTrigger['altFt']) . " ft" . ($elevationFt ? " above the show" : "");
+            . (!empty($lastTrigger['ground']) ? "on the ground" : round($lastTrigger['altFt']) . " ft" . ($elevationFt ? " above the show" : ""));
     } elseif ($feedError !== null && $lastTriggerAt > 0 && $lastTriggerAt >= ($lastFetchOkAt ?? 0)) {
         // The feed's last good answer had a plane in range and it has said
         // nothing since, so the plane may still be there. Decided from the

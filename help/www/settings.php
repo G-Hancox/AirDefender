@@ -104,6 +104,10 @@ until you pick the model again.</p>
     <li><b>Distance</b> (nautical miles, 1 to 15; a setting saved above 15 is used as 15) and <b>Altitude</b> (feet): heads close when an aircraft is inside the
         distance <i>and</i> below the altitude. With a <b>Show elevation</b> set, the altitude is measured above your
         show, and the note under it shows what that is above sea level.</li>
+    <li><b>Count aircraft on the ground</b> (off unless you turn it on): aircraft that report being on the ground are
+        normally skipped. Tick it to have one inside your distance close the heads while it taxis or waits on the runway,
+        before it takes off. For shows right by an airport; expect more closes. Ignore areas still skip ones parked inside
+        an area. It needs a receiver that can hear them on the ground, which your own usually can and online services often can't.</li>
     <li><b>Hold after it leaves</b>: how long, in seconds, heads stay closed after the last aircraft leaves
         (0&ndash;600, default 30), so one on the edge of the area does not flash them on and off.</li>
     <li><b>Check every</b>: how often, in seconds, to ask for new flight data (5 to 15; never slower, so a fast aircraft can't get too close between looks). Every 10 seconds is about

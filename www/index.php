@@ -691,7 +691,7 @@ $airdefenderPage = array(
         var rows = [
             ['Type', [p.type, KIND_NAME[p.cat]].filter(Boolean).join(' · ')],
             ['Distance', p.nm + ' NM ' + compass(p.brg).split(' ')[0] + ' of the show'],
-            ['Height', p.ft === null || p.ft === undefined ? 'Not reported' : num(p.ft) + ' ft' + (above ? ' above the show' : '')],
+            ['Height', p.gnd ? 'On the ground' : p.ft === null || p.ft === undefined ? 'Not reported' : num(p.ft) + ' ft' + (above ? ' above the show' : '')],
             ['Climb', p.vs === undefined ? null : Math.abs(p.vs) < 200 ? 'Level' : (p.vs > 0 ? 'Climbing ' : 'Descending ') + num(Math.abs(p.vs)) + ' ft/min'],
             ['Speed', p.gs === undefined ? null : p.gs + ' kn (' + Math.round(p.gs * 1.15078) + ' mph)'],
             ['Heading', p.trk === null || p.trk === undefined ? null : compass(p.trk)],
