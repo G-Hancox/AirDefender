@@ -71,9 +71,10 @@ $airdefenderPage = array(
     .airdefender-radar .beam { stroke: var(--bs-success); }
     .airdefender-radar .centre { fill: var(--bs-success); }
     /* The limit: a soft dashed yellow boundary, bright and bolder while an aircraft is inside it. */
-    /* Tracks of aircraft that held the heads: the same yellow as the aircraft, fading towards the oldest point. */
-    .airdefender-radar .trail { stroke: var(--bs-warning); stroke-width: 1.6; stroke-linecap: round; fill: none; }
-    .airdefender-radar .trail-dot { fill: var(--bs-warning); }
+    /* Tracks of aircraft that held the heads: orange, so they stand apart from the yellow limit ring and aircraft (and
+       from the blue ring round the one you've picked), fading towards the oldest point. */
+    .airdefender-radar .trail { stroke: var(--bs-orange, #fd7e14); stroke-width: 1.6; stroke-linecap: round; fill: none; }
+    .airdefender-radar .trail-dot { fill: var(--bs-orange, #fd7e14); }
     /* Text drawn over the rings (Fill the card): an outline in the scope's colour keeps it readable. */
     .airdefender-radar .on-scope { paint-order: stroke; stroke: var(--bs-success-bg-subtle); stroke-width: 3px; stroke-linejoin: round; }
     .airdefender-radar .limit { fill: none; stroke: var(--bs-warning); opacity: .8; stroke-width: 1.4; stroke-dasharray: 4 3; }
