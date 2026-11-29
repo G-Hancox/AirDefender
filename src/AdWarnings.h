@@ -2,7 +2,7 @@
  * Air Defender - Copyright (C) 2026 G Hancox. Licensed under the GNU GPL v2; see LICENSE.
  *
  * Which FPP warnings Air Defender should be showing right now. FPP shows its
- * warnings at the top of every page, and apps that watch FPP (such as FPPMon)
+ * warnings on its Status page, and apps that watch FPP (such as FPPMon)
  * can pass them on to a phone. Each is a tick on the Warnings tab. Three mean
  * the heads aren't being protected (on by default); no flight data warning
  * outside show times (detection stopped, or DeadZones off, count at any time:

@@ -30,7 +30,7 @@
  * status (in memory) and the settings, and adds or removes Air Defender's own
  * FPP warnings to match, each ticked on the Warnings tab: feed down 2 min,
  * detection stopped, DeadZones off after an error, and (off by default) an
- * aircraft holding the heads closed. FPP shows them on every page; apps such as FPPMon pass them
+ * aircraft holding the heads closed. FPP shows them on its Status page; apps such as FPPMon pass them
  * on. They are removed when things recover and when the plugin stops.
  */
 #include <fpp-pch.h>

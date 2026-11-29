@@ -294,7 +294,7 @@ arrows), then press the lock again to save it.
 
 ## FPP warnings
 
-Air Defender can add a warning to the top of FPP's own pages, and it goes away by itself once it no longer applies.
+Air Defender can add a warning to FPP's **Status/Control → Status** page (FPP shows its warnings there), and it goes away by itself once it no longer applies.
 Tick the ones you want on the **Warnings** tab. On by default, because they mean the heads aren't protected:
 
 - **No flight data for 2 minutes** during a show (on a Remote: **can't reach the Player for 2 minutes**). It says

@@ -135,7 +135,7 @@ until you pick the model again.</p>
 </ul>
 
 <h3>Warnings</h3>
-<p>Tick the warnings you want. Each is added to the top of FPP's pages and goes away by itself once it no longer
+<p>Tick the warnings you want. Each shows on FPP's Status page (where FPP shows its warnings) and goes away by itself once it no longer
 applies. Apps that pass on FPP's warnings, such as FPPMon, can send them to your phone. Needs the compiled part built at install.</p>
 <ul>
     <li><b>No flight data for 2 minutes</b>: during a show, the service hasn't answered (on a Remote: it can't reach

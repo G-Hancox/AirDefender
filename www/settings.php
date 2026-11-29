@@ -344,7 +344,7 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-notify" role="tabpanel" aria-labelledby="ad-notify-tab">
-            <p>Tick the warnings you want. Each appears at the top of FPP&rsquo;s pages and goes away by itself once it no longer
+            <p>Tick the warnings you want. Each shows on FPP&rsquo;s Status page (where FPP shows its warnings) and goes away by itself once it no longer
                 applies. Apps that pass on FPP&rsquo;s warnings, such as FPPMon, can send them to your phone. The first three mean the
                 heads aren&rsquo;t protected; the flight data one is only given during show times. Needs Air Defender&rsquo;s compiled
                 part (built when it is installed).</p>
