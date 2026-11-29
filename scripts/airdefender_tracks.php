@@ -6,7 +6,8 @@
  * Tracks on the radar: where each aircraft that held the heads closed has been. A point is added at each check while
  * it is inside the limits; each aircraft keeps its own track (by its transponder code, so tracks never swap between
  * aircraft), and all of them are kept until the all clear, then cleared together. Kept in the loop's memory and
- * reported with the radar's other data (in /dev/shm), never written to the SD card on their own.
+ * reported with the radar's other data (state.json, in /dev/shm where it can be: see airdefender_statefile.php), so
+ * they add no writes of their own.
  */
 
 require_once(__DIR__ . '/airdefender_adsb.php');

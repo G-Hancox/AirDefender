@@ -9,9 +9,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   to the corners. The card stays the same size either way. With Fill the card, the online services are asked for
   aircraft out to 2.5 times your limit, so the corners show real traffic; Round keeps the lighter request.
 - **Aircraft tracks** (optional, off by default; Settings, General): an aircraft that holds the heads closed leaves an orange track on the radar, a dot each check,
-  fading towards where it was first seen. Each aircraft has its own track (by its transponder code, so they never
-  swap); one that leaves keeps its track, and all of them clear together at the all clear. Kept in memory, not on the
-  SD card.
+  fading towards the oldest (the last 30 checks). Each aircraft has its own track (by its transponder code, so they never
+  swap); one that leaves keeps its track, and all of them clear together at the all clear. Kept in memory with the radar's other data.
 
 ## 1.11.2 (2026-11-28)
 
