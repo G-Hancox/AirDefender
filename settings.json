@@ -11,7 +11,8 @@
         "airdefenderDashboard": {
             "description": "Dashboard",
             "settings": [
-                "radarShape"
+                "radarShape",
+                "radarTracks"
             ]
         },
         "airdefenderWhen": {
@@ -267,6 +268,12 @@
                 "Fill the card": "card"
             },
             "default": "round"
+        },
+        "radarTracks": {
+            "description": "Aircraft tracks",
+            "tip": "Off unless you tick it. An aircraft that holds the heads closed leaves an orange track on the dashboard's radar (Detailed view): a dot each check, so you can see where it came from and where it went. Each aircraft has its own track, and they all clear at the all clear. Kept in memory only, never written to the SD card.",
+            "type": "checkbox",
+            "default": "0"
         }
     }
 }

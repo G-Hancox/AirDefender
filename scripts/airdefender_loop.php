@@ -485,6 +485,8 @@ while (true) {
     $ignoreAreas = airdefender_truthy(airdefender_setting($settings, 'ignoreAreasEnabled', '0')) ? airdefender_ignore_areas() : [];
     // Count aircraft on the ground (off unless turned on): ones reporting "on the ground" close the heads too.
     $countGround = airdefender_truthy(airdefender_setting($settings, 'countGroundAircraft', '0'));
+    // Aircraft tracks on the radar (Settings, General; off unless ticked): recorded only when on.
+    $tracksOn = airdefender_truthy(airdefender_setting($settings, 'radarTracks', '0'));
     $feedNm = airdefender_feed_radius_nm($maxNm, (string) airdefender_setting($settings, 'radarShape', 'round'));
     // 5 to 15 seconds: a slower check lets a fast aircraft get too close between looks (an older setting above 15 is
     // treated as 15).
@@ -677,7 +679,9 @@ while (true) {
             $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes);
             airdefender_log_once('feed', null);
             $hit = airdefender_find_trigger($lat, $lon, $maxNm, $maxFt, $planes);
-            $tracks = airdefender_tracks_add($tracks, $planes, $lat, $lon, $maxNm, $maxFt);
+            if ($tracksOn) {
+                $tracks = airdefender_tracks_add($tracks, $planes, $lat, $lon, $maxNm, $maxFt);
+            }
             if ($hit !== null) {
                 $lastTriggerAt = $now;
                 $lastTrigger = $hit;
@@ -808,7 +812,7 @@ while (true) {
     // inside, the feed not holding for one, and the hold run out. Then the radar's tracks go.
     $aircraftHolding = $detecting && $lastTriggerAt > 0 && ($planeNow
         || ($feedError !== null && $lastTriggerAt >= ($lastFetchOkAt ?? 0)) || $now - $lastTriggerAt < $clearDelay);
-    if (!$aircraftHolding) {
+    if (!$aircraftHolding || !$tracksOn) {
         $tracks = [];
     }
 

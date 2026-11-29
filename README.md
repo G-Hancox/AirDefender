@@ -264,7 +264,7 @@ Choose **Lite** (refreshes every 5 seconds) or **Detailed** (every 2 seconds, ad
 and every head's state). Your choice is remembered in that browser. The dashboard only asks FPP for anything while it
 is open. **Radar shape** (Settings, General) draws the radar **Round** (the default) or to **Fill the card**: on a wide
 screen that uses the empty space either side, with the rings and sweep carrying on to the corners, so you see a little
-past your limit there. The card stays the same size either way. Aircraft that hold the heads closed leave an orange
+past your limit there. The card stays the same size either way. With **Aircraft tracks** ticked (Settings, General; off by default), aircraft that hold the heads closed leave an orange
 **track** on the radar (a dot each check), each its own, kept until the all clear. To fill those corners, the online services are asked
 for aircraft out to 2.5 times your limit (Round asks for just past it, the lighter request); closing the heads still
 only looks at your limits.
