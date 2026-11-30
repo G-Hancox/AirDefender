@@ -139,7 +139,7 @@ climb and how old its position is, whether and when it will be inside your limit
         so you see them coming on the radar. It doesn't close the heads any earlier. Online services are asked for
         aircraft this much further out.</li>
     <li><b>Show on the radar</b> (on by default): a dashed line from each aircraft heading in to a small ring where it
-        would cross your limit; dim while it's only watched, brighter once it's closing the heads early.</li>
+        would cross your limit (on Round, only once the aircraft is inside what the radar shows); dim while it's only watched, brighter once it's closing the heads early.</li>
 </ul>
 
 <h3>Warnings</h3>

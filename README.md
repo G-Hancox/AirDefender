@@ -212,7 +212,7 @@ each aircraft's speed, direction and climb and how old its position is, whether 
 - **Watch out to** (0.5 to 3 NM past your limit, default 1): how far out to start watching aircraft heading in, so you
   see them coming. It doesn't close the heads any earlier. Online services are asked for aircraft this much further out.
 - **Show on the radar** (on by default): a dashed line from each aircraft heading in to a small ring where it would
-  cross your limit, dim while it's only watched, brighter once it's closing the heads early. The Aircraft card and the
+  cross your limit (on Round, only once the aircraft is inside what the radar shows), dim while it's only watched, brighter once it's closing the heads early. The Aircraft card and the
   log say *heading in (Predictive tracking)*, with roughly when it will be inside.
 - A few sums per aircraft, in memory: no extra requests and nothing written.
 

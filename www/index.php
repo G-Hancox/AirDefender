@@ -911,7 +911,7 @@ $airdefenderPage = array(
         // Predictive tracking: a dashed line from each aircraft heading in to where it would cross your limit; dim while
         // it's only watched, brighter once it's closing the heads early.
         planes.forEach(function (p) {
-            if (!p.pred) { return; }
+            if (!p.pred || (!fill && p.nm > outer)) { return; }   // Round: only once the aircraft is inside what the radar shows
             var a = place(p.nm, p.brg), b = place(p.pred.nm, p.pred.brg);
             var pg = el('g', { 'class': p.pred.close ? 'closing' : '' }, undefined, body);
             el('title', {}, p.id + ': heading in, ' + (p.pred.s > 0 ? 'inside in about ' + p.pred.s + ' s' : 'inside about now')
