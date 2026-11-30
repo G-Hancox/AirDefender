@@ -51,7 +51,7 @@ function airdefender_trial_why(array $p): string
     if (($p['track'] ?? null) === null) { return 'no direction sent'; }
     if ($gs < AIRDEFENDER_PREDICT_MIN_KT) { return "slow ({$gs} kt)"; }
     if (!empty($p['ground'])) { return 'on the ground'; }
-    return 'appeared inside, or turned in between checks';
+    return 'crossed your distance between checks without a prediction (turned in, or sped up)';
 }
 
 /* One check's aircraft (after predict_all). $st is the trial's memory, kept by the loop. */
@@ -59,23 +59,35 @@ function airdefender_trial_check(array $st, array $planes, float $lat, float $lo
 {
     $eps = $st['eps'] ?? [];
     $wasInside = $st['inside'] ?? [];
+    $last = $st['last'] ?? null;   // each aircraft at the last check (null: the trial's first check)
     $inside = [];
+    $seen = [];
     foreach ($planes as $p) {
         $k = airdefender_track_key($p);
         $d = airdefender_distance_nm($lat, $lon, $p['lat'], $p['lon']);
         $in = empty($p['onGround']) && !isset($p['ignored']) && $p['altFt'] !== null && $p['altFt'] <= $maxFt && $d <= $maxNm;
         $base = ['id' => $p['id'], 'hex' => $p['info']['hex'] ?? '', 'gs_kt' => $p['info']['gs'] ?? '',
                  'alt_ft' => $p['altFt'] === null ? '' : (int) round($p['altFt'])];
+        $seen[$k] = ['d' => $d, 'ft' => $p['altFt']];
         if ($in) {
             $inside[$k] = true;
             $e = $eps[$k] ?? null;
             if ($e !== null && isset($e['c0'])) {
                 airdefender_trial_write('HIT', $base + ['predicted_s' => $e['s0'], 'lead_s' => $now - $e['c0'],
                     'watched_s' => $now - $e['t0'], 'start_nm' => round($e['d0'], 2), 'closest_nm' => round($d, 2)]);
-            } elseif (!isset($wasInside[$k])) {
+            } elseif (!isset($wasInside[$k]) && $last !== null) {   // (already inside when the trial started: not counted)
+                $prev = $last[$k] ?? null;
+                if ($e !== null) {
+                    $why = 'watched, but in before it was close enough to close early';
+                } elseif ($prev === null) {
+                    $why = 'first seen already inside (took off nearby, or just came into range)';
+                } elseif ($prev['d'] <= $maxNm) {
+                    $why = 'came down through your height limit' . (isset($p['info']['vs']) ? '' : ' (no climb rate sent)');
+                } else {
+                    $why = airdefender_trial_why($p);
+                }
                 airdefender_trial_write('MISSED', $base + ['closest_nm' => round($d, 2), 'watched_s' => $e ? $now - $e['t0'] : '',
-                    'start_nm' => $e ? round($e['d0'], 2) : '',
-                    'note' => $e ? 'watched, but in before it was close enough to close early' : airdefender_trial_why($p)]);
+                    'start_nm' => $e ? round($e['d0'], 2) : '', 'note' => $why]);
             }
             unset($eps[$k]);
             continue;
@@ -107,6 +119,7 @@ function airdefender_trial_check(array $st, array $planes, float $lat, float $lo
     }
     $st['eps'] = $eps;
     $st['inside'] = $inside;
+    $st['last'] = $seen;
     $st['anyInside'] = $inside !== [];
     return $st;
 }
