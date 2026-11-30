@@ -133,7 +133,9 @@ public:
             }
             return out;
         }
-        if (in.warnAircraft && !in.remote && in.aircraftHold) {
+        // Only from status written since the plugin started: after FPPD restarts, the file left from before
+        // can still say "aircraft" for the few seconds until the loop writes a new one.
+        if (in.warnAircraft && !in.remote && in.aircraftHold && in.stateTime >= in.loadedAt) {
             out.push_back(aircraftClosed());
         }
         bool problem = in.checking && (in.remote ? in.playerLost : in.feedError);

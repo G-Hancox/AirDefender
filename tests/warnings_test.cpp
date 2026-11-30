@@ -125,6 +125,11 @@ int main() {
         CHECK("on a Remote: none (the Player gives it)", !has(w.update(in), AdWarnings::aircraftClosed()));
         in.remote = false; in.aircraftHold = false;
         CHECK("all clear: gone", w.update(in).empty());
+        AdWarnings w2; AdWarnInput old = ok(1000); old.warnAircraft = true; old.aircraftHold = true;
+        old.loadedAt = 998; old.stateTime = 990;   // FPPD just restarted: the status file is from before
+        CHECK("status from before FPPD started: no aircraft warning yet", w2.update(old).empty());
+        old.stateTime = 999;
+        CHECK("the loop writes again, still holding: warns", has(w2.update(old), AdWarnings::aircraftClosed()));
         in.aircraftHold = true; in.stateFound = false;
         CHECK("detection stopped: only that warning (old status can't keep it up)", !has(w.update(in), AdWarnings::aircraftClosed()));
         CHECK("reasons: aircraft, hold, feed-hold count; feed-down, emergency, test don't",

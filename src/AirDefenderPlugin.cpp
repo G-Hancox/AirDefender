@@ -184,7 +184,7 @@ private:
     long long warnLoadedAt = 0;
     AdWarnings warnings;
     std::set<std::string> warningsShown;
-    long long settingsTime = -1, stateTime = -1;
+    std::string settingsStamp, stateStamp;   // when each file last changed (to the nanosecond, with its size)
     AdWarnSettings setWarn;
     bool setEnabled = false, setDzOn = false;
     Json::Value lastState;
@@ -219,18 +219,30 @@ private:
         warningsShown.clear();
     }
 
-    /* The three settings it needs, from FPP's plugin settings file (lines like: key = "value"), read when it changes. */
+    /* A file's change stamp: modified time to the nanosecond, size and inode, so two saves in one second still count. */
+    static std::string fileStamp(const struct stat& st) {
+#ifdef __APPLE__
+        long long ns = (long long)st.st_mtimespec.tv_nsec;
+#else
+        long long ns = (long long)st.st_mtim.tv_nsec;
+#endif
+        return std::to_string((long long)st.st_mtime) + "." + std::to_string(ns) + ":" + std::to_string((long long)st.st_size)
+               + ":" + std::to_string((unsigned long long)st.st_ino);
+    }
+
+    /* The settings it needs, from FPP's plugin settings file (lines like: key = "value"), read again when it changes. */
     void readWarningSettings() {
         std::string path = FPP_DIR_MEDIA("/config/plugin.AirDefender");
         struct stat st;
         if (stat(path.c_str(), &st) != 0) {
-            setWarn = AdWarnSettings(); setEnabled = false; setDzOn = false; settingsTime = -1;
+            setWarn = AdWarnSettings(); setEnabled = false; setDzOn = false; settingsStamp.clear();
             return;
         }
-        if ((long long)st.st_mtime == settingsTime) {
+        std::string stamp = fileStamp(st);
+        if (stamp == settingsStamp) {
             return;
         }
-        settingsTime = (long long)st.st_mtime;
+        settingsStamp = stamp;
         std::ifstream f(path);
         AdWarnSettings w = adParseSettings(f);
         setWarn = w; setEnabled = w.adEnabled; setDzOn = w.dzOn;
@@ -257,11 +269,12 @@ private:
             long long t = (long long)(useMem ? a.st_mtime : b.st_mtime);
             in.stateFound = true;
             in.stateTime = t;
-            if (t != stateTime) {
+            std::string stamp = fileStamp(useMem ? a : b);
+            if (stamp != stateStamp) {
                 Json::Value s;
                 if (LoadJsonFromFile(useMem ? mem : disk, s) && s.isObject()) {
                     lastState = s;
-                    stateTime = t;
+                    stateStamp = stamp;
                 }
             }
             const Json::Value& s = lastState;
