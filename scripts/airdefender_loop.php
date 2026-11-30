@@ -39,6 +39,7 @@ require_once(__DIR__ . "/airdefender_adsb.php");
 require_once(__DIR__ . "/airdefender_version.php");
 require_once(__DIR__ . "/airdefender_ignore.php");
 require_once(__DIR__ . "/airdefender_tracks.php");
+require_once(__DIR__ . "/airdefender_predict.php");
 require_once(__DIR__ . "/airdefender_secret.php");
 require_once(__DIR__ . "/airdefender_playlists.php");
 require_once(__DIR__ . "/airdefender_receiver.php");
@@ -60,6 +61,25 @@ const AIRDEFENDER_FPP_PLAYER_MODE = 2;     // FPPMode::PLAYER_MODE in FPP's sett
 function airdefender_write_json(string $path, array $data): void
 {
     airdefender_write_atomic($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+}
+
+/*
+ * How often aircraft moving about may rewrite the status file: every 2 s in memory (the dashboard looks every 2 to 5 s),
+ * every 10 s where it has to go on the SD card. Anything else is written at once.
+ */
+function airdefender_state_moving_gap(): int
+{
+    return airdefender_state_write_path() === airdefender_state_disk_path() ? 10 : 2;
+}
+
+/*
+ * Seconds between checks: as set (1 to 15) for a receiver on your network or on this FPP, at least 5 for an online
+ * service ($template null: no answer, so at least 5 too, not hammering a receiver that's down).
+ */
+function airdefender_check_seconds(int $setting, ?string $template): int
+{
+    $receiver = $template !== null && ($template === AIRDEFENDER_FEED_RECEIVER || airdefender_is_receiver_feed($template));
+    return $receiver ? $setting : max(5, $setting);
 }
 
 /* The status file, in memory where possible (see airdefender_statefile.php). */
@@ -150,7 +170,7 @@ function airdefender_location(array $settings): array
  * Aircraft the feed returned, nearest first, for the dashboard's radar: at most
  * $max, each with distance, bearing, height and whether it is inside the limits.
  */
-function airdefender_nearby(float $lat, float $lon, float $maxNm, float $maxFt, array $planes, int $max = 40): array
+function airdefender_nearby(float $lat, float $lon, float $maxNm, float $maxFt, array $planes, int $max = 40, bool $showPred = true): array
 {
     $out = [];
     foreach ($planes as $p) {
@@ -167,7 +187,8 @@ function airdefender_nearby(float $lat, float $lon, float $maxNm, float $maxFt, 
             'ft' => $p['altFt'] !== null ? (int) round($p['altFt']) : null,
             'trk' => isset($p['track']) && $p['track'] !== null ? (int) round($p['track']) % 360 : null,
             'in' => $d <= $maxNm && $p['altFt'] !== null && $p['altFt'] <= $maxFt && !isset($p['ignored']),
-        ] + (isset($p['ignored']) ? ['ign' => $p['ignored']] : []) + (!empty($p['ground']) ? ['gnd' => true] : []) + ($p['info'] ?? []);
+        ] + (isset($p['ignored']) ? ['ign' => $p['ignored']] : []) + (!empty($p['ground']) ? ['gnd' => true] : [])
+          + (isset($p['pred']) && $showPred ? ['pred' => $p['pred']] : []) + ($p['info'] ?? []);
     }
     usort($out, function ($a, $b) { return $a['nm'] <=> $b['nm']; });
     return array_slice($out, 0, $max);
@@ -443,6 +464,7 @@ $master = null;              // last good answer from the master
 $masterOkAt = 0;             // when we got it
 $masterError = null;
 $lastReportKey = null;       // what state.json last said, and when it was written
+$lastMainKey = null;         // the same without the aircraft moving about
 $lastReportAt = 0;
 $ignoring = [];             // aircraft id => the Ignore area it is parked in, for the log
 $tracks = [];               // the radar's tracks of aircraft that held the heads, until the all clear (airdefender_tracks.php)
@@ -468,10 +490,15 @@ while (true) {
     $countGround = airdefender_truthy(airdefender_setting($settings, 'countGroundAircraft', '0'));
     // Aircraft tracks on the radar (Settings, General; off unless ticked): recorded only when on.
     $tracksOn = airdefender_truthy(airdefender_setting($settings, 'radarTracks', '0'));
-    $feedNm = airdefender_feed_radius_nm($maxNm, (string) airdefender_setting($settings, 'radarShape', 'round'));
-    // 5 to 15 seconds: a slower check lets a fast aircraft get too close between looks (an older setting above 15 is
-    // treated as 15).
-    $fetchInterval = min(15, max(5, (int) airdefender_setting($settings, 'fetchInterval', 10)));
+    // Predictive tracking (its own tab): watch out to 0.5 to 3 NM past the limit, close early for aircraft heading in.
+    $predictive = airdefender_truthy(airdefender_setting($settings, 'predictiveTracking', '0'));
+    $watchNm = min(3.0, max(0.5, (float) airdefender_setting($settings, 'predictWatchNm', 1)));
+    $predictLines = airdefender_truthy(airdefender_setting($settings, 'predictShowLines', '1'));
+    $feedNm = airdefender_feed_radius_nm($maxNm, (string) airdefender_setting($settings, 'radarShape', 'round'),
+        $predictive ? $watchNm : 0.0);
+    // 1 to 15 seconds for a receiver on your network (no limit on asking it), at least 5 for an online service (they
+    // limit how often they're asked). No slower than 15: a fast aircraft could get too close between looks.
+    $fetchSetting = min(15, max(1, (int) airdefender_setting($settings, 'fetchInterval', 10)));
     $clearDelay = max(0, (int) airdefender_setting($settings, 'clearDelaySec', AIRDEFENDER_DEFAULT_CLEAR_DELAY));
     $feedDownSafe = airdefender_truthy(airdefender_setting($settings, 'feedDownSafe', '0'));
     $checkWhen = (string) airdefender_setting($settings, 'checkWhen', 'scheduled');
@@ -495,6 +522,7 @@ while (true) {
     $receiverAddress = trim((string) ($settings['receiverAddress'] ?? ''));
     $backupTemplate = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0')) ? airdefender_feed_backup($feedTemplate) : null;
     airdefender_log_once('feed-choice', $feedNote);
+    $fetchInterval = airdefender_check_seconds($fetchSetting, $onBackup ? ($backupTemplate ?? $feedTemplate) : $feedTemplate);
     // Re-read FPP's models every 10 s, so a head re-patched in xLights and
     // re-uploaded is followed. A failed read keeps the last good list.
     if ($now - $modelsAt >= 10) {
@@ -631,6 +659,10 @@ while (true) {
                 . airdefender_feed_label($feedUsed) . " until it does.");
         }
 
+        // The next check: as set for a receiver that answered; at least 5 s after an online service or no answer.
+        $fetchInterval = airdefender_check_seconds($fetchSetting, $planes !== null ? $feedUsed : null);
+        $nextFetchAt = $now + $fetchInterval;
+
         $firstCheckDone = true;
         if ($planes === null) {
             $feedError = $errors[$feedTemplate] ?? reset($errors);
@@ -654,11 +686,17 @@ while (true) {
             }
             $planes = airdefender_ignore_apply($planes, $elevationFt, $ignoreAreas);
             $ignoring = airdefender_ignore_log_changes($ignoring, $planes, 'airdefender_log');
-            $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes);
+            if ($predictive) {
+                $planes = airdefender_predict_all($planes, $lat, $lon, $maxNm, $maxFt, $fetchInterval, $watchNm);
+            }
+            $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes, 40, $predictLines);
             airdefender_log_once('feed', null);
             $hit = airdefender_find_trigger($lat, $lon, $maxNm, $maxFt, $planes);
+            if ($hit === null && $predictive) {
+                $hit = airdefender_find_predicted($lat, $lon, $planes);   // heading in: close early (never opens early)
+            }
             if ($tracksOn) {
-                $tracks = airdefender_tracks_add($tracks, $planes, $lat, $lon, $maxNm, $maxFt);
+                $tracks = airdefender_tracks_add($tracks, $planes, $lat, $lon, $maxNm, $maxFt, $now);
             }
             if ($hit !== null) {
                 $lastTriggerAt = $now;
@@ -747,8 +785,12 @@ while (true) {
     } elseif ($planeNow) {
         $safe = true;
         $reason = 'aircraft';
-        $event = "Aircraft {$lastTrigger['id']} at {$lastTrigger['distanceNm']} NM, "
+        $where = "{$lastTrigger['distanceNm']} NM, "
             . (!empty($lastTrigger['ground']) ? "on the ground" : round($lastTrigger['altFt']) . " ft" . ($elevationFt ? " above the show" : ""));
+        $event = isset($lastTrigger['pred'])
+            ? "Aircraft {$lastTrigger['id']} heading in (Predictive tracking): {$where}, "
+                . ($lastTrigger['pred']['s'] > 0 ? "inside in about {$lastTrigger['pred']['s']} s" : "inside about now")
+            : "Aircraft {$lastTrigger['id']} at {$where}";
     } elseif ($feedError !== null && $lastTriggerAt > 0 && $lastTriggerAt >= ($lastFetchOkAt ?? 0)) {
         // The feed's last good answer had a plane in range and it has said
         // nothing since, so the plane may still be there. Decided from the
@@ -848,6 +890,7 @@ while (true) {
             'distanceNm' => $lastTrigger['distanceNm'],
             'altitudeFt' => round($lastTrigger['altFt']),
             'seenAt' => date('c', $lastTriggerAt),
+            'predicted' => isset($lastTrigger['pred']),
         ] : null,
         'aircraftCount' => $aircraftCount,
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
@@ -892,19 +935,27 @@ while (true) {
         'pid' => getmypid(),
     ];
     // The times of the last good answers change with every answer, so they
-    // don't count as a change: the heartbeat brings them up to date.
+    // don't count as a change: the heartbeat brings them up to date. Aircraft
+    // moving about (the radar, the tracks, the wording) is written at most every
+    // few seconds, however quick the check: anything else (heads closing or
+    // opening, a test, an error) at once.
     $keyed = $report;
     unset($keyed['lastFetchOk'], $keyed['master']['lastOk']);
     $reportKey = json_encode($keyed);
+    $moving = ['nearby' => 1, 'tracks' => 1, 'aircraftCount' => 1, 'lastAircraft' => 1, 'lastEvent' => 1];
+    $mainKey = json_encode(array_diff_key($keyed, $moving)) . ($keyed['lastAircraft']['flight'] ?? '');
     airdefender_write_heads([
         'lastKnownChannels' => $lastKnown,
         'appliedChannels' => $outputs->applied(),
         'appliedFppdRun' => $outputs->appliedRun(),
     ]);
-    if ($reportKey !== $lastReportKey || $now - $lastReportAt >= AIRDEFENDER_STATE_HEARTBEAT_SEC) {
+    if ($mainKey !== $lastMainKey
+        || ($reportKey !== $lastReportKey && $now - $lastReportAt >= airdefender_state_moving_gap())
+        || $now - $lastReportAt >= AIRDEFENDER_STATE_HEARTBEAT_SEC) {
         $report['lastUpdated'] = date('c', $now);
         airdefender_write_state($report);
         $lastReportKey = $reportKey;
+        $lastMainKey = $mainKey;
         $lastReportAt = $now;
     }
 

@@ -50,6 +50,14 @@
                 "fetchInterval"
             ]
         },
+        "airdefenderPredict": {
+            "description": "Predictive tracking",
+            "settings": [
+                "predictiveTracking",
+                "predictWatchNm",
+                "predictShowLines"
+            ]
+        },
         "airdefenderIgnore": {
             "description": "Ignore areas",
             "settings": [
@@ -194,12 +202,37 @@
         },
         "fetchInterval": {
             "description": "Check every",
-            "tip": "How often to ask for aircraft while checking, from 5 to 15 seconds. Every 10 s is about 1,800 requests in a 5-hour show night; a smaller distance may want a quicker check. No slower than 15 s, so a fast aircraft can't get too close between looks.",
+            "tip": "How often to ask for aircraft while checking. <b>Your receiver on your network</b> (or on this FPP): 1 to 15 seconds; it updates every second and has no limit on asking, so 1 to 3 s is fine (on an older Pi running a big show, 2 to 3 s). <b>An online service</b>: 5 to 15 seconds (anything lower is asked every 5 s, since they limit how often they're asked); every 10 s is about 1,800 requests in a 5-hour show night. No slower than 15 s, so a fast aircraft can't get too close between looks.",
             "type": "number",
-            "min": 5,
+            "min": 1,
             "max": 15,
             "default": "10",
             "suffix": "s"
+        },
+        "predictiveTracking": {
+            "description": "Enable predictive tracking",
+            "tip": "Off by default. Watches aircraft heading towards your limits, from their speed, direction and climb and how old their position is, and closes the heads early for one that will be inside before Air Defender's next look (flight data is a little behind: an online service often 5 to 15 seconds, your own receiver about a second). <b>Can make closing more accurate</b>, especially with an online service, <b>but may give short closures</b> for aircraft that pass close by or turn away. Never opens the heads early: the all clear works as before. Only aircraft moving 40 knots or more.",
+            "type": "checkbox",
+            "default": "0"
+        },
+        "predictWatchNm": {
+            "description": "Watch out to",
+            "tip": "How far past your distance limit to start watching aircraft heading in. Further out sees them sooner on the radar; it doesn't close the heads any earlier, since closing early only happens when one will be inside before the next look (at most 30 seconds ahead). Online services are asked for aircraft this much further out.",
+            "type": "select",
+            "options": {
+                "0.5 NM past the limit": "0.5",
+                "1 NM past the limit": "1",
+                "1.5 NM past the limit": "1.5",
+                "2 NM past the limit": "2",
+                "3 NM past the limit": "3"
+            },
+            "default": "1"
+        },
+        "predictShowLines": {
+            "description": "Show on the radar",
+            "tip": "A dashed line from each aircraft heading in to a small ring where it would cross your limit: dimmer while it's only being watched, brighter once it's closing the heads early.",
+            "type": "checkbox",
+            "default": "1"
         },
         "ignoreAreasEnabled": {
             "description": "Use Ignore areas",
@@ -304,7 +337,7 @@
         },
         "radarTracks": {
             "description": "Aircraft tracks",
-            "tip": "Off unless you tick it. An aircraft that holds the heads closed leaves an orange track on the dashboard's radar (Detailed view): a dot each check, so you can see where it came from and where it went (the last 30 checks, about 5 minutes at a 10-second check). Each aircraft has its own track, and they all clear at the all clear. Kept with the radar's other data, in memory where FPP allows it, so it adds no SD card writes of its own.",
+            "tip": "Off unless you tick it. An aircraft that holds the heads closed leaves an orange track on the dashboard's radar (Detailed view): the last 5 minutes, a dot at most every 10 seconds up to where it is now, so you can see where it came from and where it went. Each aircraft has its own track, and they all clear at the all clear. Kept with the radar's other data, in memory where FPP allows it, so it adds no SD card writes of its own.",
             "type": "checkbox",
             "default": "0"
         }

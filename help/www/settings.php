@@ -110,9 +110,11 @@ until you pick the model again.</p>
         an area. It needs a receiver that can hear them on the ground, which your own usually can and online services often can't.</li>
     <li><b>Hold after it leaves</b>: how long, in seconds, heads stay closed after the last aircraft leaves
         (0&ndash;600, default 30), so one on the edge of the area does not flash them on and off.</li>
-    <li><b>Check every</b>: how often, in seconds, to ask for new flight data (5 to 15; never slower, so a fast aircraft can't get too close between looks). Every 10 seconds is about
-        1,800 requests in a 5-hour show night, which matters because free services limit how many they answer. A
-        smaller distance may want a quicker check.</li>
+    <li><b>Check every</b>: how often, in seconds, to ask for new flight data. <b>Your receiver</b> (on your network or
+        on this FPP): 1 to 15; it updates every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an
+        older Pi running a big show). <b>An online service</b>: 5 to 15 (anything lower is asked every 5 seconds); every 10
+        seconds is about 1,800 requests in a 5-hour show night, which matters because free services limit how many they
+        answer. Never slower than 15, so a fast aircraft can't get too close between looks.</li>
     <li><b>Ignore areas</b> (off unless you turn it on): outline places like an airport ramp or a helipad on a map.
         An aircraft there is ignored only while it is inside the outline, no higher than the area's ceiling above
         the ground there, and slower than its speed limit; anything taking off, landing or hovering higher still
@@ -122,16 +124,22 @@ until you pick the model again.</p>
 </ul>
 
 
-<h3>Limits</h3>
+<h3>Predictive tracking</h3>
+<p>Flight data is a little behind (an online service often 5 to 15 seconds, your own receiver about a second), and Air
+Defender looks every few seconds, so a fast aircraft can already be inside your limit before the heads close: a plane at
+150 knots covers about 0.4 NM in 10 seconds. Predictive tracking works out, from each aircraft's speed, direction and
+climb and how old its position is, whether and when it will be inside your limits.</p>
 <ul>
-    <li><b>Distance</b> (nautical miles, 1 to 15; a setting saved above 15 is used as 15) and <b>Altitude</b> (feet): heads close when an aircraft is inside the
-        distance <i>and</i> below the altitude. With a <b>Show elevation</b> set, the altitude is measured above your
-        show, and the note under it shows what that is above sea level.</li>
-    <li><b>Hold after it leaves</b>: how long, in seconds, heads stay closed after the last aircraft leaves
-        (0&ndash;600, default 30), so one on the edge of the area does not flash them on and off.</li>
-    <li><b>Check every</b>: how often, in seconds, to ask for new flight data (5 to 15; never slower, so a fast aircraft can't get too close between looks). Every 10 seconds is about
-        1,800 requests in a 5-hour show night, which matters because free services limit how many they answer. A
-        smaller distance may want a quicker check.</li>
+    <li><b>Enable predictive tracking</b> (off unless you turn it on): closes the heads early for an aircraft that will be
+        inside before Air Defender's next look (at most 30 seconds ahead). Can make closing more accurate, especially
+        with an online service, but may give short closures for aircraft that pass close by or turn away. Never opens
+        the heads early: the all clear works as before. Only aircraft moving 40 knots or more (a hovering helicopter
+        changes direction too often). The log and dashboard say "heading in (Predictive tracking)".</li>
+    <li><b>Watch out to</b> (0.5 to 3 NM past your limit, default 1): how far out to start watching aircraft heading in,
+        so you see them coming on the radar. It doesn't close the heads any earlier. Online services are asked for
+        aircraft this much further out.</li>
+    <li><b>Show on the radar</b> (on by default): a dashed line from each aircraft heading in to a small ring where it
+        would cross your limit; dim while it's only watched, brighter once it's closing the heads early.</li>
 </ul>
 
 <h3>Warnings</h3>
