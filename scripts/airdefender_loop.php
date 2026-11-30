@@ -333,27 +333,6 @@ function airdefender_show_state(): ?array
 }
 
 /*
- * The remembered slot only stands while the playlist that set it is still
- * ticked: unticking it (or ticking none) forgets the slot at once, instead of
- * checking on until the slot ends or FPPD restarts.
- */
-function airdefender_slot_still_ticked(string $tickedSlot, string $tickedName, array $only): bool
-{
-    return $tickedSlot !== '' && $only !== [] && in_array($tickedName, $only, true);
-}
-
-/*
- * Whether what is playing now counts: a selected playlist, or anything played
- * inside the schedule slot of a ticked one ($tickedSlot), such as a Remote
- * Falcon request inserted into the show. Nothing ticked: every playlist counts.
- */
-function airdefender_current_counts(array $show, array $only, string $tickedSlot): bool
-{
-    return airdefender_playlist_selected($show['current'], $only)
-        || ($show['slot'] !== '' && $show['slot'] === $tickedSlot);
-}
-
-/*
  * Whether to check for aircraft now, for the When to Check setting:
  *   scheduled - All scheduled shows: during any scheduled show, and from
  *               shortly before one starts
@@ -433,8 +412,10 @@ $modelsAt = 0;
 $nearby = [];                // aircraft from the last good fetch, for the radar
 $show = null;                // what FPP is playing, re-read every 2 s
 $showAt = 0;
-$tickedSlot = '';            // schedule slot of the last ticked playlist seen playing
+$tickedSlot = '';            // schedule slot booked for a ticked playlist
 $tickedName = '';            // and that playlist's name
+$ownerSlot = '';             // the schedule slot playing now
+$slotOwner = '';             // the playlist it was booked for (the first seen playing in it)
 $receiverUrl = null;         // where your receiver's aircraft.json was found
 $wasChecking = null;
 $lastWantedAt = 0;           // when checking was last wanted (for the stop grace)
@@ -552,11 +533,8 @@ while (true) {
     if ($now - $showAt >= 2) {
         $showAt = $now;
         $show = airdefender_show_state();
-        if ($show !== null && $show['slot'] !== '' && $show['current'] !== '' && $onlyPlaylists !== []
-            && airdefender_playlist_selected($show['current'], $onlyPlaylists)) {
-            $tickedSlot = $show['slot'];
-            $tickedName = $show['current'];
-        }
+        [$ownerSlot, $slotOwner] = airdefender_slot_owner($ownerSlot, $slotOwner, $show);
+        [$tickedSlot, $tickedName] = airdefender_ticked_slot($tickedSlot, $tickedName, $ownerSlot, $slotOwner, $show, $onlyPlaylists);
     }
     // DeadZones aiming: ends if a show starts or the page stops checking in.
     airdefender_aim_tick($show, $now);

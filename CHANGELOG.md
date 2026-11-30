@@ -2,6 +2,14 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.13.1 (2026-11-30)
+
+- **Fixed: checking all night after a Remote Falcon request during Off Hours** (Only selected playlists). A request
+  played through a ticked playlist (RF) inside an unticked slot (Christmas Off Hours) made the whole slot count, so
+  Air Defender kept checking, and closing the heads for aircraft, until the Off Hours slot ended the next evening.
+  Now only the playlist a slot was scheduled for decides: a ticked request counts while it plays, then Off Hours is
+  left alone again. A request inside a ticked show still keeps the show covered, as before.
+
 ## 1.13.0 (2026-11-29)
 
 - **Warnings tab** (new, after Limits): tick which FPP warnings you want. Each adds a warning to FPP's Status
