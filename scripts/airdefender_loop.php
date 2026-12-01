@@ -494,9 +494,9 @@ while (true) {
     $countGround = airdefender_truthy(airdefender_setting($settings, 'countGroundAircraft', '0'));
     // Aircraft tracks on the radar (Settings, General; off unless ticked): recorded only when on.
     $tracksOn = airdefender_truthy(airdefender_setting($settings, 'radarTracks', '0'));
-    // Predictive tracking (its own tab): watch out to 0.5 to 3 NM past the limit, close early for aircraft heading in.
+    // Predictive tracking (its own tab): watch out to 0.5 to 3 NM past the limit (default 2), close early for aircraft heading in.
     $predictive = airdefender_truthy(airdefender_setting($settings, 'predictiveTracking', '0'));
-    $watchNm = min(3.0, max(0.5, (float) airdefender_setting($settings, 'predictWatchNm', 1)));
+    $watchNm = min(3.0, max(0.5, (float) airdefender_setting($settings, 'predictWatchNm', 2)));
     $predictLines = airdefender_truthy(airdefender_setting($settings, 'predictShowLines', '1'));
     $feedNm = airdefender_feed_radius_nm($maxNm, (string) airdefender_setting($settings, 'radarShape', 'round'),
         $predictive ? $watchNm : 0.0);

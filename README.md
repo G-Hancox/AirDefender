@@ -209,7 +209,7 @@ each aircraft's speed, direction and climb and how old its position is, whether 
   short closures** for aircraft that pass close by or turn away. **Never opens the heads early**: the all clear and the
   hold work exactly as before. Only aircraft moving 40 knots or more and sending their direction (a hovering
   helicopter changes direction too often).
-- **Watch out to** (0.5 to 3 NM past your limit, default 1): how far out to start watching aircraft heading in, so you
+- **Watch out to** (0.5 to 3 NM past your limit, default 2): how far out to start watching aircraft heading in, so you
   see them coming. It doesn't close the heads any earlier. Online services are asked for aircraft this much further out.
 - **Show on the radar** (on by default): a dashed line from each aircraft heading in to a small ring where it would
   cross your limit (on Round, only once the aircraft is inside what the radar shows), dim while it's only watched, brighter once it's closing the heads early. The Aircraft card and the

@@ -2,27 +2,29 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (predictive branch)
+## Unreleased (dev)
 
-- **Predictive tracking** (new settings tab, off by default): watches aircraft heading towards your limits, from
-  their speed, direction and climb and how old their position is, and closes the heads early for one that will be
-  inside before the next look (at most 30 seconds ahead). Can make closing more accurate, especially with an online
-  service, but may give short closures for aircraft that pass close by or turn away. Never opens the heads early.
-  **Watch out to** (0.5 to 3 NM past your limit) sets how far out it starts watching; **Show on the radar** draws a
-  dashed line to where each would cross in (brighter once it's closing the heads early).
+- **Predictive tracking** (new settings tab, off by default): watches aircraft heading towards your limits, from their
+  speed, direction and climb and how old their position is, and closes the heads early for one that will be inside
+  before Air Defender's next look (at most 30 seconds ahead), since flight data is a little behind (an online service
+  often 5 to 15 seconds). Never opens the heads early. It may give short closures for aircraft that pass close by or
+  turn away. In two days of testing near a busy airport, 72 of 73 early closures were aircraft that did come in, about
+  8 to 14 seconds sooner; the one false closure lasted 10 seconds.
+  - **Watch out to** (0.5 to 3 NM past your limit, default 2): how far out it starts watching.
+  - **Show on the radar**: a dashed line to where each aircraft would cross in, dim while it's watched, brighter once
+    it's closing the heads early (on Round, only once the aircraft is inside what the radar shows).
+- **Check every** goes down to **1 second for your own receiver**. Online services stay at 5 seconds or more (they limit
+  how often they're asked), and so does the backup service. The radar's sweep turns once every few checks when the
+  check is quicker than 4 seconds.
+- **Gentler on SD cards**: while aircraft move about, the radar's status is written at most every 2 seconds (every 10
+  where it can't be kept in memory), however quick the check; anything that matters, like the heads closing, is
+  written at once. The dashboard's **Last event** line now lives in memory too, so a closure no longer writes it to the
+  SD card; after a reboot it's empty until the next event (the log keeps the history).
+- **Aircraft tracks** are a dashed orange line (no more dots; the same dashes as Predictive tracking) covering the last
+  5 minutes up to where the aircraft is now, so they look the same at any check time.
 - **Radar arrows no longer flicker to dots** when one report comes without a direction (common just after an aircraft
   appears, or with an MLAT position): the page keeps each aircraft's last direction for a minute.
 - The help page's Limits section appeared twice (an old copy); the old one is gone.
-- **Check every** goes down to **1 second for your own receiver**. Online services stay at 5 seconds or more (they
-  limit how often they're asked), and the backup service is asked no more than every 5 seconds too. The radar's sweep
-  turns once every few checks when the check is quicker than 4 seconds.
-- **Gentler on SD cards**: while aircraft move about, the radar's status is written at most every 2 seconds (every 10
-  where it can't be kept in memory), however quick the check. Anything that matters, like the heads closing, is
-  written at once as before.
-  The dashboard's **Last event** line now lives in memory too, so a closure no longer writes it to the SD card;
-  after a reboot it's empty until the next event (the log keeps the history).
-- **Aircraft tracks** are one even dashed orange line (no more dots; the same dashes as Predictive tracking), covering the last 5 minutes up to where the aircraft is now, so they
-  look the same at any check time.
 
 ## 1.13.1 (2026-11-30)
 

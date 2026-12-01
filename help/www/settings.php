@@ -135,7 +135,7 @@ climb and how old its position is, whether and when it will be inside your limit
         with an online service, but may give short closures for aircraft that pass close by or turn away. Never opens
         the heads early: the all clear works as before. Only aircraft moving 40 knots or more (a hovering helicopter
         changes direction too often). The log and dashboard say "heading in (Predictive tracking)".</li>
-    <li><b>Watch out to</b> (0.5 to 3 NM past your limit, default 1): how far out to start watching aircraft heading in,
+    <li><b>Watch out to</b> (0.5 to 3 NM past your limit, default 2): how far out to start watching aircraft heading in,
         so you see them coming on the radar. It doesn't close the heads any earlier. Online services are asked for
         aircraft this much further out.</li>
     <li><b>Show on the radar</b> (on by default): a dashed line from each aircraft heading in to a small ring where it

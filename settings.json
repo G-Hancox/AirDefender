@@ -226,7 +226,7 @@
                 "2 NM past the limit": "2",
                 "3 NM past the limit": "3"
             },
-            "default": "1"
+            "default": "2"
         },
         "predictShowLines": {
             "description": "Show on the radar",
