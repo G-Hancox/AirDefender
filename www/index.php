@@ -72,8 +72,8 @@ $airdefenderPage = array(
     .airdefender-radar .centre { fill: var(--bs-success); }
     /* The limit: a soft dashed yellow boundary, bright and bolder while an aircraft is inside it. */
     /* Tracks of aircraft that held the heads: orange, so they stand apart from the yellow limit ring and aircraft (and
-       from the blue ring round the one you've picked): one even line. */
-    .airdefender-radar .trail { stroke: var(--bs-orange, #fd7e14); stroke-width: 1.8; stroke-opacity: .8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+       from the blue ring round the one you've picked): one even dashed line, the same dashes as Predictive tracking's. */
+    .airdefender-radar .trail { stroke: var(--bs-orange, #fd7e14); stroke-width: 1.5; stroke-opacity: .9; stroke-dasharray: 2.5 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
     .airdefender-radar .predict { stroke: var(--bs-emphasis-color); stroke-opacity: .4; stroke-width: 1.2; stroke-dasharray: 2.5 2; stroke-linecap: round; fill: none; }
     .airdefender-radar .predict-at { fill: none; stroke: var(--bs-emphasis-color); stroke-opacity: .45; stroke-width: 1.2; }
     .airdefender-radar .closing .predict { stroke-opacity: .85; stroke-width: 1.5; }

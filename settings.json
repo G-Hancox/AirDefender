@@ -337,7 +337,7 @@
         },
         "radarTracks": {
             "description": "Aircraft tracks",
-            "tip": "Off unless you tick it. An aircraft that holds the heads closed leaves an orange track on the dashboard's radar (Detailed view): one orange line showing the last 5 minutes up to where it is now, so you can see where it came from and where it went. Each aircraft has its own track, and they all clear at the all clear. Kept with the radar's other data, in memory where FPP allows it, so it adds no SD card writes of its own.",
+            "tip": "Off unless you tick it. An aircraft that holds the heads closed leaves an orange track on the dashboard's radar (Detailed view): a dashed orange line showing the last 5 minutes up to where it is now, so you can see where it came from and where it went. Each aircraft has its own track, and they all clear at the all clear. Kept with the radar's other data, in memory where FPP allows it, so it adds no SD card writes of its own.",
             "type": "checkbox",
             "default": "0"
         }
