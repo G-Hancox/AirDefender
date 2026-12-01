@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.14.0 (2026-12-01)
 
 - **Predictive tracking** (new settings tab, off by default): watches aircraft heading towards your limits, from their
   speed, direction and climb and how old their position is, and closes the heads early for one that will be inside
