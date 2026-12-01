@@ -297,7 +297,7 @@ and every head's state). Your choice is remembered in that browser. The dashboar
 is open. **Radar shape** (Settings, General) draws the radar **Round** (the default) or to **Fill the card**: on a wide
 screen that uses the empty space either side, with the rings and sweep carrying on to the corners, so you see a little
 past your limit there. The card stays the same size either way. With **Aircraft tracks** ticked (Settings, General; off by default), aircraft that hold the heads closed leave an orange
-**track** on the radar (the last 5 minutes, a dot at most every 10 seconds up to where it is now), each its own, kept until the all clear. To fill those corners, the online services are asked
+**track** on the radar (one orange line: the last 5 minutes, up to where it is now), each its own, kept until the all clear. To fill those corners, the online services are asked
 for aircraft out to 2.5 times your limit (Round asks for just past it, the lighter request); closing the heads still
 only looks at your limits.
 

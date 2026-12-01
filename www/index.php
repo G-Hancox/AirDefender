@@ -72,9 +72,8 @@ $airdefenderPage = array(
     .airdefender-radar .centre { fill: var(--bs-success); }
     /* The limit: a soft dashed yellow boundary, bright and bolder while an aircraft is inside it. */
     /* Tracks of aircraft that held the heads: orange, so they stand apart from the yellow limit ring and aircraft (and
-       from the blue ring round the one you've picked), fading towards the oldest point. */
-    .airdefender-radar .trail { stroke: var(--bs-orange, #fd7e14); stroke-width: 1.6; stroke-linecap: round; fill: none; }
-    .airdefender-radar .trail-dot { fill: var(--bs-orange, #fd7e14); }
+       from the blue ring round the one you've picked): one even line. */
+    .airdefender-radar .trail { stroke: var(--bs-orange, #fd7e14); stroke-width: 1.8; stroke-opacity: .8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
     .airdefender-radar .predict { stroke: var(--bs-emphasis-color); stroke-opacity: .4; stroke-width: 1.2; stroke-dasharray: 2.5 2; stroke-linecap: round; fill: none; }
     .airdefender-radar .predict-at { fill: none; stroke: var(--bs-emphasis-color); stroke-opacity: .45; stroke-width: 1.2; }
     .airdefender-radar .closing .predict { stroke-opacity: .85; stroke-width: 1.5; }
@@ -891,21 +890,15 @@ $airdefenderPage = array(
             }
             return [100 + px, 100 + py];
         }
-        // Tracks: where each aircraft that held the heads has been (a dot at most every 10 s), fading towards the oldest. Each
+        // Tracks: where each aircraft that held the heads has been, one even line (a point at most every 10 s). Each
         // aircraft has its own, and they stay until the all clear (drawn under the aircraft).
         (live.tracks || []).forEach(function (t) {
             var pts = (t.pts || []).map(function (q) { return place(q[0], q[1]); });
-            if (!pts.length) { return; }
+            if (pts.length < 2) { return; }
             var tg = el('g', { 'class': 'track' }, undefined, body);
             el('title', {}, t.id + ': where it went while it held the heads', tg);
-            pts.forEach(function (q, i) {
-                var fade = (0.25 + 0.75 * (i + 1) / pts.length).toFixed(2);
-                if (i > 0) {
-                    el('line', { x1: pts[i - 1][0].toFixed(1), y1: pts[i - 1][1].toFixed(1), x2: q[0].toFixed(1), y2: q[1].toFixed(1),
-                                 'class': 'trail', 'stroke-opacity': fade }, undefined, tg);
-                }
-                el('circle', { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: 1.6, 'class': 'trail-dot', 'fill-opacity': fade }, undefined, tg);
-            });
+            el('polyline', { points: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
+                             'class': 'trail' }, undefined, tg);
         });
         var planes = live.aircraft || [], inside = 0, highlight = shownKey(planes);
         // Predictive tracking: a dashed line from each aircraft heading in to where it would cross your limit; dim while
