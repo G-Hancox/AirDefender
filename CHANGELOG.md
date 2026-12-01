@@ -2,6 +2,12 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.14.1 (2026-12-01)
+
+- **Aircraft tracks: only the aircraft holding the heads closed** has a track now, so a busy sky near an airport doesn't
+  fill the radar with lines. When a different aircraft takes over holding the heads, the old track clears and the new
+  one starts. It still clears at the all clear.
+
 ## 1.14.0 (2026-12-01)
 
 - **Predictive tracking** (new settings tab, off by default): watches aircraft heading towards your limits, from their

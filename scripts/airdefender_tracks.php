@@ -6,7 +6,8 @@
  * Tracks on the radar: where each aircraft that held the heads closed has been: the last 5 minutes while it was inside
  * the limits, a dot at most every 10 seconds plus where it is now, so a track looks the same at any check time and
  * stays at about 30 dots; each aircraft keeps its own track (by its transponder code, so tracks never swap between
- * aircraft), and all of them are kept until the all clear, then cleared together. Kept in the loop's memory and
+ * aircraft); the loop keeps only the track of the aircraft holding the heads closed (another taking over clears the
+ * old one), and clears it at the all clear. Kept in the loop's memory and
  * reported with the radar's other data (state.json, in /dev/shm where it can be: see airdefender_statefile.php), so
  * they add no writes of their own.
  */
@@ -42,6 +43,7 @@ function airdefender_tracks_add(array $tracks, array $planes, float $lat, float 
         $pt = [round((float) $p['lat'], 5), round((float) $p['lon'], 5)];
         $tracks[$key]['id'] = (string) $p['id'];
         $tracks[$key]['now'] = $pt;
+        $tracks[$key]['at'] = $now;   // inside at this check
         $pts = $tracks[$key]['pts'] ?? [];
         $last = end($pts);
         // A dot at most every 10 s, and one per position: a hovering aircraft doesn't pile up the same point.

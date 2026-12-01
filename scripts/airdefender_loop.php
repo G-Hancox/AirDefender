@@ -468,6 +468,7 @@ $lastMainKey = null;         // the same without the aircraft moving about
 $lastReportAt = 0;
 $ignoring = [];             // aircraft id => the Ignore area it is parked in, for the log
 $tracks = [];               // the radar's tracks of aircraft that held the heads, until the all clear (airdefender_tracks.php)
+$trackKey = '';             // whose track it is: the aircraft holding the heads closed
 
 airdefender_log("Detection loop started (Air Defender " . airdefender_version() . ", pid " . getmypid() . ").");
 // "Last event" now lives in memory where it can (1.14): an older version's copy in the plugin folder is left over.
@@ -838,6 +839,17 @@ while (true) {
         || ($feedError !== null && $lastTriggerAt >= ($lastFetchOkAt ?? 0)) || $now - $lastTriggerAt < $clearDelay);
     if (!$aircraftHolding || !$tracksOn) {
         $tracks = [];
+        $trackKey = '';
+    } elseif ($lastTrigger) {
+        // Only the aircraft holding the heads closed keeps a track. It stays that aircraft's while it is inside (two
+        // inside at once taking turns as nearest don't wipe it); once it has left and another is holding the heads,
+        // the old track is cleared and the new one starts.
+        $triggerKey = airdefender_track_key($lastTrigger);
+        $stillIn = $trackKey !== '' && ($tracks[$trackKey]['at'] ?? -1) === $lastFetchOkAt;
+        if ($trackKey === '' || (!$stillIn && $triggerKey !== $trackKey && ($tracks[$triggerKey]['at'] ?? -1) === $lastFetchOkAt)) {
+            $trackKey = $triggerKey;
+        }
+        $tracks = array_intersect_key($tracks, [$trackKey => 1]);
     }
 
     /* --- act --- */
