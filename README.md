@@ -118,7 +118,8 @@ say so) and takes effect within a second; no restart is needed.
 | **Moving heads** | Up to 8 heads: name, model or manual start channel, shutter channel in the fixture, closed value. |
 | **When & where** | **Check for aircraft during** (all scheduled shows, or only selected playlists) with the playlist list, the show location and its elevation. |
 | **Flight data** | The service (or your own receiver's address), **Test connection**, an optional backup service (also for your own receiver), and **Close heads if the feed is down**. |
-| **Limits** | Distance (1 to 15 NM), altitude (ft), hold after the aircraft leaves, and how often to check. |
+| **Limits** | Distance (1 to 15 NM), altitude (ft), hold after the aircraft leaves, and how often to check (1 to 15 s for your own receiver, 5 to 15 s for an online service). |
+| **Predictive tracking** | Watch aircraft heading in and close the heads early for them (see [Predictive tracking](#predictive-tracking-optional-off-by-default)). |
 | **Warnings** | A tick for each FPP warning you want (see [FPP warnings](#fpp-warnings)). |
 | **DeadZones** | Optional: see [DeadZones](#deadzones-optional). |
 
@@ -196,6 +197,35 @@ heads like any other (it shows as *on the ground* on the radar and in the log). 
 skip one that's parked or taxiing slowly inside an area. It only helps with aircraft a receiver can hear on the
 ground: the online services often can't until they've climbed a little, while your own receiver nearby usually can.
 
+### Predictive tracking (optional, off by default)
+
+Flight data is a little behind: an online service is often 5 to 15 seconds behind, your own receiver about a second,
+and Air Defender looks every few seconds on top of that. A plane at 150 knots covers about 0.4 NM in 10 seconds, so it
+can already be inside your limit before the heads close. **Predictive tracking** (its own settings tab) works out, from
+each aircraft's speed, direction and climb and how old its position is, whether and when it will be inside your limits.
+
+- **Enable predictive tracking**: closes the heads early for an aircraft that will be inside before Air Defender's next
+  look (at most 30 seconds ahead). **Can make closing more accurate**, especially with an online service, **but may give
+  short closures** for aircraft that pass close by or turn away. **Never opens the heads early**: the all clear and the
+  hold work exactly as before. Only aircraft moving 40 knots or more and sending their direction (a hovering
+  helicopter changes direction too often).
+- **Watch out to** (0.5 to 3 NM past your limit, default 2): how far out to start watching aircraft heading in, so you
+  see them coming. It doesn't close the heads any earlier. Online services are asked for aircraft this much further out.
+- **Show on the radar** (on by default): a dashed line from each aircraft heading in to a small ring where it would
+  cross your limit (on Round, only once the aircraft is inside what the radar shows), dim while it's only watched, brighter once it's closing the heads early. The Aircraft card and the
+  log say *heading in (Predictive tracking)*, with roughly when it will be inside.
+- A few sums per aircraft, in memory: no extra requests and nothing written.
+
+### How often to check
+
+**Check every** (Limits) is 1 to 15 seconds for **your own receiver** (on your network or on this FPP): it updates
+every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an older Pi running a big show, since
+reading the receiver's list of everything it hears is the costly part). **Online services** are asked no more than
+every 5 seconds, whatever it's set to, since they limit how often they're asked; if your receiver stops answering and
+the backup service takes over, it slows to 5 seconds until your receiver is back. The radar's status is written at most
+every 2 seconds while aircraft move about (every 10 where it can't be kept in memory), however quick the check, so a
+quick check adds no SD card wear.
+
 ### Ignore areas (optional, off by default)
 
 If you live near an airport or a helipad, aircraft sitting there can close your heads: many don't send the "on the
@@ -267,7 +297,7 @@ and every head's state). Your choice is remembered in that browser. The dashboar
 is open. **Radar shape** (Settings, General) draws the radar **Round** (the default) or to **Fill the card**: on a wide
 screen that uses the empty space either side, with the rings and sweep carrying on to the corners, so you see a little
 past your limit there. The card stays the same size either way. With **Aircraft tracks** ticked (Settings, General; off by default), aircraft that hold the heads closed leave an orange
-**track** on the radar (a dot each check), each its own, kept until the all clear. To fill those corners, the online services are asked
+**track** on the radar (a dashed orange line: the last 5 minutes, up to where it is now), each its own, kept until the all clear. To fill those corners, the online services are asked
 for aircraft out to 2.5 times your limit (Round asks for just past it, the lighter request); closing the heads still
 only looks at your limits.
 
@@ -467,6 +497,7 @@ there first.
 | FPP warnings (feed down, detection stopped, DeadZones off, aircraft closed the heads), from the loop's `state.json` and the plugin settings | `src/AdWarnings.h` (which warnings), `src/AirDefenderPlugin.cpp` (adds and removes them); tests in `tests/warnings_test.cpp` |
 | DeadZones zones and aiming (writes `deadzones.json` for the compiled part when settings change) | `scripts/airdefender_deadzones.php`, `scripts/airdefender_aim.php` |
 | Radar tracks: where each aircraft that held the heads has been, until the all clear | `scripts/airdefender_tracks.php` |
+| Predictive tracking: aircraft heading into the limits, and when | `scripts/airdefender_predict.php` |
 | Ignore areas: which aircraft are parked in an area, the log lines, and saving areas; the map editor's code (Leaflet 1.9.4, BSD licence), loaded only when the editor opens | `scripts/airdefender_ignore.php`, `www/lib/leaflet/` |
 | Shutter overlays (`PUT /api/overlays/range/<ch>`, FPP's proxy to fppd) | `scripts/airdefender_controller.php` |
 | Heads by model or manual channel | `scripts/airdefender_models.php` |
@@ -492,15 +523,17 @@ there first.
 | Install, update and uninstall hooks; release notes for Plugin Manager | `scripts/fpp_install.sh`, `scripts/fpp_upgrade.sh`, `scripts/fpp_uninstall.sh`, `scripts/fpp_releasenotes.sh` |
 | fppd start and stop hooks | `scripts/preStart.sh`, `scripts/postStart.sh`, `scripts/postStop.sh` |
 | Plugin Manager listing and privacy section, and FPP's schema for it | `pluginInfo.json`, `pluginInfo.schema.json`, `icon.png`, `icon.svg` |
-| Tests (no FPP needed; how to run each is at the top of the file) | `tests/test_state_race.php`, `tests/test_zones_race.php`, `tests/test_ignore_areas.php`, `tests/test_emergency.php`, `tests/test_settings_page.php`, `tests/test_feed_radius.php`, `tests/test_tracks.php`, `tests/test_show_slots.php`, `tests/deadzones_core_test.cpp`, `tests/deadzones_check_test.cpp`, `tests/deadzones_config_test.cpp`, `tests/deadzones_sample.json` |
+| Tests (no FPP needed; how to run each is at the top of the file) | `tests/test_state_race.php`, `tests/test_zones_race.php`, `tests/test_ignore_areas.php`, `tests/test_emergency.php`, `tests/test_settings_page.php`, `tests/test_feed_radius.php`, `tests/test_tracks.php`, `tests/test_show_slots.php`, `tests/test_predict.php`, `tests/deadzones_core_test.cpp`, `tests/deadzones_check_test.cpp`, `tests/deadzones_config_test.cpp`, `tests/deadzones_sample.json` |
 | The plugin's API routes, for FPP's API page | `apiDocs.json` |
 | How DeadZones was planned and built, step by step | `docs/DEADZONES_PLAN.md` |
 | Docs, licence, release notes, git ignore list | `README.md`, `LICENSE`, `CHANGELOG.md`, `.gitignore` |
 
-Runtime files written on the device (not in git): `heads.json`, `test.json`, `override.json`, `emergency.json`, `last_event.json`,
+Runtime files written on the device (not in git): `heads.json`, `test.json`, `override.json`, `emergency.json`,
 `loop.lock` and `state.lock` in the plugin folder, `plugin-AirDefender.log` in FPP's logs folder, and the Player's password in
-`plugindata/AirDefender/`. The status the dashboard reads, `state.json`, is kept in memory (`/dev/shm/AirDefender/`,
-or the plugin folder where that can't be used), written when something in it changes and every 30 seconds.
+`plugindata/AirDefender/`. The status the dashboard reads, `state.json`, and its "Last event" line, `last_event.json`, are kept in memory
+(`/dev/shm/AirDefender/`, or the plugin folder where that can't be used): `state.json` is written when something in it
+changes (at most every 2 seconds while aircraft move about) and every 30 seconds; after a reboot "Last event" is empty
+until the next one (the log keeps the history).
 `heads.json` holds only what must survive a reboot and is written only when it changes, to spare the SD card.
 DeadZones keeps `deadzones.json` and `zones.json` in `plugindata/AirDefender/` (or the plugin folder), written only
 when you change them, and Ignore areas keeps `ignore_areas.json` there too; what's being aimed is in memory (`/dev/shm/AirDefender/aim.json`). The pages use FPP's styles and Bootstrap, so they follow FPP's light and dark themes.

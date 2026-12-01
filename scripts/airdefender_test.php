@@ -18,6 +18,7 @@
  */
 
 require_once(__DIR__ . "/airdefender_time.php");
+require_once(__DIR__ . "/airdefender_statefile.php");
 require_once(__DIR__ . "/airdefender_files.php");
 if (!defined('AIRDEFENDER_TEST_MIN_SEC')) {
     define('AIRDEFENDER_TEST_MIN_SEC', 5);
@@ -46,9 +47,13 @@ function airdefender_test_log(string $message): void
  * Logged like everything else, and also kept as the dashboard's Last Event,
  * which shows only these (not notes such as a head being re-patched).
  */
+/*
+ * The dashboard's "Last event" line: kept in memory with the radar's status (no SD card write per closure), or the
+ * plugin folder where memory can't be used. After a reboot it's empty until the next event; the log keeps the history.
+ */
 function airdefender_last_event_file(): string
 {
-    return dirname(__DIR__) . "/last_event.json";
+    return dirname(airdefender_state_write_path()) . "/last_event.json";
 }
 
 function airdefender_event(string $message): void

@@ -72,9 +72,12 @@ $airdefenderPage = array(
     .airdefender-radar .centre { fill: var(--bs-success); }
     /* The limit: a soft dashed yellow boundary, bright and bolder while an aircraft is inside it. */
     /* Tracks of aircraft that held the heads: orange, so they stand apart from the yellow limit ring and aircraft (and
-       from the blue ring round the one you've picked), fading towards the oldest point. */
-    .airdefender-radar .trail { stroke: var(--bs-orange, #fd7e14); stroke-width: 1.6; stroke-linecap: round; fill: none; }
-    .airdefender-radar .trail-dot { fill: var(--bs-orange, #fd7e14); }
+       from the blue ring round the one you've picked): one even dashed line, the same dashes as Predictive tracking's. */
+    .airdefender-radar .trail { stroke: var(--bs-orange, #fd7e14); stroke-width: 1.5; stroke-opacity: .9; stroke-dasharray: 2.5 2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .airdefender-radar .predict { stroke: var(--bs-emphasis-color); stroke-opacity: .4; stroke-width: 1.2; stroke-dasharray: 2.5 2; stroke-linecap: round; fill: none; }
+    .airdefender-radar .predict-at { fill: none; stroke: var(--bs-emphasis-color); stroke-opacity: .45; stroke-width: 1.2; }
+    .airdefender-radar .closing .predict { stroke-opacity: .85; stroke-width: 1.5; }
+    .airdefender-radar .closing .predict-at { stroke-opacity: .95; stroke-width: 1.5; }
     /* Text drawn over the rings (Fill the card): an outline in the scope's colour keeps it readable. */
     .airdefender-radar .on-scope { paint-order: stroke; stroke: var(--bs-success-bg-subtle); stroke-width: 3px; stroke-linejoin: round; }
     .airdefender-radar .limit { fill: none; stroke: var(--bs-warning); opacity: .8; stroke-width: 1.4; stroke-dasharray: 4 3; }
@@ -627,17 +630,19 @@ $airdefenderPage = array(
         var label = (f.used || FEED_LABEL) + (f.onBackup ? ' (backup: ' + (f.chosen || 'your chosen service') + ' not answering)' : '');
         return f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + ' · answering' : 'not checked yet';
     }
-    // The sweep's speed and timing: one turn per "Check every", lined up with the last check. Only moved when the
-    // checks drift more than a second and a half from it, so the second-by-second reports don't make it twitch.
+    // The sweep's speed and timing: one turn per "Check every", lined up with the last check. A check quicker than 4 s
+    // (your own receiver) turns once every few checks instead, so it never spins frantically. Only moved when the checks
+    // drift from it (by more than a second and a half, or less for a quick check), so the reports don't make it twitch.
     var sweepAnchor = 0, sweepPeriodSec = 6;
     function syncSweep() {
         var f = (live && live.role !== 'remote' && live.feed) || {};
-        var sec = f.intervalSec >= 1 ? f.intervalSec : 6;
+        var check = f.intervalSec >= 1 ? f.intervalSec : 6;
+        var sec = check < 4 ? check * Math.ceil(4 / check) : check;
         if (sec !== sweepPeriodSec) { sweepPeriodSec = sec; sweepAnchor = 0; }
         if (typeof f.lastOkAgoMs === 'number') {
-            var p = sec * 1000, at = Date.now() - f.lastOkAgoMs;
-            var off = (((at - sweepAnchor) % p) + p) % p;
-            if (!sweepAnchor || Math.min(off, p - off) > 1500) { sweepAnchor = at; }
+            var q = check * 1000, at = Date.now() - f.lastOkAgoMs;
+            var off = (((at - sweepAnchor) % q) + q) % q;
+            if (!sweepAnchor || Math.min(off, q - off) > Math.min(1500, q * 0.4)) { sweepAnchor = at; }
         }
         return sweepPeriodSec;
     }
@@ -653,6 +658,24 @@ $airdefenderPage = array(
                       B2: 'Balloon or airship', B3: 'Parachutist', B4: 'Ultralight', B6: 'Drone', B7: 'Spacecraft' };
     function planeKey(p) { return p.hex || p.id; }
 
+    // Some reports come without a direction (often just after an aircraft appears, or a position worked out by MLAT),
+    // which would turn its arrow into a dot for a check or two. Keep each aircraft's last direction for a minute and
+    // use it until a new one comes. Only in this page: nothing is stored or sent.
+    var lastTrk = {};
+    function keepHeadings(planes) {
+        var now = Date.now();
+        planes.forEach(function (p) {
+            var k = planeKey(p);
+            if (p.trk !== null && p.trk !== undefined) {
+                lastTrk[k] = { trk: p.trk, at: now };
+            } else if (lastTrk[k] && now - lastTrk[k].at < 60000) {
+                p.trk = lastTrk[k].trk;
+                p.trkKept = true;
+            }
+        });
+        Object.keys(lastTrk).forEach(function (k) { if (now - lastTrk[k].at >= 60000) { delete lastTrk[k]; } });
+    }
+
     // The Aircraft card. Tap an aircraft on the radar for everything the flight data says about it. While an
     // aircraft holds the heads closed, the card shows that one instead, and taps on others wait for the all clear.
     var pickedKey = null, lockedKey = null;
@@ -662,8 +685,14 @@ $airdefenderPage = array(
     function shownKey(planes) {
         if (!lockedNow()) { lockedKey = null; return pickedKey; }
         if (live.reason === 'aircraft') {
-            // The nearest aircraft inside the limits (the list comes nearest first).
-            for (var i = 0; i < planes.length; i++) { if (planes[i].in) { lockedKey = planeKey(planes[i]); break; } }
+            // The nearest aircraft inside the limits (the list comes nearest first); else, with Predictive tracking,
+            // the one closing the heads early (inside soonest).
+            var found = null, soon = null;
+            for (var i = 0; i < planes.length; i++) {
+                if (planes[i].in) { found = planes[i]; break; }
+                if (planes[i].pred && planes[i].pred.close && (!soon || planes[i].pred.s < soon.pred.s)) { soon = planes[i]; }
+            }
+            if (found || soon) { lockedKey = planeKey(found || soon); }
         }
         return lockedKey;
     }
@@ -705,8 +734,10 @@ $airdefenderPage = array(
             ['Height', p.gnd ? 'On the ground' : p.ft === null || p.ft === undefined ? 'Not reported' : num(p.ft) + ' ft' + (above ? ' above the show' : '')],
             ['Climb', p.vs === undefined ? null : Math.abs(p.vs) < 200 ? 'Level' : (p.vs > 0 ? 'Climbing ' : 'Descending ') + num(Math.abs(p.vs)) + ' ft/min'],
             ['Speed', p.gs === undefined ? null : p.gs + ' kn (' + Math.round(p.gs * 1.15078) + ' mph)'],
-            ['Heading', p.trk === null || p.trk === undefined ? null : compass(p.trk)],
+            ['Heading', p.trk === null || p.trk === undefined ? null : compass(p.trk) + (p.trkKept ? ' (last known)' : '')],
             ['Limits', p.in ? 'Inside' : p.ign ? 'Ignored: parked in ' + p.ign + ' (Ignore areas)' : outsideWhy(p)],
+            ['Predicted', p.pred ? 'Heading in: ' + (p.pred.s > 0 ? 'inside in about ' + p.pred.s + ' s' : 'inside about now')
+                + (p.pred.close ? ', so the heads close early' : ' if it keeps going (watching)') + ' · Predictive tracking' : null],
             ['Other', [p.year ? 'built ' + p.year : '', p.sq ? 'squawk ' + p.sq : '', p.hex ? 'ICAO ' + p.hex.toUpperCase() : '']
                 .filter(Boolean).join(' · ')]
         ];
@@ -877,23 +908,30 @@ $airdefenderPage = array(
             }
             return [100 + px, 100 + py];
         }
-        // Tracks: where each aircraft that held the heads has been, one dot per check, fading towards the oldest. Each
+        // Tracks: where each aircraft that held the heads has been, one even line (a point at most every 10 s). Each
         // aircraft has its own, and they stay until the all clear (drawn under the aircraft).
         (live.tracks || []).forEach(function (t) {
             var pts = (t.pts || []).map(function (q) { return place(q[0], q[1]); });
-            if (!pts.length) { return; }
+            if (pts.length < 2) { return; }
             var tg = el('g', { 'class': 'track' }, undefined, body);
             el('title', {}, t.id + ': where it went while it held the heads', tg);
-            pts.forEach(function (q, i) {
-                var fade = (0.25 + 0.75 * (i + 1) / pts.length).toFixed(2);
-                if (i > 0) {
-                    el('line', { x1: pts[i - 1][0].toFixed(1), y1: pts[i - 1][1].toFixed(1), x2: q[0].toFixed(1), y2: q[1].toFixed(1),
-                                 'class': 'trail', 'stroke-opacity': fade }, undefined, tg);
-                }
-                el('circle', { cx: q[0].toFixed(1), cy: q[1].toFixed(1), r: 1.6, 'class': 'trail-dot', 'fill-opacity': fade }, undefined, tg);
-            });
+            el('polyline', { points: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
+                             'class': 'trail' }, undefined, tg);
         });
-        var planes = live.aircraft || [], inside = 0, highlight = shownKey(planes);
+        var planes = live.aircraft || [], inside = 0;
+        keepHeadings(planes);
+        var highlight = shownKey(planes);
+        // Predictive tracking: a dashed line from each aircraft heading in to where it would cross your limit; dim while
+        // it's only watched, brighter once it's closing the heads early.
+        planes.forEach(function (p) {
+            if (!p.pred || (!fill && p.nm > outer)) { return; }   // Round: only once the aircraft is inside what the radar shows
+            var a = place(p.nm, p.brg), b = place(p.pred.nm, p.pred.brg);
+            var pg = el('g', { 'class': p.pred.close ? 'closing' : '' }, undefined, body);
+            el('title', {}, p.id + ': heading in, ' + (p.pred.s > 0 ? 'inside in about ' + p.pred.s + ' s' : 'inside about now')
+                + (p.pred.close ? ', closing the heads early' : ' if it keeps going') + ' (Predictive tracking)', pg);
+            el('line', { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), 'class': 'predict' }, undefined, pg);
+            el('circle', { cx: b[0].toFixed(1), cy: b[1].toFixed(1), r: 2.6, 'class': 'predict-at' }, undefined, pg);   // where it crosses in
+        });
         planes.forEach(function (p) {
             var spot = place(p.nm, p.brg);
             var x = spot[0].toFixed(1), y = spot[1].toFixed(1);

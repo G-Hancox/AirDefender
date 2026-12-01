@@ -62,9 +62,11 @@ function airdefender_effective_feed(?string $saved): array
  * card's corners, so 2.5 times the limit. Closing the heads only ever looks at the limits. A receiver sends all it
  * hears anyway.
  */
-function airdefender_feed_radius_nm(float $limitNm, string $radarShape): float
+function airdefender_feed_radius_nm(float $limitNm, string $radarShape, float $watchNm = 0.0): float
 {
-    return $radarShape === 'card' ? $limitNm * 2.5 : $limitNm;
+    $nm = $radarShape === 'card' ? $limitNm * 2.5 : $limitNm;
+    // Predictive tracking watches out to $watchNm past the limit (0 when it's off).
+    return max($nm, $limitNm + $watchNm);
 }
 
 function airdefender_feed_url(string $template, float $lat, float $lon, float $nm): string

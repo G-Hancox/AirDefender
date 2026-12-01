@@ -144,6 +144,7 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-when-tab" data-bs-toggle="tab" href="#ad-when" role="tab" aria-controls="ad-when" aria-selected="false">When &amp; where</a></li>
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-feed-tab" data-bs-toggle="tab" href="#ad-feed" role="tab" aria-controls="ad-feed" aria-selected="false">Flight data</a></li>
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-limits-tab" data-bs-toggle="tab" href="#ad-limits" role="tab" aria-controls="ad-limits" aria-selected="false">Limits</a></li>
+        <li class="nav-item ad-player-only"><a class="nav-link" id="ad-predict-tab" data-bs-toggle="tab" href="#ad-predict" role="tab" aria-controls="ad-predict" aria-selected="false">Predictive tracking</a></li>
         <li class="nav-item"><a class="nav-link" id="ad-notify-tab" data-bs-toggle="tab" href="#ad-notify" role="tab" aria-controls="ad-notify" aria-selected="false">Warnings</a></li>
         <li class="nav-item"><a class="nav-link" id="ad-dz-tab" data-bs-toggle="tab" href="#ad-dz" role="tab" aria-controls="ad-dz" aria-selected="false">DeadZones</a></li>
     </ul>
@@ -343,6 +344,13 @@ HTML
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
+        <div class="tab-pane fade" id="ad-predict" role="tabpanel" aria-labelledby="ad-predict-tab">
+            <p>Flight data is a little behind, and Air Defender looks every few seconds, so a fast aircraft can already be
+                inside your limit before the heads close (a plane at 150 knots covers about 0.4 NM in 10 seconds). Predictive
+                tracking watches aircraft heading in and closes the heads early for one that will be inside before the next
+                look. It may give short closures for aircraft that pass close by or turn away; it never opens the heads early.</p>
+            <?php airdefender_print_group('Predictive tracking', array('predictiveTracking', 'predictWatchNm', 'predictShowLines')); ?>
+        </div>
         <div class="tab-pane fade" id="ad-notify" role="tabpanel" aria-labelledby="ad-notify-tab">
             <p>Tick the warnings you want. Each shows on FPP&rsquo;s Status page (where FPP shows its warnings) and goes away by itself once it no longer
                 applies. Apps that pass on FPP&rsquo;s warnings, such as FPPMon, can send them to your phone. The first three mean the
@@ -1280,12 +1288,13 @@ HTML
         f.addEventListener('change', clamp);
         clamp();
     })();
-    // Check every is 5 to 15 seconds: put an older setting, or a number typed outside that, back in range and save it.
+    // Check every is 1 to 15 seconds (an online service is asked no more than every 5: the loop sees to that): put a
+    // number typed outside that back in range and save it.
     (function () {
         var f = $id('fetchInterval');
         if (!f) { return; }
         function clamp() {
-            var v = parseInt(f.value, 10), c = Math.min(15, Math.max(5, isNaN(v) ? 10 : v));
+            var v = parseInt(f.value, 10), c = Math.min(15, Math.max(1, isNaN(v) ? 10 : v));
             if (String(c) !== f.value) {
                 f.value = c;
                 if (typeof window.fetchIntervalChanged === 'function') { window.fetchIntervalChanged(); }   // FPP's helper saves it
