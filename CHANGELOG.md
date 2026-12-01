@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.14.2 (2026-12-01)
 
 - Settings: the Warnings and Predictive tracking tabs no longer have an intro paragraph at the top; each setting's
   **?** explains it (the warnings' tips now say where they show).
