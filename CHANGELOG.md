@@ -17,6 +17,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 - **Gentler on SD cards**: while aircraft move about, the radar's status is written at most every 2 seconds (every 10
   where it can't be kept in memory), however quick the check. Anything that matters, like the heads closing, is
   written at once as before.
+  The dashboard's **Last event** line now lives in memory too, so a closure no longer writes it to the SD card;
+  after a reboot it's empty until the next event (the log keeps the history).
 - **Aircraft tracks** are one even dashed orange line (no more dots; the same dashes as Predictive tracking), covering the last 5 minutes up to where the aircraft is now, so they
   look the same at any check time.
 

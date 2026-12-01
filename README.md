@@ -528,10 +528,12 @@ there first.
 | How DeadZones was planned and built, step by step | `docs/DEADZONES_PLAN.md` |
 | Docs, licence, release notes, git ignore list | `README.md`, `LICENSE`, `CHANGELOG.md`, `.gitignore` |
 
-Runtime files written on the device (not in git): `heads.json`, `test.json`, `override.json`, `emergency.json`, `last_event.json`,
+Runtime files written on the device (not in git): `heads.json`, `test.json`, `override.json`, `emergency.json`,
 `loop.lock` and `state.lock` in the plugin folder, `plugin-AirDefender.log` in FPP's logs folder, and the Player's password in
-`plugindata/AirDefender/`. The status the dashboard reads, `state.json`, is kept in memory (`/dev/shm/AirDefender/`,
-or the plugin folder where that can't be used), written when something in it changes and every 30 seconds.
+`plugindata/AirDefender/`. The status the dashboard reads, `state.json`, and its "Last event" line, `last_event.json`, are kept in memory
+(`/dev/shm/AirDefender/`, or the plugin folder where that can't be used): `state.json` is written when something in it
+changes (at most every 2 seconds while aircraft move about) and every 30 seconds; after a reboot "Last event" is empty
+until the next one (the log keeps the history).
 `heads.json` holds only what must survive a reboot and is written only when it changes, to spare the SD card.
 DeadZones keeps `deadzones.json` and `zones.json` in `plugindata/AirDefender/` (or the plugin folder), written only
 when you change them, and Ignore areas keeps `ignore_areas.json` there too; what's being aimed is in memory (`/dev/shm/AirDefender/aim.json`). The pages use FPP's styles and Bootstrap, so they follow FPP's light and dark themes.

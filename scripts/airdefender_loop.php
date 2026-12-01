@@ -472,6 +472,10 @@ $ignoring = [];             // aircraft id => the Ignore area it is parked in, f
 $tracks = [];               // the radar's tracks of aircraft that held the heads, until the all clear (airdefender_tracks.php)
 
 airdefender_log("Detection loop started (Air Defender " . airdefender_version() . ", pid " . getmypid() . ").");
+// "Last event" now lives in memory where it can (1.14): an older version's copy in the plugin folder is left over.
+if (airdefender_last_event_file() !== dirname(__DIR__) . '/last_event.json') {
+    @unlink(dirname(__DIR__) . '/last_event.json');
+}
 
 while (true) {
     $now = time();
