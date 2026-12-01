@@ -10,6 +10,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   service, but may give short closures for aircraft that pass close by or turn away. Never opens the heads early.
   **Watch out to** (0.5 to 3 NM past your limit) sets how far out it starts watching; **Show on the radar** draws a
   dashed line to where each would cross in (brighter once it's closing the heads early).
+- **Radar arrows no longer flicker to dots** when one report comes without a direction (common just after an aircraft
+  appears, or with an MLAT position): the page keeps each aircraft's last direction for a minute.
 - The help page's Limits section appeared twice (an old copy); the old one is gone.
 - **Check every** goes down to **1 second for your own receiver**. Online services stay at 5 seconds or more (they
   limit how often they're asked), and the backup service is asked no more than every 5 seconds too. The radar's sweep

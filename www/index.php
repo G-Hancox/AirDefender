@@ -658,6 +658,24 @@ $airdefenderPage = array(
                       B2: 'Balloon or airship', B3: 'Parachutist', B4: 'Ultralight', B6: 'Drone', B7: 'Spacecraft' };
     function planeKey(p) { return p.hex || p.id; }
 
+    // Some reports come without a direction (often just after an aircraft appears, or a position worked out by MLAT),
+    // which would turn its arrow into a dot for a check or two. Keep each aircraft's last direction for a minute and
+    // use it until a new one comes. Only in this page: nothing is stored or sent.
+    var lastTrk = {};
+    function keepHeadings(planes) {
+        var now = Date.now();
+        planes.forEach(function (p) {
+            var k = planeKey(p);
+            if (p.trk !== null && p.trk !== undefined) {
+                lastTrk[k] = { trk: p.trk, at: now };
+            } else if (lastTrk[k] && now - lastTrk[k].at < 60000) {
+                p.trk = lastTrk[k].trk;
+                p.trkKept = true;
+            }
+        });
+        Object.keys(lastTrk).forEach(function (k) { if (now - lastTrk[k].at >= 60000) { delete lastTrk[k]; } });
+    }
+
     // The Aircraft card. Tap an aircraft on the radar for everything the flight data says about it. While an
     // aircraft holds the heads closed, the card shows that one instead, and taps on others wait for the all clear.
     var pickedKey = null, lockedKey = null;
@@ -716,7 +734,7 @@ $airdefenderPage = array(
             ['Height', p.gnd ? 'On the ground' : p.ft === null || p.ft === undefined ? 'Not reported' : num(p.ft) + ' ft' + (above ? ' above the show' : '')],
             ['Climb', p.vs === undefined ? null : Math.abs(p.vs) < 200 ? 'Level' : (p.vs > 0 ? 'Climbing ' : 'Descending ') + num(Math.abs(p.vs)) + ' ft/min'],
             ['Speed', p.gs === undefined ? null : p.gs + ' kn (' + Math.round(p.gs * 1.15078) + ' mph)'],
-            ['Heading', p.trk === null || p.trk === undefined ? null : compass(p.trk)],
+            ['Heading', p.trk === null || p.trk === undefined ? null : compass(p.trk) + (p.trkKept ? ' (last known)' : '')],
             ['Limits', p.in ? 'Inside' : p.ign ? 'Ignored: parked in ' + p.ign + ' (Ignore areas)' : outsideWhy(p)],
             ['Predicted', p.pred ? 'Heading in: ' + (p.pred.s > 0 ? 'inside in about ' + p.pred.s + ' s' : 'inside about now')
                 + (p.pred.close ? ', so the heads close early' : ' if it keeps going (watching)') + ' · Predictive tracking' : null],
@@ -900,7 +918,9 @@ $airdefenderPage = array(
             el('polyline', { points: pts.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' '),
                              'class': 'trail' }, undefined, tg);
         });
-        var planes = live.aircraft || [], inside = 0, highlight = shownKey(planes);
+        var planes = live.aircraft || [], inside = 0;
+        keepHeadings(planes);
+        var highlight = shownKey(planes);
         // Predictive tracking: a dashed line from each aircraft heading in to where it would cross your limit; dim while
         // it's only watched, brighter once it's closing the heads early.
         planes.forEach(function (p) {
