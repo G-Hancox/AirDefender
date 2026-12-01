@@ -2,6 +2,11 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- Settings: the Warnings and Predictive tracking tabs no longer have an intro paragraph at the top; each setting's
+  **?** explains it (the warnings' tips now say where they show).
+
 ## 1.14.1 (2026-12-01)
 
 - **Aircraft tracks: only the aircraft holding the heads closed** has a track now, so a busy sky near an airport doesn't

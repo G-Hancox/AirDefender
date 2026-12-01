@@ -281,25 +281,25 @@
         },
         "warnFeedDown": {
             "description": "No flight data for 2 minutes",
-            "tip": "During a show, the flight data service hasn't answered for 2 minutes (on a Remote: it can't reach the Player), so heads aren't protected. It says whether Close heads if the feed is down has closed them.",
+            "tip": "During a show, the flight data service hasn't answered for 2 minutes (on a Remote: it can't reach the Player), so heads aren't protected. It says whether Close heads if the feed is down has closed them. Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
             "type": "checkbox",
             "default": "1"
         },
         "warnLoopStopped": {
             "description": "Aircraft detection stopped",
-            "tip": "Air Defender's detection hasn't checked in for 90 seconds, so nothing is watching for aircraft.",
+            "tip": "Air Defender's detection hasn't checked in for 90 seconds, so nothing is watching for aircraft. Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
             "type": "checkbox",
             "default": "1"
         },
         "warnDeadZones": {
             "description": "DeadZones turned itself off",
-            "tip": "DeadZones hit an error and switched itself off (only if you use DeadZones). Plane safety still works.",
+            "tip": "DeadZones hit an error and switched itself off (only if you use DeadZones). Plane safety still works. Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
             "type": "checkbox",
             "default": "1"
         },
         "warnAircraft": {
             "description": "Aircraft closed the heads",
-            "tip": "Off by default. A warning while an aircraft has the heads closed: one when they close, gone at the all clear (not one per aircraft). Near an airport this can be often. Given by the Player only.",
+            "tip": "Off by default. A warning while an aircraft has the heads closed: one when they close, gone at the all clear (not one per aircraft). Near an airport this can be often. Given by the Player only. Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
             "type": "checkbox",
             "default": "0"
         },

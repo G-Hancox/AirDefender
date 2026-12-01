@@ -345,17 +345,9 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-predict" role="tabpanel" aria-labelledby="ad-predict-tab">
-            <p>Flight data is a little behind, and Air Defender looks every few seconds, so a fast aircraft can already be
-                inside your limit before the heads close (a plane at 150 knots covers about 0.4 NM in 10 seconds). Predictive
-                tracking watches aircraft heading in and closes the heads early for one that will be inside before the next
-                look. It may give short closures for aircraft that pass close by or turn away; it never opens the heads early.</p>
             <?php airdefender_print_group('Predictive tracking', array('predictiveTracking', 'predictWatchNm', 'predictShowLines')); ?>
         </div>
         <div class="tab-pane fade" id="ad-notify" role="tabpanel" aria-labelledby="ad-notify-tab">
-            <p>Tick the warnings you want. Each shows on FPP&rsquo;s Status page (where FPP shows its warnings) and goes away by itself once it no longer
-                applies. Apps that pass on FPP&rsquo;s warnings, such as FPPMon, can send them to your phone. The first three mean the
-                heads aren&rsquo;t protected; the flight data one is only given during show times. Needs Air Defender&rsquo;s compiled
-                part (built when it is installed).</p>
             <?php airdefender_print_group('FPP warnings', array('warnFeedDown', 'warnLoopStopped', 'warnDeadZones', 'warnAircraft')); ?>
         </div>
         <div class="tab-pane fade" id="ad-dz" role="tabpanel" aria-labelledby="ad-dz-tab">
