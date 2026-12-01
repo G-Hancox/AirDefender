@@ -40,7 +40,6 @@ require_once(__DIR__ . "/airdefender_version.php");
 require_once(__DIR__ . "/airdefender_ignore.php");
 require_once(__DIR__ . "/airdefender_tracks.php");
 require_once(__DIR__ . "/airdefender_predict.php");
-require_once(__DIR__ . "/airdefender_trial.php");   // TRIAL (remove before publishing)
 require_once(__DIR__ . "/airdefender_secret.php");
 require_once(__DIR__ . "/airdefender_playlists.php");
 require_once(__DIR__ . "/airdefender_receiver.php");
@@ -466,7 +465,6 @@ $masterOkAt = 0;             // when we got it
 $masterError = null;
 $lastReportKey = null;       // what state.json last said, and when it was written
 $lastMainKey = null;         // the same without the aircraft moving about
-$trialState = [];            // TRIAL (remove before publishing)
 $lastReportAt = 0;
 $ignoring = [];             // aircraft id => the Ignore area it is parked in, for the log
 $tracks = [];               // the radar's tracks of aircraft that held the heads, until the all clear (airdefender_tracks.php)
@@ -500,9 +498,8 @@ while (true) {
     $predictive = airdefender_truthy(airdefender_setting($settings, 'predictiveTracking', '0'));
     $watchNm = min(3.0, max(0.5, (float) airdefender_setting($settings, 'predictWatchNm', 1)));
     $predictLines = airdefender_truthy(airdefender_setting($settings, 'predictShowLines', '1'));
-    $trial = airdefender_truthy(airdefender_setting($settings, 'predictTrial', '0'));   // TRIAL (remove before publishing)
     $feedNm = airdefender_feed_radius_nm($maxNm, (string) airdefender_setting($settings, 'radarShape', 'round'),
-        $predictive || $trial ? $watchNm : 0.0);
+        $predictive ? $watchNm : 0.0);
     // 1 to 15 seconds for a receiver on your network (no limit on asking it), at least 5 for an online service (they
     // limit how often they're asked). No slower than 15: a fast aircraft could get too close between looks.
     $fetchSetting = min(15, max(1, (int) airdefender_setting($settings, 'fetchInterval', 10)));
@@ -575,7 +572,6 @@ while (true) {
     airdefender_aim_tick($show, $now);
     $overrideUntil = airdefender_override_until();
     $wanted = $role === 'remote' || airdefender_should_check($checkWhen, $show, $overrideUntil, $now, $onlyPlaylists, $tickedSlot, $anyPlaying);
-    $wanted = $wanted || $trial;   // TRIAL: check around the clock (remove before publishing)
     if ($wanted) {
         $lastWantedAt = $now;
     }
@@ -694,7 +690,7 @@ while (true) {
             }
             $planes = airdefender_ignore_apply($planes, $elevationFt, $ignoreAreas);
             $ignoring = airdefender_ignore_log_changes($ignoring, $planes, 'airdefender_log');
-            if ($predictive || $trial) {   // TRIAL: "|| $trial" (shadow mode) - remove before publishing
+            if ($predictive) {
                 $planes = airdefender_predict_all($planes, $lat, $lon, $maxNm, $maxFt, $fetchInterval, $watchNm);
             }
             $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes, 40, $predictLines);
@@ -705,9 +701,6 @@ while (true) {
             }
             if ($tracksOn) {
                 $tracks = airdefender_tracks_add($tracks, $planes, $lat, $lon, $maxNm, $maxFt, $now);
-            }
-            if ($trial) {   // TRIAL (remove before publishing)
-                $trialState = airdefender_trial_check($trialState, $planes, $lat, $lon, $maxNm, $maxFt, $now);
             }
             if ($hit !== null) {
                 $lastTriggerAt = $now;
@@ -860,9 +853,6 @@ while (true) {
     // happens at every start, and the log's count of times the heads closed is
     // for aircraft and tests. Logged as a plain line; a real reason that
     // follows it while the heads are still closed is logged as SAFETY ON.
-    if ($trial) {   // TRIAL (remove before publishing)
-        $trialState = airdefender_trial_safety($trialState, $wasSafe, $safe, $reason, $lastTrigger, $now);
-    }
     if ($safe && $reason === 'first-check') {
         if (!$wasSafe) {
             airdefender_log("Holding the shutters closed until the first check answers.");
