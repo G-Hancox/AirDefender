@@ -2,6 +2,12 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.15.2 (2026-12-02)
+
+- **A proper disclaimer** on the dashboard, help and README: Air Defender is a safety aid only; it relies on aircraft
+  broadcasting ADS-B (many small planes, helicopters and drones don't), the data is a few seconds behind, and it
+  doesn't replace your own judgment. The dashboard box stays the same size.
+
 ## 1.15.1 (2026-12-02)
 
 - **Predictive tracking box: the date now changes at midnight.** It used to wait until noon (to keep a late show on one

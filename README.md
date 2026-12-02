@@ -8,11 +8,9 @@ Bright moving heads and beams pointed at the sky can dazzle pilots. Air Defender
 for your location, and while an aircraft is close enough and low enough, it holds your moving heads' shutters
 closed. When the sky is clear again, it hands the shutters back to your sequence.
 
-> **What it can't see.** Air Defender can only see aircraft that send out their position (called **ADS-B**) and that
-> your flight data picks up. Some small planes and helicopters don't send it, most drones don't, online coverage gets
-> spotty close to the ground, and the information is always a few seconds old (your check interval plus the service's
-> own delay). Think of it as **an extra set of eyes, not a replacement for your own care** when your beams point at
-> the sky.
+> **Disclaimer:** Air Defender is an added safety aid only. It relies on aircraft broadcasting their position
+> (**ADS-B**), which not all aircraft do (including many small planes, helicopters and drones), and the data is always
+> a few seconds behind. It does not replace your own judgment or responsibility for your show.
 
 For FPP 10 and later. What's new in each version: [CHANGELOG.md](CHANGELOG.md).
 

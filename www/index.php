@@ -344,8 +344,8 @@ $airdefenderPage = array(
     </div>
 
     <div class="alert alert-secondary mt-3 mb-0 small">
-        Air Defender can only see aircraft that send out their position (ADS-B), and it hears about them a few seconds late.
-        Some small planes, helicopters and most drones don't send it, so it's an extra set of eyes, not a replacement for yours.
+        <b>Disclaimer:</b> Air Defender is a safety aid only. It relies on aircraft broadcasting ADS-B, which many small planes,
+        helicopters and drones don't, and the data is a few seconds behind. It doesn't replace your own judgment.
     </div>
 
     <div class="modal fade" id="adLogDlg" tabindex="-1" aria-labelledby="adLogTitle" aria-hidden="true">

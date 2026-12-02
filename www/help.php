@@ -12,11 +12,7 @@ require_once(dirname(__DIR__) . "/scripts/airdefender_version.php");
 <div class="airdefender-help">
     <p class="text-body-secondary">Version <?php echo htmlspecialchars(airdefender_version()); ?></p>
 
-    <div class="alert alert-warning"><b>What it can't see.</b> Air Defender can only see aircraft
-        that send out their position (called ADS-B) and that your flight data picks up. Some small planes and helicopters
-        don't send it, most drones don't, online coverage gets spotty close to the ground, and the information is always
-        a few seconds old. Think of it as an extra set of eyes, not a replacement for your own care when your beams point
-        at the sky.</div>
+    <div class="alert alert-warning"><b>Disclaimer:</b> Air Defender is an added safety aid only. It relies on aircraft broadcasting their position (ADS-B), which not all aircraft do (including many small planes, helicopters and drones), and the data is always a few seconds behind. It does not replace your own judgment or responsibility for your show.</div>
 
     <h2>Quick start</h2>
     <ol>
