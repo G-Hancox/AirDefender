@@ -2,6 +2,12 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **Disclaimer without the box:** it now sits as plain text at the bottom of the dashboard, under a thin line, with a
+  help link underneath: *Questions or need help? Air Defender Facebook group*. The help page lists the group too.
+  It's an ordinary link: nothing loads or is sent until you click it.
+
 ## 1.15.2 (2026-12-02)
 
 - **A proper disclaimer** on the dashboard, help and README: Air Defender is a safety aid only; it relies on aircraft

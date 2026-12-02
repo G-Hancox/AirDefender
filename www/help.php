@@ -34,5 +34,7 @@ require_once(dirname(__DIR__) . "/scripts/airdefender_version.php");
         <li><a href="https://github.com/G-Hancox/AirDefender/issues/new/choose" target="_blank" rel="noopener">Report a
             problem, suggest a feature, or ask for a flight data service</a> on GitHub (needs a free GitHub account).
             Air Defender sends nothing itself; this link just opens the form.</li>
+        <li>Questions or need help? Ask in the <a href="https://www.facebook.com/groups/airdefender/" target="_blank"
+            rel="noopener">Air Defender Facebook group</a>.</li>
     </ul>
 </div>

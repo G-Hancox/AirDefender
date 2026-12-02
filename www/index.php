@@ -343,9 +343,13 @@ $airdefenderPage = array(
     </div>
     </div>
 
-    <div class="alert alert-secondary mt-3 mb-0 small">
-        <b>Disclaimer:</b> Air Defender is a safety aid only. It relies on aircraft broadcasting ADS-B, which many small planes,
-        helicopters and drones don't, and the data is a few seconds behind. It doesn't replace your own judgment.
+    <!-- Plain text, no box. The help link is an ordinary link: nothing loads or is sent until someone clicks it. -->
+    <div class="small text-body-secondary mt-4 pt-3 border-top" id="adDisclaimer">
+        <p class="mb-1"><b>Disclaimer:</b> Air Defender is a safety aid only. It relies on aircraft broadcasting ADS-B, which
+            many small planes, helicopters and drones don't, and the data is a few seconds behind. It doesn't replace your own
+            judgment.</p>
+        <p class="mb-0">Questions or need help? <a href="https://www.facebook.com/groups/airdefender/" target="_blank"
+            rel="noopener">Air Defender Facebook group</a></p>
     </div>
 
     <div class="modal fade" id="adLogDlg" tabindex="-1" aria-labelledby="adLogTitle" aria-hidden="true">
