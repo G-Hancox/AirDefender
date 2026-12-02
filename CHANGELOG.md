@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.15.0 (2026-12-02)
 
 - **Predictive tracking: tonight's count.** With it on, the dashboard (Detailed view, a Player) gets a **Predictive
   tracking** box under Moving heads, dated with the show night: **Predicted** (times it closed the heads early),
