@@ -5,8 +5,9 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 ## Unreleased (dev)
 
 - **Predictive tracking: tonight's count.** With it on, the dashboard (Detailed view, a Player) gets a **Predictive
-  tracking** box under Moving heads: how many times it closed the heads early tonight, how many of those an aircraft
-  really came in during (with the share), and how many were false, with how long they lasted. Last event takes the two
+  tracking** box under Moving heads, dated with the show night: **Predicted** (times it closed the heads early),
+  **Confirmed** (an aircraft really came in, with the share) and **False alarms** (nothing came in, with how long they
+  lasted), zeros included so the box never changes size. Last event takes the two
   boxes beside it, mirroring the row above. Kept in memory only, never on the SD card; it starts again each day at noon
   (a show past midnight is still "tonight") and after a restart. With Predictive tracking off, nothing changes.
 - **Moving heads list scrolls** inside its box in Detailed view (like the Aircraft card), so a rig with lots of heads no

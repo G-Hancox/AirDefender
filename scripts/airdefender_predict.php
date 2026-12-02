@@ -150,10 +150,11 @@ function airdefender_predict_stats(array $st, bool $wasSafe, bool $safe, string 
     return $st;
 }
 
-/* What the dashboard shows: closed early, came in, false (and their average length in seconds). */
+/* What the dashboard shows: Predicted, Confirmed, False alarms (and their average length in seconds), and the night. */
 function airdefender_predict_stats_report(array $st): array
 {
     return [
+        'night' => (string) ($st['night'] ?? ''),   // the show night's date (FPP's clock), Y-m-d
         'early' => (int) ($st['early'] ?? 0),
         'in' => (int) ($st['in'] ?? 0),
         'false' => (int) ($st['false'] ?? 0),

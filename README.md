@@ -214,10 +214,10 @@ each aircraft's speed, direction and climb and how old its position is, whether 
 - **Show on the radar** (on by default): a dashed line from each aircraft heading in to a small ring where it would
   cross your limit (on Round, only once the aircraft is inside what the radar shows), dim while it's only watched, brighter once it's closing the heads early. The Aircraft card and the
   log say *heading in (Predictive tracking)*, with roughly when it will be inside.
-- **Tonight's count**: on a Player in Detailed view, a **Predictive tracking** box under Moving heads shows how many
-  times it closed the heads early tonight, how many of those an aircraft really came in during (with the share), and
-  how many were false (nothing came in) with how long they lasted on average. Last event then takes the two boxes
-  beside it. The count is kept in memory only (never written to the SD card), starts again each day at noon (so a
+- **Tonight's count**: on a Player in Detailed view, a **Predictive tracking** box under Moving heads, dated with the
+  show night, shows **Predicted** (times it closed the heads early), **Confirmed** (an aircraft really came in, with
+  the share) and **False alarms** (nothing came in, with how long they lasted on average), zeros included so the box
+  never changes size. Last event then takes the two boxes beside it. The count is kept in memory only (never written to the SD card), starts again each day at noon (so a
   show past midnight is still "tonight") and after a restart. With Predictive tracking off, the dashboard looks as it
   always has.
 - A few sums per aircraft, in memory: no extra requests and nothing written.

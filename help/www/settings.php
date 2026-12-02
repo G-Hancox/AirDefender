@@ -141,9 +141,10 @@ climb and how old its position is, whether and when it will be inside your limit
     <li><b>Show on the radar</b> (on by default): a dashed line from each aircraft heading in to a small ring where it
         would cross your limit (on Round, only once the aircraft is inside what the radar shows); dim while it's only watched, brighter once it's closing the heads early.</li>
 </ul>
-<p>On the dashboard (Detailed view, a Player), a <b>Predictive tracking</b> box under Moving heads counts tonight's
-early closes: how many, how many an aircraft really came in during, and how many were false (with how long they
-lasted). It's kept in memory only and starts again each day at noon.</p>
+<p>On the dashboard (Detailed view, a Player), a <b>Predictive tracking</b> box under Moving heads, dated with the show
+night, counts <b>Predicted</b> (times it closed the heads early), <b>Confirmed</b> (an aircraft really came in) and
+<b>False alarms</b> (nothing came in, with how long they lasted). It's kept in memory only and starts again each day
+at noon.</p>
 
 <h3>Warnings</h3>
 <p>Tick the warnings you want. Each shows on FPP's Status page (where FPP shows its warnings) and goes away by itself once it no longer

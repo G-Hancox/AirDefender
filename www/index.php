@@ -240,7 +240,7 @@ $airdefenderPage = array(
     <div class="col-md-6 col-xl-4 d-none" id="adStatsCol">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                <span class="fw-bold">Predictive tracking</span><small class="text-body-secondary">tonight</small>
+                <span class="fw-bold">Predictive tracking</span><small class="text-body-secondary" id="adStatsDate"></small>
             </div>
             <div class="card-body small"><dl class="row mb-0" id="adStats"></dl></div>
         </div>
@@ -1098,11 +1098,17 @@ $airdefenderPage = array(
         $id('adLastCol').className = show ? 'col-md-6 col-xl-8' : 'col-12';
         root.classList.toggle('airdefender-detailed', view === 'detailed' && !isRemote());
         if (!show) { return; }
-        var rows = st.early === 0 ? [['Closed early', 'not yet tonight']] : [
-            ['Closed early', st.early + (st.early === 1 ? ' time' : ' times')],
-            // The share of the finished ones (one still closed hasn't come in or turned out false yet).
-            ['Came in', st.in + (st.in + st.false ? ' (' + Math.round(100 * st.in / (st.in + st.false)) + '%)' : '')],
-            ['False closes', st.false === 0 ? 'none' : st.false + ' (' + st.falseSec + ' s)']
+        // The show night's date, from FPP's clock (it starts again each day at noon).
+        var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(st.night || '');
+        $id('adStatsDate').textContent = d ? new Date(+d[1], d[2] - 1, +d[3]).toLocaleDateString(undefined,
+            { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+        // Always all three lines, zeros too, so the box never changes size. The share is of the finished ones (one
+        // still closed hasn't been confirmed or turned out a false alarm yet).
+        var done = st.in + st.false;
+        var rows = [
+            ['Predicted', String(st.early)],
+            ['Confirmed', st.in + (done ? ' (' + Math.round(100 * st.in / done) + '%)' : '')],
+            ['False alarms', st.false + (st.false ? ' (' + st.falseSec + ' s)' : '')]
         ];
         var dl = $id('adStats');
         dl.textContent = '';

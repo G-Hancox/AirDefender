@@ -65,7 +65,7 @@ for a helicopter, and hollow for a drone, balloon, glider or anything else. One 
 at 0 ft, as on the ground.
 With <b>Predictive tracking</b> on (its own settings tab), an aircraft heading in has a dashed line to a small ring
 where it would cross your limit: dim while it's only watched, brighter once it's closing the heads early, and a
-<b>Predictive tracking</b> box under Moving heads counts tonight's early closes (closed early, came in, false closes);
+<b>Predictive tracking</b> box under Moving heads, dated with the show night, counts Predicted, Confirmed and False alarms;
 Last event then takes the two boxes beside it. The sweep turns once per <b>Check every</b> (10 seconds unless
 changed), passing the top as each check comes in; a check quicker than 4 seconds turns it once every few checks instead. It only turns while Air Defender is checking; in standby, or when it is disabled or not running, the radar
 stops and fades.</p>
