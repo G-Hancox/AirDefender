@@ -381,7 +381,10 @@ Turn on **Use a backup service** (it is off until you do, since it means the bac
 location) and, if the chosen one refuses, limits or doesn't answer, Air Defender asks the backup in the same check,
 so there's no gap. adsb.fi and adsb.lol back each other up, and your own receiver falls back on adsb.fi: you keep
 your receiver's speed and low-level coverage, with the internet as a safety net if its power, SD card or Wi-Fi fails.
-It tries the chosen one again every minute and goes back to it when it answers. With the backup off, your own
+The chosen one is always asked first: a quick miss is asked again at once, and if it still doesn't answer, the backup
+is used for that one check only. Only after it misses 3 checks in a row does Air Defender stay on the backup; it asks
+the chosen one every 20 seconds and goes back once it answers twice in a row, so it gets back quickly without
+bouncing back to one that keeps dropping out. With the backup off, your own
 receiver never sends anything to an online service.
 
 The number of requests is your check interval over the time it checks: at 10 seconds, about 1,800 for a 5-hour show

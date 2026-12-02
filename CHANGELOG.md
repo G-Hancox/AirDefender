@@ -2,6 +2,15 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.15.6 (2026-12-02)
+
+- **The backup service no longer bounces back and forth.** When adsb.fi dropped out for a moment, Air Defender went to
+  adsb.lol for a full minute, then back, then over again, and every switch made aircraft only one service had seem to
+  vanish. Now the chosen service is always asked first: a quick miss is asked again at once, and if it still doesn't
+  answer, the backup is used for that one check only. Only after 3 missed checks in a row does it stay on the backup,
+  asking the chosen one every 20 seconds and going back once it answers twice in a row. The log says when it stays on
+  the backup and when it goes back.
+
 ## 1.15.5 (2026-12-02)
 
 - **Landing aircraft don't hold the heads for minutes.** Near an airport most aircraft that drop out of the flight data

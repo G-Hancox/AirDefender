@@ -91,7 +91,9 @@ until you pick the model again.</p>
     <li><b>Use a backup service</b>: off until you turn it on, because it means the backup service is also sent
         your show's location while it is used. When on, if your chosen service does not answer, Air Defender asks the
         backup in the same check: adsb.fi and adsb.lol back each other up, and your own receiver falls back on adsb.fi.
-        It tries your chosen service again every minute and goes back to it when it answers. With it off, your own
+        Your chosen service is always asked first (a quick miss is asked again at once); the backup is used for one
+        check at a time, and only after 3 missed checks in a row does it stay on the backup, asking your chosen one every
+        20 seconds and going back once it answers twice in a row. With it off, your own
         receiver never sends anything to an online service.</li>
     <li><b>Test connection</b>: asks the service once, right away, using the location and limits saved here, and shows how many aircraft it sees, the nearest one, how many are inside your limits, or the exact
         error.</li>

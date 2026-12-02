@@ -275,7 +275,7 @@
         },
         "feedFallback": {
             "description": "Use a backup service",
-            "tip": "If the chosen service stops answering or limits requests, ask another in the same check, and go back to the chosen one when it answers (it is tried again every minute). adsb.fi and adsb.lol back each other up; your own receiver falls back on adsb.fi. Off by default, because turning it on means the backup service is sent your show's location (rounded to about 1 km) while it is used.",
+            "tip": "If the chosen service stops answering or limits requests, ask another in the same check, for that check only; after 3 missed checks in a row it stays on the backup, asks the chosen one every 20 s, and goes back once it answers twice in a row. adsb.fi and adsb.lol back each other up; your own receiver falls back on adsb.fi. Off by default, because turning it on means the backup service is sent your show's location (rounded to about 1 km) while it is used.",
             "type": "checkbox",
             "default": "0"
         },
