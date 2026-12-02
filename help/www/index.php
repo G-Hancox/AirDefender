@@ -90,6 +90,9 @@ the summary line counts them.</p>
     <li>An aircraft is inside the distance and below the altitude (aircraft on the ground are ignored).</li>
     <li>For the <b>Hold after it leaves</b> time (30 seconds unless changed) after it leaves, so a plane on the
         edge of the area does not flash the lights.</li>
+    <li>If an aircraft drops out of the flight data while it's inside your limits: until it would be outside on its
+        last speed, heading and climb (at most 3 minutes), then the hold. A low one in a coverage gap can vanish for
+        a minute while it's still overhead.</li>
     <li>If the flight-data service stops answering while an aircraft was near, until it answers again. With
         <b>Close heads if the feed is down</b> on, whenever it stops answering.</li>
     <li>On a Remote: whenever its Player is in Safety Mode, and whenever it cannot reach the Player for

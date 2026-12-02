@@ -36,6 +36,7 @@ require_once(__DIR__ . "/airdefender_models.php");
 require_once(__DIR__ . "/airdefender_status.php");
 require_once(__DIR__ . "/airdefender_feeds.php");
 require_once(__DIR__ . "/airdefender_adsb.php");
+require_once(__DIR__ . "/airdefender_lost.php");
 require_once(__DIR__ . "/airdefender_version.php");
 require_once(__DIR__ . "/airdefender_ignore.php");
 require_once(__DIR__ . "/airdefender_tracks.php");
@@ -449,6 +450,9 @@ $safe = false;
 $safetyLogged = false;       // a SAFETY ON line is in the log without its SAFETY OFF
 $lastTriggerAt = 0;          // last time an aircraft was inside the thresholds
 $lastTrigger = null;         // that aircraft
+$insidePlane = null;         // the aircraft inside at the last good check (for one dropping out of the data)
+$lostPlane = null;           // one that dropped out of the data while inside (airdefender_lost.php)
+$lostUntil = 0;              // and when it would be outside your limits
 $nextFetchAt = 0;
 $firstCheckDone = true;      // false from when checking starts until the sky has been checked once
 $feedError = null;
@@ -710,6 +714,28 @@ while (true) {
                 $lastTriggerAt = $now;
                 $lastTrigger = $hit;
             }
+            // An aircraft inside at the last check that has dropped out of the data (not flown out): keep the heads
+            // closed until it would be outside on its last speed and heading. Back in the data, it's handled as usual.
+            if ($insideNow) {
+                $insidePlane = $hit;
+                $lostUntil = 0;
+                $lostPlane = null;
+            } else {
+                if ($insidePlane !== null && airdefender_lost_missing($insidePlane, $planes)) {
+                    $exitSec = airdefender_lost_exit_sec($insidePlane, $lat, $lon, $maxNm, $maxFt);
+                    $lostPlane = $insidePlane;
+                    $lostUntil = $lastTriggerAt + $exitSec;
+                    if ($lostUntil > $now) {
+                        airdefender_log("Aircraft {$lostPlane['id']} dropped out of the flight data while inside your limits "
+                            . "({$lostPlane['distanceNm']} NM): keeping the heads closed until it would be outside, about "
+                            . max(0, $lostUntil - $now) . " s.");
+                    }
+                } elseif ($lostPlane !== null && !airdefender_lost_missing($lostPlane, $planes)) {
+                    $lostUntil = 0;   // back in the data, and outside your limits
+                    $lostPlane = null;
+                }
+                $insidePlane = null;
+            }
         } else {
             $feedWasDown = true;
             airdefender_log_once('feed', "{$feedError} ({$url}).");
@@ -753,6 +779,8 @@ while (true) {
 
     /* --- decide --- */
     $wasSafe = $safe;
+    $lostNow = $role !== 'remote' && $lostPlane !== null && $lostUntil > $now;
+    $holdFrom = max($lastTriggerAt, $role !== 'remote' ? $lostUntil : 0);   // the usual hold starts once it would be out
     $planeNow = $lastTriggerAt > 0 && $lastTriggerAt >= ($lastFetchOkAt ?? 0) && $feedError === null
         && $now - $lastTriggerAt <= $fetchInterval + 2;
 
@@ -818,7 +846,11 @@ while (true) {
         $safe = true;
         $reason = 'first-check';
         $event = "Checking the sky before the heads open";
-    } elseif ($lastTriggerAt > 0 && $now - $lastTriggerAt < $clearDelay) {
+    } elseif ($lostNow) {
+        $safe = true;
+        $reason = 'hold';
+        $event = "Aircraft {$lostPlane['id']} dropped out of the flight data inside your limits: holding until it would be outside";
+    } elseif ($lastTriggerAt > 0 && $now - $holdFrom < $clearDelay) {
         $safe = true;
         $reason = 'hold';
         $event = "Aircraft {$lastTrigger['id']} has left: holding safe";
@@ -843,7 +875,7 @@ while (true) {
     // The all clear for aircraft (whatever else, like a test or Emergency close, is holding the heads): no aircraft
     // inside, the feed not holding for one, and the hold run out. Then the radar's tracks go.
     $aircraftHolding = $detecting && $lastTriggerAt > 0 && ($planeNow
-        || ($feedError !== null && $lastTriggerAt >= ($lastFetchOkAt ?? 0)) || $now - $lastTriggerAt < $clearDelay);
+        || ($feedError !== null && $lastTriggerAt >= ($lastFetchOkAt ?? 0)) || $lostNow || $now - $holdFrom < $clearDelay);
     if (!$aircraftHolding || !$tracksOn) {
         $tracks = [];
         $trackKey = '';
@@ -906,7 +938,7 @@ while (true) {
         'emergency' => $emergency,
         'testUntil' => $test['active'] ? $test['endsAt'] : null,
         'lastEvent' => $event,
-        'holdUntil' => $reason === 'hold' ? $lastTriggerAt + $clearDelay
+        'holdUntil' => $reason === 'hold' ? ($lostNow ? $lostUntil : $holdFrom + $clearDelay)
             : ($reason === 'master' && !empty($master['holdUntil']) ? (int) $master['holdUntil'] : null),
         'lastAircraft' => $lastTrigger ? [
             'flight' => $lastTrigger['id'],
@@ -914,6 +946,7 @@ while (true) {
             'altitudeFt' => round($lastTrigger['altFt']),
             'seenAt' => date('c', $lastTriggerAt),
             'predicted' => isset($lastTrigger['pred']),
+            'lost' => $lostNow,
         ] : null,
         'aircraftCount' => $aircraftCount,
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,

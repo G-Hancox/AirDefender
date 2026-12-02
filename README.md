@@ -29,6 +29,10 @@ For FPP 10 and later. What's new in each version: [CHANGELOG.md](CHANGELOG.md).
   leave a beam frozen open, pointing up. Closing the shutter is the only way to know the fixture is dark.
 - If the flight-data service stops answering while an aircraft was near, the heads stay closed until it answers
   again. (Turn on **Close heads if the feed is down** to close them on any outage.)
+- If an aircraft **drops out of the flight data while it's inside your limits** (a low one in a coverage gap can
+  vanish for a minute while it's still overhead), the heads stay closed until it would be outside on its last speed,
+  heading and climb (at most 3 minutes), then the usual hold. The log and the Aircraft card say so. If it shows up
+  again, it's handled as usual from there.
 - The overlays are re-applied every second. fppd starts the detection loop when it starts (and stops it when it
   stops), so after an fppd restart the heads are held again within seconds, and a watchdog restarts the loop if it
   ever stops on its own.

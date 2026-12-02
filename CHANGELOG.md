@@ -2,6 +2,16 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.15.4 (2026-12-02)
+
+- **Fixed: the heads could open with an aircraft still inside your limits.** Online services only list an aircraft
+  while a feeder can hear it, so a low one in a coverage gap can drop out of the data for a minute while it's still
+  overhead; Air Defender took that as "it left" and opened after the hold (seen twice in a row: closed at 2 NM, open
+  25 s later, closed again at 5.75 NM). Now, when the aircraft inside your limits drops out of the data, the heads
+  stay closed until it would be outside on its last speed, heading and climb (at most 3 minutes), then the usual hold.
+  The log says *dropped out of the flight data while inside your limits*, and the Aircraft card *Dropped out ·
+  holding*. If it shows up again it's handled as usual; one that landed (on the ground) isn't held.
+
 ## 1.15.3 (2026-12-02)
 
 - **Disclaimer without the box:** it now sits as plain text at the bottom of the dashboard, under a thin line, with a

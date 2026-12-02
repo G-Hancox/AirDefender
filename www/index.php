@@ -731,15 +731,18 @@ $airdefenderPage = array(
         state.className = 'text-end ' + (locked ? 'text-warning-emphasis fw-semibold' : 'text-body-secondary');
         // A Predictive tracking close shows the aircraft heading in until it crosses your limit, then the usual view.
         var headingIn = locked && live.reason === 'aircraft' && p && !p.in && p.pred && p.pred.close;
+        // One that dropped out of the flight data inside your limits holds until it would be outside (airdefender_lost.php).
+        var lost = locked && live.reason === 'hold' && live.lastAircraft && live.lastAircraft.lost;
         state.textContent = locked ? (headingIn ? 'Heading in · closing early' : live.reason === 'aircraft' ? 'Holding the heads closed'
-            : 'Left your limits · hold time') : p ? 'Selected' : '';
+            : lost ? 'Dropped out · holding' : 'Left your limits · hold time') : p ? 'Selected' : '';
         hide($id('adPlaneClose'), locked);
         hide($id('adPlaneLocked'), !locked);
         if (!p) {
             hide(box, true); hide(empty, false);
             if (live && live.role === 'remote') { empty.textContent = 'This Remote follows its Player; its dashboard shows the aircraft.'; return; }
             var near = planes[0];
-            empty.textContent = locked ? 'The aircraft has left the flight data.'
+            empty.textContent = locked ? (lost ? live.lastAircraft.flight + ' dropped out of the flight data inside your limits. '
+                    + 'The heads stay closed until it would be outside, then the usual hold.' : 'The aircraft has left the flight data.')
                 : (key ? 'That aircraft is out of range now. ' : '') + 'Tap an aircraft on the radar for its details.'
                   + (near ? ' Nearest: ' + near.id + ' · ' + near.nm + ' NM' + (near.ft === null ? '' : ' · ' + num(near.ft) + ' ft') + '.' : '');
             return;
