@@ -382,7 +382,8 @@ location) and, if the chosen one refuses, limits or doesn't answer, Air Defender
 so there's no gap. adsb.fi and adsb.lol back each other up, and your own receiver falls back on adsb.fi: you keep
 your receiver's speed and low-level coverage, with the internet as a safety net if its power, SD card or Wi-Fi fails.
 The chosen one is always asked first: a quick miss is asked again at once, and if it still doesn't answer, the backup
-is used for that one check only. Only after it misses 3 checks in a row does Air Defender stay on the backup; it asks
+is used for that one check only (an online service that hasn't answered in 4 seconds counts as a miss). Once it has
+missed 3 of its last 5 checks, Air Defender stays on the backup; it asks
 the chosen one every 20 seconds and goes back once it answers twice in a row, so it gets back quickly without
 bouncing back to one that keeps dropping out. With the backup off, your own
 receiver never sends anything to an online service.

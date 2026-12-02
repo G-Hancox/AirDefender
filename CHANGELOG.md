@@ -2,6 +2,15 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.15.7 (2026-12-02)
+
+- **A hung service costs 4 seconds, not 8.** Tested from a show player tonight, adsb.fi hung (no answer at all) on
+  about half its requests, and each hang made Air Defender wait 8 seconds before asking the backup. A good answer
+  takes under 2 seconds, so an online service now gets 4 (Test connection still waits 8).
+- **Staying on the backup when the chosen service fails every other check.** One that fails half the time rarely
+  misses 3 checks in a row, so it went back and forth every check. It now stays on the backup once the chosen service
+  has missed 3 of its last 5 checks, then asks it every 20 seconds and goes back after 2 answers in a row, as before.
+
 ## 1.15.6 (2026-12-02)
 
 - **The backup service no longer bounces back and forth.** When adsb.fi dropped out for a moment, Air Defender went to

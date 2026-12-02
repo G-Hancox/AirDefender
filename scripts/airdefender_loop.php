@@ -314,10 +314,15 @@ function airdefender_poll_master(string $address, string $password = ''): array
 const AIRDEFENDER_SHOW_LEAD_SEC = 120;   // start checking this long before a scheduled show
 const AIRDEFENDER_STOP_GRACE_SEC = 10;   // keep checking this long after the show seems to stop (see below)
 // The chosen service and its backup (airdefender_feed_backup): a missed answer is asked again at once; still nothing,
-// the backup is used for that one check. Only after AIRDEFENDER_PRIMARY_MISSES checks in a row does Air Defender stay
+// the backup is used for that one check. Once it has missed AIRDEFENDER_PRIMARY_MISSES of the last
+// AIRDEFENDER_PRIMARY_WINDOW checks (a service failing every other check rarely misses 3 in a row), Air Defender stays
 // on the backup, asking the chosen one every AIRDEFENDER_PRIMARY_PROBE_SEC, and go back once it answers
 // AIRDEFENDER_PRIMARY_GOOD times in a row (so it doesn't go back to one that keeps dropping out).
 const AIRDEFENDER_PRIMARY_MISSES = 3;
+const AIRDEFENDER_PRIMARY_WINDOW = 5;
+// An online service that hasn't answered in this long is taken as a miss (a good answer takes under 2 s), so a hung
+// one costs a few seconds before the backup is asked, not 8.
+const AIRDEFENDER_ONLINE_TIMEOUT_SEC = 4;
 const AIRDEFENDER_PRIMARY_PROBE_SEC = 20;
 const AIRDEFENDER_PRIMARY_GOOD = 2;
 const AIRDEFENDER_PRIMARY_QUICK_SEC = 2.0;   // only a miss this quick is asked again at once (not a timeout)
@@ -450,7 +455,7 @@ $wasChecking = null;
 $lastWantedAt = 0;           // when checking was last wanted (for the stop grace)
 $onBackup = false;           // the last check used the backup service
 $parked = false;             // staying on the backup: the chosen one missed AIRDEFENDER_PRIMARY_MISSES checks in a row
-$primaryMisses = 0;          // checks in a row the chosen service missed
+$primaryLast = [];           // the chosen service's last checks (true: answered), at most AIRDEFENDER_PRIMARY_WINDOW
 $primaryGood = 0;            // while staying on the backup, its answers in a row
 $probeAt = 0;                // and when to ask it next
 $feedUsed = null;            // the service that gave the last good answer
@@ -631,7 +636,7 @@ while (true) {
         $nextFetchAt = 0;
         $onBackup = false;
         $parked = false;
-        $primaryMisses = 0;
+        $primaryLast = [];
     }
 
     /* --- feed --- */
@@ -651,7 +656,7 @@ while (true) {
             // A receiver on this FPP: refuse data its decoder stopped writing.
             [$got, $err] = airdefender_is_receiver_feed($template)
                 ? airdefender_fetch_feed($u, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4)
-                : airdefender_fetch_feed($u);
+                : airdefender_fetch_feed($u, 0, AIRDEFENDER_ONLINE_TIMEOUT_SEC);
             return [$got, $err, $u];
         };
         // The chosen service, asked again at once after a quick miss (not after a timeout, or "too many requests").
@@ -677,21 +682,21 @@ while (true) {
         } elseif (!$parked) {
             // The chosen service first, every check; a miss uses the backup for this check only.
             [$planes, $err, $url] = $askPrimary(true);
+            $primaryLast = array_slice(array_merge($primaryLast, [$planes !== null]), -AIRDEFENDER_PRIMARY_WINDOW);
+            $missed = count(array_filter($primaryLast, function ($ok) { return !$ok; }));
             if ($planes !== null) {
                 $feedUsed = $feedTemplate;
-                $primaryMisses = 0;
             } else {
                 $errors[$feedTemplate] = $err;
-                $primaryMisses++;
                 [$planes, $err2, $url] = $fetchOne($backupTemplate);
                 if ($planes !== null) {
                     $feedUsed = $backupTemplate;
-                    if ($primaryMisses >= AIRDEFENDER_PRIMARY_MISSES) {
+                    if ($missed >= AIRDEFENDER_PRIMARY_MISSES) {
                         $parked = true;
                         $primaryGood = 0;
                         $probeAt = $now + AIRDEFENDER_PRIMARY_PROBE_SEC;
                         $why = explode(';', (string) $err)[0];   // the reason, without the advice
-                        airdefender_log("{$feedLabel} missed {$primaryMisses} checks in a row ({$why}), so Air Defender is using "
+                        airdefender_log("{$feedLabel} missed {$missed} of its last " . count($primaryLast) . " checks ({$why}), so Air Defender is using "
                             . airdefender_feed_label($backupTemplate) . " and asking {$feedLabel} every "
                             . AIRDEFENDER_PRIMARY_PROBE_SEC . " s; it goes back once {$feedLabel} answers "
                             . AIRDEFENDER_PRIMARY_GOOD . " times in a row.");
@@ -710,7 +715,7 @@ while (true) {
                     $feedUsed = $feedTemplate;
                     if (++$primaryGood >= AIRDEFENDER_PRIMARY_GOOD) {
                         $parked = false;
-                        $primaryMisses = 0;
+                        $primaryLast = [];
                         airdefender_log("{$feedLabel} answered " . AIRDEFENDER_PRIMARY_GOOD . " times in a row; back to it.");
                     }
                 } else {
