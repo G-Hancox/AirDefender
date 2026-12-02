@@ -230,13 +230,14 @@ $airdefenderPage = array(
     <div class="row g-3 mt-0">
     <div class="col-12" id="adLastCol">
     <div class="card h-100">
-        <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <div class="text-break flex-grow-1"><span class="text-body-secondary">Last event</span> &middot; <span id="adLastEvent"><?php echo htmlspecialchars($airdefenderPage['lastEvent']); ?></span></div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <small class="text-body-secondary" id="adLimits"></small>
+        <!-- What stays put (the buttons) on top; what changes below. -->
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                 <button type="button" class="buttons" id="adViewLog" title="When the heads were closed and opened, and tests">View log</button>
                 <button type="button" class="buttons" id="adClearLog" title="Delete the Air Defender log, which lists aircraft that passed nearby.">Clear log</button>
             </div>
+            <div class="text-break"><span class="text-body-secondary">Last event</span> &middot; <span id="adLastEvent"><?php echo htmlspecialchars($airdefenderPage['lastEvent']); ?></span></div>
+            <div class="small text-body-secondary text-break mt-1 d-none" id="adIgnoring"></div>
         </div>
     </div>
     </div>
@@ -343,8 +344,8 @@ $airdefenderPage = array(
     </div>
 
     <div class="alert alert-secondary mt-3 mb-0 small">
-        Air Defender only sees aircraft that broadcast ADS-B and that the flight data reaches, a little late. Some light aircraft,
-        helicopters and drones don't broadcast it. It doesn't replace your own obligations for sky-pointing beams and lasers.
+        Air Defender can only see aircraft that send out their position (ADS-B), and it hears about them a few seconds late.
+        Some small planes, helicopters and most drones don't send it, so it's an extra set of eyes, not a replacement for yours.
     </div>
 
     <div class="modal fade" id="adLogDlg" tabindex="-1" aria-labelledby="adLogTitle" aria-hidden="true">
@@ -1077,14 +1078,13 @@ $airdefenderPage = array(
     /* ---------- footer ---------- */
     function renderFooter(lastEvent) {
         if (typeof lastEvent === 'string') { $id('adLastEvent').textContent = lastEvent; }
-        var lim = limits();
-        $id('adLimits').textContent = lim.nm + ' NM · ' + num(lim.ft) + ' ft' + (lim.elevationFt ? ' above show' : '') + ' · hold ' + lim.holdSec + ' s'
-            + (live && live.role === 'remote' ? '' : ' · ' + FEED_LABEL);
-        // Ignore areas are never silent: say they're on, and what is being ignored right now.
-        var ia = live && live.ignoreAreas;
-        if (ia && ia.on && !(live && live.role === 'remote')) {
+        // Your limits are in Settings, so they aren't repeated here. Ignore areas are never silent, though: say they're
+        // on, and what is being ignored right now.
+        var ia = live && live.ignoreAreas, on = !!(ia && ia.on && !(live && live.role === 'remote'));
+        hide($id('adIgnoring'), !on);
+        if (on) {
             var now = (ia.ignoring || []).map(function (x) { return x.id + ' (' + x.area + ')'; });
-            $id('adLimits').textContent += ' · Ignore areas on (' + ia.count + ')' + (now.length ? ': ignoring ' + now.join(', ') : '');
+            $id('adIgnoring').textContent = 'Ignore areas on (' + ia.count + ')' + (now.length ? ': ignoring ' + now.join(', ') : '');
         }
     }
 
@@ -1106,7 +1106,7 @@ $airdefenderPage = array(
         $id('adLastCol').className = show ? 'col-md-6 col-xl-8' : 'col-12';
         root.classList.toggle('airdefender-detailed', view === 'detailed' && !isRemote());
         if (!show) { return; }
-        // The show night's date, from FPP's clock (it starts again each day at noon).
+        // The show night's date, from FPP's clock (it starts again at midnight).
         var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(st.night || '');
         $id('adStatsDate').textContent = d ? new Date(+d[1], d[2] - 1, +d[3]).toLocaleDateString(undefined,
             { weekday: 'short', month: 'short', day: 'numeric' }) : '';

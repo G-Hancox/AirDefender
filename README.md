@@ -8,11 +8,11 @@ Bright moving heads and beams pointed at the sky can dazzle pilots. Air Defender
 for your location, and while an aircraft is close enough and low enough, it holds your moving heads' shutters
 closed. When the sky is clear again, it hands the shutters back to your sequence.
 
-> **What it can't see.** Air Defender only reacts to aircraft that broadcast **ADS-B** and that your chosen service
-> or receiver picks up. Some light aircraft and helicopters don't broadcast it, drones generally don't, online
-> coverage thins out close to the ground, and the data is always a little old (your check interval plus the
-> service's own delay). It is an extra layer of care, **not a replacement for your own obligations** for
-> sky-pointing beams and lasers.
+> **What it can't see.** Air Defender can only see aircraft that send out their position (called **ADS-B**) and that
+> your flight data picks up. Some small planes and helicopters don't send it, most drones don't, online coverage gets
+> spotty close to the ground, and the information is always a few seconds old (your check interval plus the service's
+> own delay). Think of it as **an extra set of eyes, not a replacement for your own care** when your beams point at
+> the sky.
 
 For FPP 10 and later. What's new in each version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -27,7 +27,7 @@ For FPP 10 and later. What's new in each version: [CHANGELOG.md](CHANGELOG.md).
 - When the aircraft leaves, the heads stay closed for a short **hold** (30 seconds by default) so a plane on the edge
   of the area doesn't flash them on and off. Then the overlay is removed and **the sequence controls the shutter
   again**. Air Defender never forces a shutter open.
-- **The DMX signal is never cut.** Most moving heads and lasers hold their last values when DMX stops, which could
+- **The DMX signal is never cut.** Most moving heads hold their last values when DMX stops, which could
   leave a beam frozen open, pointing up. Closing the shutter is the only way to know the fixture is dark.
 - If the flight-data service stops answering while an aircraft was near, the heads stay closed until it answers
   again. (Turn on **Close heads if the feed is down** to close them on any outage.)
@@ -219,8 +219,8 @@ each aircraft's speed, direction and climb and how old its position is, whether 
 - **Tonight's count**: on a Player in Detailed view, a **Predictive tracking** box under Moving heads, dated with the
   show night, shows **Predicted** (times it closed the heads early), **Confirmed** (an aircraft really came in, with
   the share) and **False alarms** (nothing came in, with how long they lasted on average), zeros included so the box
-  never changes size. Last event then takes the two boxes beside it. The count is kept in memory only (never written to the SD card), starts again each day at noon (so a
-  show past midnight is still "tonight") and after a restart. With Predictive tracking off, the dashboard looks as it
+  never changes size. Last event then takes the two boxes beside it. The count is kept in memory only (never written to the SD card), starts again at midnight each day (so the
+  date always matches the calendar) and after a restart. With Predictive tracking off, the dashboard looks as it
   always has.
 - A few sums per aircraft, in memory: no extra requests and nothing written.
 

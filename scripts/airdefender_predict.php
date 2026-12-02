@@ -121,13 +121,13 @@ function airdefender_find_predicted(float $lat, float $lon, array $planes): ?arr
  * Tonight's count for the dashboard (only with Predictive tracking on, on a Player): how many times Predictive
  * tracking closed the heads early, how many of those an aircraft really came inside during, and how many were false
  * (nothing came inside before the heads opened again), with how long those lasted. Kept in the loop's memory, never
- * written to the SD card; it starts again each night at noon (so a show running past midnight is still "tonight")
- * and after a restart. $insideNow: an aircraft is inside the limits at the latest check.
+ * written to the SD card; it starts again at midnight each day (FPP's clock, so the date matches the calendar) and
+ * after a restart. $insideNow: an aircraft is inside the limits at the latest check.
  */
 function airdefender_predict_stats(array $st, bool $wasSafe, bool $safe, string $reason, ?array $trigger, bool $insideNow,
                                    int $now): array
 {
-    $night = date('Y-m-d', $now - 12 * 3600);
+    $night = date('Y-m-d', $now);
     if (($st['night'] ?? null) !== $night) {
         $st = ['night' => $night, 'early' => 0, 'in' => 0, 'false' => 0, 'falseSec' => 0];
     }

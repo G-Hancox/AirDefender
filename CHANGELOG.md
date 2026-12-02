@@ -2,6 +2,17 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.15.1 (2026-12-02)
+
+- **Predictive tracking box: the date now changes at midnight.** It used to wait until noon (to keep a late show on one
+  night), so the morning after still showed yesterday's date. Now the count and the date start again at midnight,
+  matching the calendar.
+- **Plainer wording for what Air Defender can't see** (dashboard, help and README): an extra set of eyes, not a
+  replacement for your own care when your beams point at the sky. Lasers are no longer mentioned.
+- **Last event box tidied:** the View log and Clear log buttons sit on top, with the last event underneath. Your
+  limits (distance, height, hold, flight data) are no longer repeated there, since they're in Settings; the Ignore
+  areas line still shows when they're on.
+
 ## 1.15.0 (2026-12-02)
 
 - **Predictive tracking: tonight's count.** With it on, the dashboard (Detailed view, a Player) gets a **Predictive
@@ -9,7 +20,7 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   **Confirmed** (an aircraft really came in, with the share) and **False alarms** (nothing came in, with how long they
   lasted), zeros included so the box never changes size. Last event takes the two
   boxes beside it, mirroring the row above. Kept in memory only, never on the SD card; it starts again each day at noon
-  (a show past midnight is still "tonight") and after a restart. With Predictive tracking off, nothing changes.
+  (a show past midnight is still "tonight") and after a restart (from 1.15.1: at midnight). With Predictive tracking off, nothing changes.
 - **Predictive tracking: details in the Aircraft card.** When it closes the heads early, the top box now just says
   which aircraft is heading in (e.g. *N45KV heading in · since 9:35 PM*). The Aircraft card says **Heading in ·
   closing early**, with a **Crossing** row (about how many seconds) at the top; once the aircraft crosses your

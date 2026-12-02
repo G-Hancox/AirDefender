@@ -85,11 +85,11 @@ $st = airdefender_predict_stats($st, true, false, 'clear', null, false, $T + 330
 $r = airdefender_predict_stats_report($st);
 check('tonight: 2 closed early, 1 came in, 1 false lasting 12 s; closures by a real aircraft or a test not counted',
     $r === ['night' => '2026-12-01', 'early' => 2, 'in' => 1, 'false' => 1, 'falseSec' => 12]);
-$st = airdefender_predict_stats($st, false, false, 'clear', null, false, $T + 3600 * 6);     // past midnight: same night
-check('after midnight: still tonight (the same date)', airdefender_predict_stats_report($st)['early'] === 2
+$st = airdefender_predict_stats($st, false, false, 'clear', null, false, $T + 3600 * 5);     // 11 pm: same day
+check('before midnight: same date, same count', airdefender_predict_stats_report($st)['early'] === 2
     && airdefender_predict_stats_report($st)['night'] === '2026-12-01');
-$st = airdefender_predict_stats($st, false, false, 'clear', null, false, $T + 3600 * 19);    // next day, 1 pm: new night
-check('next afternoon: starts again, with the new date', airdefender_predict_stats_report($st)
+$st = airdefender_predict_stats($st, false, false, 'clear', null, false, $T + 3600 * 6 + 60); // 12:01 am: new day
+check('just after midnight: starts again, with the new date', airdefender_predict_stats_report($st)
     === ['night' => '2026-12-02', 'early' => 0, 'in' => 0, 'false' => 0, 'falseSec' => 0]);
 
 echo $failures ? "$failures FAILED\n" : "All passed\n";

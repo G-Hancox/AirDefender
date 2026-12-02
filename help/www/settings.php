@@ -146,7 +146,7 @@ climb and how old its position is, whether and when it will be inside your limit
 <p>On the dashboard (Detailed view, a Player), a <b>Predictive tracking</b> box under Moving heads, dated with the show
 night, counts <b>Predicted</b> (times it closed the heads early), <b>Confirmed</b> (an aircraft really came in) and
 <b>False alarms</b> (nothing came in, with how long they lasted). It's kept in memory only and starts again each day
-at noon.</p>
+at midnight.</p>
 
 <h3>Warnings</h3>
 <p>Tick the warnings you want. Each shows on FPP's Status page (where FPP shows its warnings) and goes away by itself once it no longer
