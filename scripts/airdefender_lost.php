@@ -8,10 +8,23 @@
  * closed until it would have flown out of your limits on its last speed and
  * heading (or climbed above them), at most AIRDEFENDER_LOST_MAX_SEC; then the
  * usual hold runs. If it shows up again, it's handled as usual from there.
+ *
+ * Near an airport most of them are landing: below the feeders on final, and nobody hears them touch down. One that
+ * was coming down holds only until it would be on the ground (its height above the show over its descent rate, as
+ * the airport is usually near the show's height) plus AIRDEFENDER_LOST_LAND_MARGIN_SEC. Without the show's height
+ * set, heights are above sea level, so it just holds longer.
  */
 
 const AIRDEFENDER_LOST_MAX_SEC = 180;   // longest it holds for one lost aircraft
 const AIRDEFENDER_LOST_MIN_KT = 40;     // slower than this (or no speed/heading): hold the full time
+const AIRDEFENDER_LOST_LAND_FPM = 200;  // coming down at least this fast (ft/min): taken as landing
+const AIRDEFENDER_LOST_LAND_MARGIN_SEC = 20;   // extra after it would be on the ground
+
+/* Was it coming down (so most likely landing) when it dropped out? */
+function airdefender_lost_landing(array $p): bool
+{
+    return ($p['info']['vs'] ?? 0) <= -AIRDEFENDER_LOST_LAND_FPM && $p['altFt'] !== null;
+}
 
 /* The key an aircraft is matched by from one check to the next. */
 function airdefender_lost_key(array $p): string
@@ -63,6 +76,9 @@ function airdefender_lost_exit_sec(array $p, float $lat, float $lon, float $maxN
     $rate = ($p['info']['vs'] ?? 0) / 60.0;   // ft per second
     if ($rate > 0 && $p['altFt'] !== null) {
         $exit = min($exit, max(0.0, ($maxFt - (float) $p['altFt']) / $rate));
+    } elseif (airdefender_lost_landing($p)) {
+        // Landing: until it would be on the ground, plus a margin.
+        $exit = min($exit, max(0.0, (float) $p['altFt']) / -$rate + AIRDEFENDER_LOST_LAND_MARGIN_SEC);
     }
     return (int) ceil($exit);
 }

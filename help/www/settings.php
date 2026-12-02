@@ -110,7 +110,8 @@ until you pick the model again.</p>
         an area. It needs a receiver that can hear them on the ground, which your own usually can and online services often can't.</li>
     <li><b>Hold after it leaves</b>: how long, in seconds, heads stay closed after the last aircraft leaves
         (0&ndash;600, default 30), so one on the edge of the area does not flash them on and off. One that drops out of
-        the flight data while inside holds until it would be outside first (at most 3 minutes), then this.</li>
+        the flight data while inside holds until it would be outside first (at most 3 minutes), or on the ground if it
+        was landing, then this.</li>
     <li><b>Check every</b>: how often, in seconds, to ask for new flight data. <b>Your receiver</b> (on your network or
         on this FPP): 1 to 15; it updates every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an
         older Pi running a big show). <b>An online service</b>: 5 to 15 (anything lower is asked every 5 seconds); every 10

@@ -2,6 +2,14 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.15.5 (2026-12-02)
+
+- **Landing aircraft don't hold the heads for minutes.** Near an airport most aircraft that drop out of the flight data
+  inside your limits are landing (below the feeders on final, and nobody hears them touch down). One that was coming
+  down (at least 200 ft/min) when it dropped out now holds only until it would be on the ground (its height above the
+  show over its descent rate) plus 20 seconds, then the usual hold. One flying level or climbing still holds until it
+  would be outside your limits. The log says *on the ground (landing)* or *outside*.
+
 ## 1.15.4 (2026-12-02)
 
 - **Fixed: the heads could open with an aircraft still inside your limits.** Online services only list an aircraft

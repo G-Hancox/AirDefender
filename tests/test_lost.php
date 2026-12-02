@@ -42,5 +42,17 @@ check("slow (30 kt): the full time ($t)", $t === AIRDEFENDER_LOST_MAX_SEC);
 $t = airdefender_lost_exit_sec($plane(7.9, 0, 1800, 150, 0), $lat, $lon, 8, 3000);
 check("right at the edge going out: a few seconds ($t)", $t >= 0 && $t <= 4);
 
+// Landing: coming down when it dropped out
+$t = airdefender_lost_exit_sec($plane(2, 0, 800, 90, 180, -600), $lat, $lon, 8, 3000);   // 800 ft, down 600 ft/min
+check("landing, 800 ft coming down 600 ft/min: on the ground in 80 s + 20 ($t)", $t === 100);
+check('coming down 600 ft/min: landing', airdefender_lost_landing($plane(2, 0, 800, 90, 180, -600)));
+check('coming down 100 ft/min (level-ish): not landing', !airdefender_lost_landing($plane(2, 0, 800, 90, 180, -100)));
+$t = airdefender_lost_exit_sec($plane(2, 0, 800, 90, 180, -100), $lat, $lon, 8, 3000);
+check("level-ish: held until it would be outside, as before ($t)", $t === AIRDEFENDER_LOST_MAX_SEC);
+$t = airdefender_lost_exit_sec($plane(2, 0, -50, 90, 180, -500), $lat, $lon, 8, 3000);   // airport a bit below the show
+check("below the show's height, coming down: just the margin ($t)", $t === AIRDEFENDER_LOST_LAND_MARGIN_SEC);
+$t = airdefender_lost_exit_sec($plane(2, 0, 3000, 120, 0, -300), $lat, $lon, 8, 9000);   // high and slow descent, flying away
+check("high and coming down slowly, flying out: whichever is sooner ($t)", $t <= 180 && $t >= 140);
+
 echo $fail ? "$fail failed\n" : "all passed\n";
 exit($fail ? 1 : 0);

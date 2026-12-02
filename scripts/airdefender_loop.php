@@ -726,9 +726,12 @@ while (true) {
                     $lostPlane = $insidePlane;
                     $lostUntil = $lastTriggerAt + $exitSec;
                     if ($lostUntil > $now) {
+                        $landing = airdefender_lost_landing($lostPlane);
                         airdefender_log("Aircraft {$lostPlane['id']} dropped out of the flight data while inside your limits "
-                            . "({$lostPlane['distanceNm']} NM): keeping the heads closed until it would be outside, about "
-                            . max(0, $lostUntil - $now) . " s.");
+                            . "({$lostPlane['distanceNm']} NM, " . round($lostPlane['altFt']) . " ft"
+                            . ($landing ? ", coming down " . abs((int) $lostPlane['info']['vs']) . " ft/min" : "")
+                            . "): keeping the heads closed until it would be " . ($landing ? "on the ground (landing)" : "outside")
+                            . ", about " . max(0, $lostUntil - $now) . " s.");
                     }
                 } elseif ($lostPlane !== null && !airdefender_lost_missing($lostPlane, $planes)) {
                     $lostUntil = 0;   // back in the data, and outside your limits
@@ -849,7 +852,8 @@ while (true) {
     } elseif ($lostNow) {
         $safe = true;
         $reason = 'hold';
-        $event = "Aircraft {$lostPlane['id']} dropped out of the flight data inside your limits: holding until it would be outside";
+        $event = "Aircraft {$lostPlane['id']} dropped out of the flight data inside your limits: holding until it would be "
+            . (airdefender_lost_landing($lostPlane) ? "on the ground (landing)" : "outside");
     } elseif ($lastTriggerAt > 0 && $now - $holdFrom < $clearDelay) {
         $safe = true;
         $reason = 'hold';

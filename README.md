@@ -31,7 +31,9 @@ For FPP 10 and later. What's new in each version: [CHANGELOG.md](CHANGELOG.md).
   again. (Turn on **Close heads if the feed is down** to close them on any outage.)
 - If an aircraft **drops out of the flight data while it's inside your limits** (a low one in a coverage gap can
   vanish for a minute while it's still overhead), the heads stay closed until it would be outside on its last speed,
-  heading and climb (at most 3 minutes), then the usual hold. The log and the Aircraft card say so. If it shows up
+  heading and climb (at most 3 minutes), then the usual hold. One that was coming down is most likely landing, so it
+  holds only until it would be on the ground (its height above the show over its descent rate) plus 20 seconds. The
+  log and the Aircraft card say so. If it shows up
   again, it's handled as usual from there.
 - The overlays are re-applied every second. fppd starts the detection loop when it starts (and stops it when it
   stops), so after an fppd restart the heads are held again within seconds, and a watchdog restarts the loop if it
