@@ -212,8 +212,10 @@ each aircraft's speed, direction and climb and how old its position is, whether 
 - **Watch out to** (0.5 to 3 NM past your limit, default 2): how far out to start watching aircraft heading in, so you
   see them coming. It doesn't close the heads any earlier. Online services are asked for aircraft this much further out.
 - **Show on the radar** (on by default): a dashed line from each aircraft heading in to a small ring where it would
-  cross your limit (on Round, only once the aircraft is inside what the radar shows), dim while it's only watched, brighter once it's closing the heads early. The Aircraft card and the
-  log say *heading in (Predictive tracking)*, with roughly when it will be inside.
+  cross your limit (on Round, only once the aircraft is inside what the radar shows), dim while it's only watched, brighter once it's closing the heads early. The log says *heading in
+  (Predictive tracking)*, with roughly when it will be inside. While it's closing the heads early, the top box just
+  says which aircraft is heading in, and the Aircraft card says **Heading in · closing early** with a **Crossing**
+  row (about how many seconds); once it's inside, the card goes back to the usual **Holding the heads closed**.
 - **Tonight's count**: on a Player in Detailed view, a **Predictive tracking** box under Moving heads, dated with the
   show night, shows **Predicted** (times it closed the heads early), **Confirmed** (an aircraft really came in, with
   the share) and **False alarms** (nothing came in, with how long they lasted on average), zeros included so the box

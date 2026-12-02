@@ -456,7 +456,9 @@ $airdefenderPage = array(
             }
         } else if (live && live.safe) {
             cls = 'warning'; title = 'Safety active';
-            sub = (live.now || '') + (live.safeSince ? ' · since ' + new Date(live.safeSince * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+            // A Predictive tracking close: just who is heading in (the Aircraft box has the details).
+            var la = live.lastAircraft;
+            sub = (live.reason === 'aircraft' && la && la.predicted ? (la.flight || 'An aircraft') + ' heading in' : (live.now || '')) + (live.safeSince ? ' · since ' + new Date(live.safeSince * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
         } else if (live && live.role !== 'remote' && live.feed && live.feed.error) {
             cls = 'danger'; title = "Can't check the sky";
             sub = live.feed.error;
@@ -722,8 +724,10 @@ $airdefenderPage = array(
         var locked = lockedNow(), key = shownKey(planes), p = null;
         planes.forEach(function (q) { if (planeKey(q) === key) { p = q; } });
         state.className = 'text-end ' + (locked ? 'text-warning-emphasis fw-semibold' : 'text-body-secondary');
-        state.textContent = locked ? (live.reason === 'aircraft' ? 'Holding the heads closed' : 'Left your limits · hold time')
-            : p ? 'Selected' : '';
+        // A Predictive tracking close shows the aircraft heading in until it crosses your limit, then the usual view.
+        var headingIn = locked && live.reason === 'aircraft' && p && !p.in && p.pred && p.pred.close;
+        state.textContent = locked ? (headingIn ? 'Heading in · closing early' : live.reason === 'aircraft' ? 'Holding the heads closed'
+            : 'Left your limits · hold time') : p ? 'Selected' : '';
         hide($id('adPlaneClose'), locked);
         hide($id('adPlaneLocked'), !locked);
         if (!p) {
@@ -749,6 +753,9 @@ $airdefenderPage = array(
             return why.length ? 'Outside: ' + why.join(' and ') : 'Outside';
         }
         var rows = [
+            // Predictive tracking: when it crosses your limit, first, while it's heading in (gone once it's inside).
+            ['Crossing', p.pred && !p.in ? (p.pred.s > 0 ? 'in about ' + p.pred.s + ' s' : 'about now')
+                + (p.pred.close ? ' · heads closing early' : ' if it keeps going') : null],
             ['Type', [p.type, KIND_NAME[p.cat]].filter(Boolean).join(' · ')],
             ['Distance', p.nm + ' NM ' + compass(p.brg).split(' ')[0] + ' of the show'],
             ['Height', p.gnd ? 'On the ground' : p.ft === null || p.ft === undefined ? 'Not reported' : num(p.ft) + ' ft' + (above ? ' above the show' : '')],
@@ -756,8 +763,6 @@ $airdefenderPage = array(
             ['Speed', p.gs === undefined ? null : p.gs + ' kn (' + Math.round(p.gs * 1.15078) + ' mph)'],
             ['Heading', p.trk === null || p.trk === undefined ? null : compass(p.trk) + (p.trkKept ? ' (last known)' : '')],
             ['Limits', p.in ? 'Inside' : p.ign ? 'Ignored: parked in ' + p.ign + ' (Ignore areas)' : outsideWhy(p)],
-            ['Predicted', p.pred ? 'Heading in: ' + (p.pred.s > 0 ? 'inside in about ' + p.pred.s + ' s' : 'inside about now')
-                + (p.pred.close ? ', so the heads close early' : ' if it keeps going (watching)') + ' · Predictive tracking' : null],
             ['Other', [p.year ? 'built ' + p.year : '', p.sq ? 'squawk ' + p.sq : '', p.hex ? 'ICAO ' + p.hex.toUpperCase() : '']
                 .filter(Boolean).join(' · ')]
         ];

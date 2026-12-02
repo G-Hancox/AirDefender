@@ -134,7 +134,9 @@ climb and how old its position is, whether and when it will be inside your limit
         inside before Air Defender's next look (at most 30 seconds ahead). Can make closing more accurate, especially
         with an online service, but may give short closures for aircraft that pass close by or turn away. Never opens
         the heads early: the all clear works as before. Only aircraft moving 40 knots or more (a hovering helicopter
-        changes direction too often). The log and dashboard say "heading in (Predictive tracking)".</li>
+        changes direction too often). The log says "heading in (Predictive tracking)". On the dashboard the top box says which aircraft is heading in,
+        and the Aircraft card says "Heading in · closing early" with about how long until it crosses your limit, then
+        goes back to "Holding the heads closed" once it's inside.</li>
     <li><b>Watch out to</b> (0.5 to 3 NM past your limit, default 2): how far out to start watching aircraft heading in,
         so you see them coming on the radar. It doesn't close the heads any earlier. Online services are asked for
         aircraft this much further out.</li>

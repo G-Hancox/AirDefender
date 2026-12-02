@@ -10,6 +10,10 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   lasted), zeros included so the box never changes size. Last event takes the two
   boxes beside it, mirroring the row above. Kept in memory only, never on the SD card; it starts again each day at noon
   (a show past midnight is still "tonight") and after a restart. With Predictive tracking off, nothing changes.
+- **Predictive tracking: details in the Aircraft card.** When it closes the heads early, the top box now just says
+  which aircraft is heading in (e.g. *N45KV heading in · since 9:35 PM*). The Aircraft card says **Heading in ·
+  closing early**, with a **Crossing** row (about how many seconds) at the top; once the aircraft crosses your
+  limit, the card goes back to the usual **Holding the heads closed**. The log keeps the full detail.
 - **Fixed: the top status box growing** for a moment when Predictive tracking closed the heads with Manual tracking on:
   its longer message pushed the badge and buttons onto a new line. The message now shares the row (cut at two lines,
   the full text on hover), so the box stays one size.
