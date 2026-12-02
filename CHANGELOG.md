@@ -2,10 +2,10 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.15.3 (2026-12-02)
 
 - **Disclaimer without the box:** it now sits as plain text at the bottom of the dashboard, under a thin line, with a
-  help link underneath: *Questions or need help? Air Defender Facebook group*. The help page lists the group too.
+  help link underneath: *Questions or need help? Facebook group*. The help page lists the group too.
   It's an ordinary link: nothing loads or is sent until you click it.
 
 ## 1.15.2 (2026-12-02)

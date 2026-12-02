@@ -349,7 +349,7 @@ $airdefenderPage = array(
             many small planes, helicopters and drones don't, and the data is a few seconds behind. It doesn't replace your own
             judgment.</p>
         <p class="mb-0">Questions or need help? <a href="https://www.facebook.com/groups/airdefender/" target="_blank"
-            rel="noopener">Air Defender Facebook group</a></p>
+            rel="noopener">Facebook group</a></p>
     </div>
 
     <div class="modal fade" id="adLogDlg" tabindex="-1" aria-labelledby="adLogTitle" aria-hidden="true">
