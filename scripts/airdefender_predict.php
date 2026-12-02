@@ -116,3 +116,47 @@ function airdefender_find_predicted(float $lat, float $lon, array $planes): ?arr
     }
     return $best;
 }
+
+/*
+ * Tonight's count for the dashboard (only with Predictive tracking on, on a Player): how many times Predictive
+ * tracking closed the heads early, how many of those an aircraft really came inside during, and how many were false
+ * (nothing came inside before the heads opened again), with how long those lasted. Kept in the loop's memory, never
+ * written to the SD card; it starts again each night at noon (so a show running past midnight is still "tonight")
+ * and after a restart. $insideNow: an aircraft is inside the limits at the latest check.
+ */
+function airdefender_predict_stats(array $st, bool $wasSafe, bool $safe, string $reason, ?array $trigger, bool $insideNow,
+                                   int $now): array
+{
+    $night = date('Y-m-d', $now - 12 * 3600);
+    if (($st['night'] ?? null) !== $night) {
+        $st = ['night' => $night, 'early' => 0, 'in' => 0, 'false' => 0, 'falseSec' => 0];
+    }
+    if (!$wasSafe && $safe && $reason === 'aircraft' && isset($trigger['pred'])) {
+        $st['open'] = ['at' => $now, 'in' => $insideNow];
+        $st['early']++;
+    }
+    if (isset($st['open']) && $insideNow) {
+        $st['open']['in'] = true;
+    }
+    if (isset($st['open']) && $wasSafe && !$safe) {
+        if ($st['open']['in']) {
+            $st['in']++;
+        } else {
+            $st['false']++;
+            $st['falseSec'] += $now - $st['open']['at'];
+        }
+        unset($st['open']);
+    }
+    return $st;
+}
+
+/* What the dashboard shows: closed early, came in, false (and their average length in seconds). */
+function airdefender_predict_stats_report(array $st): array
+{
+    return [
+        'early' => (int) ($st['early'] ?? 0),
+        'in' => (int) ($st['in'] ?? 0),
+        'false' => (int) ($st['false'] ?? 0),
+        'falseSec' => !empty($st['false']) ? (int) round($st['falseSec'] / $st['false']) : 0,
+    ];
+}

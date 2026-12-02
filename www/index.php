@@ -95,6 +95,9 @@ $airdefenderPage = array(
        height; stacked on a phone it keeps a fixed height. */
     .airdefender-plane-body { position: relative; min-height: 21rem; }
     .airdefender-plane-scroll { position: absolute; inset: 0; padding: inherit; overflow-y: auto; }
+    /* The same for Moving heads in Detailed view, so a big rig's list scrolls instead of stretching the row. */
+    .airdefender-detailed .airdefender-heads-body { position: relative; min-height: 21rem; }
+    .airdefender-detailed .airdefender-heads-scroll { position: absolute; inset: 0; padding: inherit; overflow-y: auto; }
     .airdefender-radar .compass { fill: var(--bs-body-color); font-weight: 700; }
     .airdefender-radar.turning { cursor: grab; touch-action: none; }
     .airdefender-radar.turning .scope { stroke: var(--bs-primary); stroke-dasharray: 6 4; }
@@ -211,15 +214,19 @@ $airdefenderPage = array(
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
                     <span class="fw-bold">Moving heads</span><small class="text-body-secondary text-end" id="adFeedLite" data-lite></small>
                 </div>
-                <div class="card-body">
+                <div class="card-body airdefender-heads-body"><div class="airdefender-heads-scroll">
                     <div class="text-truncate" id="adHeadsSummary" data-lite></div>
                     <div class="list-group list-group-flush d-none" id="adHeadsList" data-detail></div>
-                </div>
+                </div></div>
             </div>
         </div>
     </div>
 
-    <div class="card mt-3">
+    <!-- Last event; with Predictive tracking on (Detailed view, a Player) it takes two boxes and tonight's count sits
+         under Moving heads, mirroring the row above. -->
+    <div class="row g-3 mt-0">
+    <div class="col-12" id="adLastCol">
+    <div class="card h-100">
         <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="text-break flex-grow-1"><span class="text-body-secondary">Last event</span> &middot; <span id="adLastEvent"><?php echo htmlspecialchars($airdefenderPage['lastEvent']); ?></span></div>
             <div class="d-flex flex-wrap align-items-center gap-2">
@@ -228,6 +235,16 @@ $airdefenderPage = array(
                 <button type="button" class="buttons" id="adClearLog" title="Delete the Air Defender log, which lists aircraft that passed nearby.">Clear log</button>
             </div>
         </div>
+    </div>
+    </div>
+    <div class="col-md-6 col-xl-4 d-none" id="adStatsCol">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
+                <span class="fw-bold">Predictive tracking</span><small class="text-body-secondary">tonight</small>
+            </div>
+            <div class="card-body small"><dl class="row mb-0" id="adStats"></dl></div>
+        </div>
+    </div>
     </div>
     </div>
 
@@ -1070,7 +1087,30 @@ $airdefenderPage = array(
             if (data.live) { live = data.live; }
         }
         if (remoteShown !== isRemote()) { applyRole(); return; }   // applyRole draws everything again
-        renderBanner(); renderTest(); renderHeads(); renderSky(); renderFooter(data ? data.lastEvent : cfg.lastEvent);
+        renderBanner(); renderTest(); renderHeads(); renderSky(); renderFooter(data ? data.lastEvent : cfg.lastEvent); renderStats();
+    }
+
+    // Tonight's Predictive tracking count: only with it on, on a Player, in Detailed view. Otherwise Last event is
+    // full width, as it always was.
+    function renderStats() {
+        var st = live && live.predictStats, show = !!st && view === 'detailed' && !isRemote();
+        hide($id('adStatsCol'), !show);
+        $id('adLastCol').className = show ? 'col-md-6 col-xl-8' : 'col-12';
+        root.classList.toggle('airdefender-detailed', view === 'detailed' && !isRemote());
+        if (!show) { return; }
+        var rows = st.early === 0 ? [['Closed early', 'not yet tonight']] : [
+            ['Closed early', st.early + (st.early === 1 ? ' time' : ' times')],
+            // The share of the finished ones (one still closed hasn't come in or turned out false yet).
+            ['Came in', st.in + (st.in + st.false ? ' (' + Math.round(100 * st.in / (st.in + st.false)) + '%)' : '')],
+            ['False closes', st.false === 0 ? 'none' : st.false + ' (' + st.falseSec + ' s)']
+        ];
+        var dl = $id('adStats');
+        dl.textContent = '';
+        rows.forEach(function (r) {
+            var dt = document.createElement('dt'); dt.className = 'col-5 fw-normal text-body-secondary'; dt.textContent = r[0];
+            var dd = document.createElement('dd'); dd.className = 'col-7 mb-1'; dd.textContent = r[1];
+            dl.appendChild(dt); dl.appendChild(dd);
+        });
     }
 
     /* ---------- server ---------- */

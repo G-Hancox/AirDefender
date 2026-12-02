@@ -64,5 +64,31 @@ check('feed radius: the limit plus the watch distance (Round); Fill the card alr
     airdefender_feed_radius_nm(1, 'round', 2.0) == 3.0 && airdefender_feed_radius_nm(1, 'round') == 1.0
     && airdefender_feed_radius_nm(4, 'card', 3.0) == 10.0 && airdefender_feed_radius_nm(1, 'card', 3.0) == 4.0);
 
+// Tonight's count (the dashboard's box).
+$T = strtotime('2026-12-01 18:00:00');
+$pred = ['id' => 'P', 'pred' => ['s' => 5]];
+$real = ['id' => 'R'];
+$st = [];
+// 1. closed early, the aircraft came in, heads open again: came in
+$st = airdefender_predict_stats($st, false, true, 'aircraft', $pred, false, $T);
+$st = airdefender_predict_stats($st, true, true, 'aircraft', $real, true, $T + 6);
+$st = airdefender_predict_stats($st, true, false, 'clear', null, false, $T + 60);
+// 2. closed early, nothing came in, open after 12 s: false
+$st = airdefender_predict_stats($st, false, true, 'aircraft', $pred, false, $T + 100);
+$st = airdefender_predict_stats($st, true, false, 'clear', null, false, $T + 112);
+// 3. closed by an aircraft already inside: not counted
+$st = airdefender_predict_stats($st, false, true, 'aircraft', $real, true, $T + 200);
+$st = airdefender_predict_stats($st, true, false, 'clear', null, false, $T + 260);
+// 4. a test closing the heads: not counted
+$st = airdefender_predict_stats($st, false, true, 'test', null, false, $T + 300);
+$st = airdefender_predict_stats($st, true, false, 'clear', null, false, $T + 330);
+$r = airdefender_predict_stats_report($st);
+check('tonight: 2 closed early, 1 came in, 1 false lasting 12 s; closures by a real aircraft or a test not counted',
+    $r === ['early' => 2, 'in' => 1, 'false' => 1, 'falseSec' => 12]);
+$st = airdefender_predict_stats($st, false, false, 'clear', null, false, $T + 3600 * 6);     // past midnight: same night
+check('after midnight: still tonight', airdefender_predict_stats_report($st)['early'] === 2);
+$st = airdefender_predict_stats($st, false, false, 'clear', null, false, $T + 3600 * 19);    // next day, 1 pm: new night
+check('next afternoon: starts again', airdefender_predict_stats_report($st) === ['early' => 0, 'in' => 0, 'false' => 0, 'falseSec' => 0]);
+
 echo $failures ? "$failures FAILED\n" : "All passed\n";
 exit($failures ? 1 : 0);

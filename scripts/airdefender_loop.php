@@ -469,6 +469,8 @@ $lastReportAt = 0;
 $ignoring = [];             // aircraft id => the Ignore area it is parked in, for the log
 $tracks = [];               // the radar's tracks of aircraft that held the heads, until the all clear (airdefender_tracks.php)
 $trackKey = '';             // whose track it is: the aircraft holding the heads closed
+$predictStats = [];         // tonight's Predictive tracking count, in memory only (airdefender_predict_stats)
+$insideNow = false;         // an aircraft inside the limits at the latest check
 
 airdefender_log("Detection loop started (Air Defender " . airdefender_version() . ", pid " . getmypid() . ").");
 // "Last event" now lives in memory where it can (1.14): an older version's copy in the plugin folder is left over.
@@ -697,6 +699,7 @@ while (true) {
             $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes, 40, $predictLines);
             airdefender_log_once('feed', null);
             $hit = airdefender_find_trigger($lat, $lon, $maxNm, $maxFt, $planes);
+            $insideNow = $hit !== null;
             if ($hit === null && $predictive) {
                 $hit = airdefender_find_predicted($lat, $lon, $planes);   // heading in: close early (never opens early)
             }
@@ -827,6 +830,10 @@ while (true) {
             : "Clear: no aircraft within {$maxNm} NM below {$maxFt} ft";
     }
 
+    if ($predictive && $role !== 'remote') {
+        $predictStats = airdefender_predict_stats($predictStats, $wasSafe, $safe, $reason, $lastTrigger, $insideNow, $now);
+    }
+
     if ($role === 'remote' && $enabled && !$test['active']) {
         airdefender_log_once('master', $masterLost ? $event : ($masterOkAt ? "Connected to the Player at {$masterName}." : null));
     } elseif ($role !== 'remote') {
@@ -914,6 +921,8 @@ while (true) {
         'feedChosen' => airdefender_feed_label($feedTemplate),
         'nearby' => $role === 'master' && $detecting ? $nearby : [],
         'tracks' => $role === 'master' && $detecting && $tracks && $lat !== null ? airdefender_tracks_report($tracks, $lat, $lon) : [],
+        // Tonight's Predictive tracking count (null: it's off, or this is a Remote): the dashboard's box.
+        'predictStats' => $predictive && $role !== 'remote' ? airdefender_predict_stats_report($predictStats) : null,
         // Ignore areas: on or off, and the aircraft being ignored now (the dashboard says so; never silent).
         'ignoreAreas' => ['on' => $ignoreAreas !== [], 'count' => count($ignoreAreas),
             'ignoring' => $role === 'master' && $detecting ? array_map(function ($id, $area) { return ['id' => (string) $id, 'area' => $area]; },

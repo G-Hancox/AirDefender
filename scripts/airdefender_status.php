@@ -115,6 +115,8 @@ function airdefender_live_status(bool $detailed = false): array
         'aircraft' => $detailed && is_array($state['nearby'] ?? null) ? $state['nearby'] : null,
         // Tracks of the aircraft that held the heads closed, until the all clear (the radar draws them).
         'tracks' => $detailed && is_array($state['tracks'] ?? null) ? $state['tracks'] : [],
+        // Tonight's Predictive tracking count (null when it's off or on a Remote).
+        'predictStats' => $detailed && is_array($state['predictStats'] ?? null) ? $state['predictStats'] : null,
         // Ignore areas: on or off, and which aircraft are being ignored now.
         'ignoreAreas' => is_array($state['ignoreAreas'] ?? null) ? $state['ignoreAreas'] : ['on' => false, 'count' => 0, 'ignoring' => []],
         'checking' => !array_key_exists('checking', $state) || !empty($state['checking']),
