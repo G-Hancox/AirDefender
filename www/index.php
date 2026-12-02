@@ -53,6 +53,9 @@ $airdefenderPage = array(
     .airdefender-banners .ad-sub { line-height: 1.5; min-height: 3em; max-height: 3em; overflow: hidden;
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
     .airdefender-banners .alert-danger .ad-sub { max-height: none; display: block; }
+    /* The text takes the room the buttons leave (and is cut at two lines), so a longer message, like a Predictive
+       tracking close, never pushes the badge and buttons onto a new line and makes the box taller. */
+    .airdefender-banners .ad-text { flex: 1 1 16rem; min-width: 0; }
     .airdefender-headbadge { min-width: 5.5em; }
     /* The radar: a scope with range rings, a sweep and the aircraft, drawn in
        the theme's own colours (Bootstrap's variables, light and dark). */
@@ -131,7 +134,7 @@ $airdefenderPage = array(
     <div class="row g-3 mb-3 airdefender-banners">
     <div class="<?php echo $airdefenderPage['deadZones'] ? 'col-12 col-xl-8' : 'col-12'; ?>">
     <div class="alert d-flex flex-wrap align-items-center justify-content-between gap-3" id="adBanner" role="status">
-        <div>
+        <div class="ad-text">
             <h3 class="alert-heading h4 mb-1" id="adBannerTitle">&nbsp;</h3>
             <div class="ad-sub" id="adBannerSub">&nbsp;</div>
         </div>

@@ -10,6 +10,9 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   lasted), zeros included so the box never changes size. Last event takes the two
   boxes beside it, mirroring the row above. Kept in memory only, never on the SD card; it starts again each day at noon
   (a show past midnight is still "tonight") and after a restart. With Predictive tracking off, nothing changes.
+- **Fixed: the top status box growing** for a moment when Predictive tracking closed the heads with Manual tracking on:
+  its longer message pushed the badge and buttons onto a new line. The message now shares the row (cut at two lines,
+  the full text on hover), so the box stays one size.
 - **Moving heads list scrolls** inside its box in Detailed view (like the Aircraft card), so a rig with lots of heads no
   longer stretches the radar and Aircraft boxes.
 
