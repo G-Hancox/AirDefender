@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.16.0 (2026-12-03)
 
 - **The log says why the flight data missed.** Instead of just "No answer from the ADS-B feed": *timed out after 4 s*,
   *too many requests (HTTP 429)*, *HTTP 521 (its server isn't answering Cloudflare)*, *name lookup failed (DNS)*,
@@ -11,7 +11,7 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   and how many times the heads closed because none answered. Nothing on a good night, so it's easy on the SD card.
 - **Debug logging: Detailed feed logging** (Settings, Warnings & logs; off by default): logs every missed answer as it
   happens, with why. Pick 1 hour, until noon tomorrow or 24 hours; it turns itself off then, and the dashboard's Sky
-  box says *detailed logging* while it's on.
+  box says *detailed logging* while it's on. Under the setting: nothing when it's off, just *Until …* when it's on.
 - **Settings tabs in setup order:** General, Where & when, Flight data, Moving heads, Limits, Predictive tracking,
   DeadZones, Warnings & logs. **Check every** moved from Limits to Flight data, with the other settings about asking
   the service. Nothing you've saved changes.
