@@ -1,6 +1,6 @@
 <h2>Air Defender Settings</h2>
 
-<p>The page has seven tabs, in the order you would set things up. Like FPP's own settings, each setting saves as soon
+<p>The page has eight tabs, in the order you would set things up. Like FPP's own settings, each setting saves as soon
 as you change it (a note pops up to say so) and takes effect within a second; FPP does not need a restart. The
 <b>?</b> beside a setting explains it.</p>
 
@@ -24,29 +24,7 @@ as you change it (a note pops up to say so) and takes effect within a second; FP
 </ul>
 <p>On a Remote, General, Moving heads, Warnings and DeadZones are shown: the rest is set on the Player.</p>
 
-<h3>Moving heads</h3>
-<p>One row per head (up to 8). <b>Add head</b> adds a row; the bin button removes one (after asking). <b>Reorder</b> unlocks the list: drag each head by its grip (mouse or finger), then press <b>Done reordering</b> to lock the new order. Each head takes its DeadZones values and zones with it.</p>
-<p><b>Import models from xLights</b>: pick your xLights show folder (in xLights, <b>File &rarr; Show Folder</b> shows where it is). Your browser may ask to "upload" it, but nothing leaves your computer: the page only reads <b>xlights_rgbeffects.xml</b> and <b>xlights_networks.xml</b> from it. If it can't find them, it offers to pick the folder again or pick the two files yourself (on a phone or tablet it always asks for the files). Then tick the moving heads to protect. Each gets its name, its shutter channel and the FPP model with the same name, if FPP has one. Without a matching FPP model, pick <b>xlights_networks.xml</b> along with it and the head's start channel is worked out from its xLights Start Channel (a number, a controller, a universe, or after or at another DMX model); otherwise enter the Start ch. by hand, plus its DeadZones pan and tilt. A head already here with the same name is updated, not added twice. xLights has no "closed" value, so check that one.</p>
-<p>Imported heads show <b>Imported</b> in the Model column, with <b>Start ch.</b> and <b>Shutter ch.</b> locked so they can't be changed by accident. Switch a head to <b>Manual channel</b> to edit them yourself (import again to lock them back). <b>Closed</b> stays editable, since xLights doesn't store it. The <b>FPP channel</b> is always worked out for you.</p>
-<ul>
-    <li><b>On</b>: whether Air Defender protects this head.</li>
-    <li><b>Name</b> (optional): what to call the head in the log and on the dashboard. Picking a model fills it in.</li>
-    <li><b>Model</b>: the head's model from FPP's model list, or <b>Manual channel</b>. To get your heads into the
-        list, upload from xLights with FPP Connect with the <b>Models</b> column set to <b>All</b> (<b>Local</b> leaves
-        out heads on other controllers, such as a Falcon), or add them on FPP's Pixel Overlay Models page. xLights
-        changes spaces in model names to underscores.</li>
-    <li><b>Start ch.</b>: for a manual head, the head's first FPP channel, its Start Channel in xLights (for example
-        82448). For a model it is filled in from the model.</li>
-    <li><b>Shutter ch.</b>: the shutter's channel number <i>within the fixture</i>, from its DMX chart (for example 7).</li>
-    <li><b>Closed</b>: the value (0&ndash;255) that closes the shutter, from the fixture's DMX chart.</li>
-</ul>
-<p><b>FPP channel</b> shows the channel Air Defender worked out (start + shutter &minus; 1, so 82448 and 7 give
-82454). While Safety Mode is on, that channel is held at the closed value over whatever the sequence is doing.
-Heads picked by model are looked up by name, so a head re-patched in xLights and uploaded again is followed. If a
-model is renamed or deleted, the row turns red and Air Defender keeps protecting the channel it last found for it
-until you pick the model again.</p>
-
-<h3>When &amp; where</h3>
+<h3>Where &amp; when</h3>
 <ul>
     <li><b>Check for aircraft during</b>: <b>All scheduled shows</b> (the default) checks during every scheduled show, starting 2
         minutes before each one. <b>Only selected playlists</b> checks only while a playlist selected in the list beside it
@@ -95,12 +73,40 @@ until you pick the model again.</p>
         check at a time (no answer in 4 seconds counts as a miss), and once it has missed 3 of its last 5 checks it stays on the backup, asking your chosen one every
         20 seconds and going back once it answers twice in a row. With it off, your own
         receiver never sends anything to an online service.</li>
+    <li><b>Check every</b>: how often, in seconds, to ask for new flight data. <b>Your receiver</b> (on your network or
+        on this FPP): 1 to 15; it updates every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an
+        older Pi running a big show). <b>An online service</b>: 5 to 15 (anything lower is asked every 5 seconds); every 10
+        seconds is about 1,800 requests in a 5-hour show night, which matters because free services limit how many they
+        answer. Never slower than 15, so a fast aircraft can't get too close between looks.</li>
     <li><b>Test connection</b>: asks the service once, right away, using the location and limits saved here, and shows how many aircraft it sees, the nearest one, how many are inside your limits, or the exact
         error.</li>
     <li><b>Close heads if the feed is down</b>: off (the default), if the service stops answering, heads stay as they are
         unless an aircraft was near when it stopped. On, heads close whenever it stops answering, until it answers
         again: stricter, but an internet outage keeps them closed.</li>
 </ul>
+
+<h3>Moving heads</h3>
+<p>One row per head (up to 8). <b>Add head</b> adds a row; the bin button removes one (after asking). <b>Reorder</b> unlocks the list: drag each head by its grip (mouse or finger), then press <b>Done reordering</b> to lock the new order. Each head takes its DeadZones values and zones with it.</p>
+<p><b>Import models from xLights</b>: pick your xLights show folder (in xLights, <b>File &rarr; Show Folder</b> shows where it is). Your browser may ask to "upload" it, but nothing leaves your computer: the page only reads <b>xlights_rgbeffects.xml</b> and <b>xlights_networks.xml</b> from it. If it can't find them, it offers to pick the folder again or pick the two files yourself (on a phone or tablet it always asks for the files). Then tick the moving heads to protect. Each gets its name, its shutter channel and the FPP model with the same name, if FPP has one. Without a matching FPP model, pick <b>xlights_networks.xml</b> along with it and the head's start channel is worked out from its xLights Start Channel (a number, a controller, a universe, or after or at another DMX model); otherwise enter the Start ch. by hand, plus its DeadZones pan and tilt. A head already here with the same name is updated, not added twice. xLights has no "closed" value, so check that one.</p>
+<p>Imported heads show <b>Imported</b> in the Model column, with <b>Start ch.</b> and <b>Shutter ch.</b> locked so they can't be changed by accident. Switch a head to <b>Manual channel</b> to edit them yourself (import again to lock them back). <b>Closed</b> stays editable, since xLights doesn't store it. The <b>FPP channel</b> is always worked out for you.</p>
+<ul>
+    <li><b>On</b>: whether Air Defender protects this head.</li>
+    <li><b>Name</b> (optional): what to call the head in the log and on the dashboard. Picking a model fills it in.</li>
+    <li><b>Model</b>: the head's model from FPP's model list, or <b>Manual channel</b>. To get your heads into the
+        list, upload from xLights with FPP Connect with the <b>Models</b> column set to <b>All</b> (<b>Local</b> leaves
+        out heads on other controllers, such as a Falcon), or add them on FPP's Pixel Overlay Models page. xLights
+        changes spaces in model names to underscores.</li>
+    <li><b>Start ch.</b>: for a manual head, the head's first FPP channel, its Start Channel in xLights (for example
+        82448). For a model it is filled in from the model.</li>
+    <li><b>Shutter ch.</b>: the shutter's channel number <i>within the fixture</i>, from its DMX chart (for example 7).</li>
+    <li><b>Closed</b>: the value (0&ndash;255) that closes the shutter, from the fixture's DMX chart.</li>
+</ul>
+<p><b>FPP channel</b> shows the channel Air Defender worked out (start + shutter &minus; 1, so 82448 and 7 give
+82454). While Safety Mode is on, that channel is held at the closed value over whatever the sequence is doing.
+Heads picked by model are looked up by name, so a head re-patched in xLights and uploaded again is followed. If a
+model is renamed or deleted, the row turns red and Air Defender keeps protecting the channel it last found for it
+until you pick the model again.</p>
+
 <h3>Limits</h3>
 <ul>
     <li><b>Distance</b> (nautical miles, 1 to 15; a setting saved above 15 is used as 15) and <b>Altitude</b> (feet): heads close when an aircraft is inside the
@@ -114,11 +120,6 @@ until you pick the model again.</p>
         (0&ndash;600, default 30), so one on the edge of the area does not flash them on and off. One that drops out of
         the flight data while inside holds until it would be outside first (at most 3 minutes), or on the ground if it
         was landing, then this.</li>
-    <li><b>Check every</b>: how often, in seconds, to ask for new flight data. <b>Your receiver</b> (on your network or
-        on this FPP): 1 to 15; it updates every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an
-        older Pi running a big show). <b>An online service</b>: 5 to 15 (anything lower is asked every 5 seconds); every 10
-        seconds is about 1,800 requests in a 5-hour show night, which matters because free services limit how many they
-        answer. Never slower than 15, so a fast aircraft can't get too close between looks.</li>
     <li><b>Ignore areas</b> (off unless you turn it on): outline places like an airport ramp or a helipad on a map.
         An aircraft there is ignored only while it is inside the outline, no higher than the area's ceiling above
         the ground there, and slower than its speed limit; anything taking off, landing or hovering higher still
@@ -152,19 +153,6 @@ night, counts <b>Predicted</b> (times it closed the heads early), <b>Confirmed</
 <b>False alarms</b> (nothing came in, with how long they lasted). It's kept in memory only and starts again each day
 at midnight.</p>
 
-<h3>Warnings</h3>
-<p>Tick the warnings you want. Each shows on FPP's Status page (where FPP shows its warnings) and goes away by itself once it no longer
-applies. Apps that pass on FPP's warnings, such as FPPMon, can send them to your phone. Needs the compiled part built at install.</p>
-<ul>
-    <li><b>No flight data for 2 minutes</b>: during a show, the service hasn't answered (on a Remote: it can't reach
-        the Player). It says if <b>Close heads if the feed is down</b> has closed them.</li>
-    <li><b>Aircraft detection stopped</b>: no check-in from it for 90 seconds.</li>
-    <li><b>DeadZones turned itself off</b>: after an error, only if you use DeadZones.</li>
-    <li><b>Aircraft closed the heads</b> (off by default): one warning from when an aircraft closes the heads until the
-        all clear, not one per aircraft. Near an airport this can be often. Given by the Player only.</li>
-</ul>
-<p>The first three are on by default; they mean the heads aren't protected. The flight data one is only given during show times.</p>
-
 <h3>DeadZones</h3>
 <p>Closes a moving head's shutter while it points into an area you've marked out (a neighbour's window, the road), and
 opens it again once it has left, allowing for how fast the head really turns. Off unless you switch it on; plane safety
@@ -181,3 +169,23 @@ effects alone. <b>Always</b> checks everything FPP outputs.</p>
         while it points into a zone, so you can fix it in xLights. Only while nothing is playing, at low priority; it stops if a show
         starts and only reads the sequence files.</li>
 </ul>
+
+<h3>Warnings &amp; logs</h3>
+<p>Tick the warnings you want. Each shows on FPP's Status page (where FPP shows its warnings) and goes away by itself once it no longer
+applies. Apps that pass on FPP's warnings, such as FPPMon, can send them to your phone. Needs the compiled part built at install.</p>
+<ul>
+    <li><b>No flight data for 2 minutes</b>: during a show, the service hasn't answered (on a Remote: it can't reach
+        the Player). It says if <b>Close heads if the feed is down</b> has closed them.</li>
+    <li><b>Aircraft detection stopped</b>: no check-in from it for 90 seconds.</li>
+    <li><b>DeadZones turned itself off</b>: after an error, only if you use DeadZones.</li>
+    <li><b>Aircraft closed the heads</b> (off by default): one warning from when an aircraft closes the heads until the
+        all clear, not one per aircraft. Near an airport this can be often. Given by the Player only.</li>
+</ul>
+<p>The first three are on by default; they mean the heads aren't protected. The flight data one is only given during show times.</p>
+
+<p><b>Debug logging</b>: <b>Detailed feed logging</b>, for troubleshooting the flight data. Normally the log only says
+why a service missed when it matters (a switch to the backup, or no service answering), plus a one-line summary every
+10 minutes when anything missed. Turn this on and every missed answer is logged as it happens, with why (timed out, too
+many requests, the service's server down...). Pick <b>1 hour</b>, <b>Until noon tomorrow</b> or <b>24 hours</b>: it
+turns itself off then, so it can't be left writing to the SD card all season. The dashboard's Sky box says
+<b>detailed logging</b> while it's on. Player only.</p>

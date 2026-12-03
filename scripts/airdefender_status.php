@@ -94,6 +94,7 @@ function airdefender_live_status(bool $detailed = false): array
             'used' => $state['feedUsed'] ?? null,
             'onBackup' => !empty($state['feedOnBackup']),
             'chosen' => $state['feedChosen'] ?? null,
+            'debugUntil' => (int) ($state['feedDebugUntil'] ?? 0),   // Detailed feed logging is on until then
         ],
         'master' => $master ? [
             'address' => $master['address'] ?? null,

@@ -655,7 +655,9 @@ $airdefenderPage = array(
         if (live.checking === false) { return 'standby'; }
         if (f.error) { return 'feed problem' + (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? ', last answer ' + ago(f.lastOkAgo) : ''); }
         var label = (f.used || FEED_LABEL) + (f.onBackup ? ' (backup: ' + (f.chosen || 'your chosen service') + ' not answering)' : '');
-        return f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + ' · answering' : 'not checked yet';
+        // Detailed feed logging (Settings, Warnings & logs) is never on without it showing here.
+        var dbg = f.debugUntil > 0 ? ' · detailed logging' : '';
+        return (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + ' · answering' : 'not checked yet') + dbg;
     }
     // The sweep's speed and timing: one turn per "Check every", lined up with the last check. A check quicker than 4 s
     // (your own receiver) turns once every few checks instead, so it never spins frantically. Only moved when the checks

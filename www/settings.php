@@ -140,13 +140,14 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
 
     <ul class="nav nav-pills pageContent-tabs" id="adTabs" role="tablist">
         <li class="nav-item"><a class="nav-link active" id="ad-general-tab" data-bs-toggle="tab" href="#ad-general" role="tab" aria-controls="ad-general" aria-selected="true">General</a></li>
-        <li class="nav-item"><a class="nav-link" id="ad-heads-tab" data-bs-toggle="tab" href="#ad-heads" role="tab" aria-controls="ad-heads" aria-selected="false">Moving heads</a></li>
-        <li class="nav-item ad-player-only"><a class="nav-link" id="ad-when-tab" data-bs-toggle="tab" href="#ad-when" role="tab" aria-controls="ad-when" aria-selected="false">When &amp; where</a></li>
+        <!-- In the order you'd set it up: where the show is and where the flight data comes from first. -->
+        <li class="nav-item ad-player-only"><a class="nav-link" id="ad-when-tab" data-bs-toggle="tab" href="#ad-when" role="tab" aria-controls="ad-when" aria-selected="false">Where &amp; when</a></li>
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-feed-tab" data-bs-toggle="tab" href="#ad-feed" role="tab" aria-controls="ad-feed" aria-selected="false">Flight data</a></li>
+        <li class="nav-item"><a class="nav-link" id="ad-heads-tab" data-bs-toggle="tab" href="#ad-heads" role="tab" aria-controls="ad-heads" aria-selected="false">Moving heads</a></li>
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-limits-tab" data-bs-toggle="tab" href="#ad-limits" role="tab" aria-controls="ad-limits" aria-selected="false">Limits</a></li>
         <li class="nav-item ad-player-only"><a class="nav-link" id="ad-predict-tab" data-bs-toggle="tab" href="#ad-predict" role="tab" aria-controls="ad-predict" aria-selected="false">Predictive tracking</a></li>
-        <li class="nav-item"><a class="nav-link" id="ad-notify-tab" data-bs-toggle="tab" href="#ad-notify" role="tab" aria-controls="ad-notify" aria-selected="false">Warnings</a></li>
         <li class="nav-item"><a class="nav-link" id="ad-dz-tab" data-bs-toggle="tab" href="#ad-dz" role="tab" aria-controls="ad-dz" aria-selected="false">DeadZones</a></li>
+        <li class="nav-item"><a class="nav-link" id="ad-notify-tab" data-bs-toggle="tab" href="#ad-notify" role="tab" aria-controls="ad-notify" aria-selected="false">Warnings &amp; logs</a></li>
     </ul>
 
     <div class="tab-content">
@@ -286,14 +287,14 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
         </div>
 
         <div class="tab-pane fade" id="ad-when" role="tabpanel" aria-labelledby="ad-when-tab">
-            <?php airdefender_print_group('When to check', array('checkWhen', $airdefenderPlaylistRow, 'checkAnyPlaying')); ?>
             <?php airdefender_print_group('Where the show is', array('useFPPLocation', $airdefenderFppLocRow, 'latitude', 'longitude', $airdefenderMapRow,
                 'showElevationFt', $airdefenderElevRow)); ?>
+            <?php airdefender_print_group('When to check', array('checkWhen', $airdefenderPlaylistRow, 'checkAnyPlaying')); ?>
         </div>
 
         <div class="tab-pane fade" id="ad-limits" role="tabpanel" aria-labelledby="ad-limits-tab">
             <?php airdefender_print_group('Safety limits', array('distanceNM', 'altitudeThresholdFt',
-                airdefender_row('adLimitsRow', '', "<span class='form-text' id='adLimitsHelp'></span>"), 'countGroundAircraft', 'clearDelaySec', 'fetchInterval')); ?>
+                airdefender_row('adLimitsRow', '', "<span class='form-text' id='adLimitsHelp'></span>"), 'countGroundAircraft', 'clearDelaySec')); ?>
             <?php airdefender_print_group('Ignore areas', array('ignoreAreasEnabled', airdefender_row('adIgnoreRow', '', <<<'HTML'
 <div id="adIgnore" class="d-none">
   <p class="form-text mt-0">Outline places near you where aircraft park or taxi, like an airport ramp or a helipad. An aircraft
@@ -340,7 +341,7 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-feed" role="tabpanel" aria-labelledby="ad-feed-tab">
-            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'feedFallback', 'feedDownSafe', $airdefenderFeedRows),
+            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'fetchInterval', 'feedFallback', 'feedDownSafe', $airdefenderFeedRows),
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
@@ -349,6 +350,8 @@ HTML
         </div>
         <div class="tab-pane fade" id="ad-notify" role="tabpanel" aria-labelledby="ad-notify-tab">
             <?php airdefender_print_group('FPP warnings', array('warnFeedDown', 'warnLoopStopped', 'warnDeadZones', 'warnAircraft')); ?>
+            <div class="ad-player-only"><?php airdefender_print_group('Debug logging', array('feedDebug',
+                airdefender_row('adDebugRow', '', "<span class='form-text' id='adDebugNote'></span>"))); ?></div>
         </div>
         <div class="tab-pane fade" id="ad-dz" role="tabpanel" aria-labelledby="ad-dz-tab">
             <?php airdefender_print_group('DeadZones', array('deadZonesEnabled', 'deadZonesWhen')); ?>
@@ -997,6 +1000,31 @@ HTML
 
     /* Called by FPP's setting helpers after each save. */
     window.airdefenderSettingSaved = function () { refresh(); };
+
+    /* ---------- Debug logging: Detailed feed logging turns itself off at the time picked ---------- */
+    (function () {
+        var sel = $id('feedDebug');
+        if (!sel) { return; }
+        function until() { return parseInt(setting('feedDebugUntil', '0'), 10) || 0; }
+        function note() {
+            var u = until(), on = u * 1000 > Date.now();
+            var n = $id('adDebugNote');
+            if (n) {
+                n.textContent = on ? 'On until ' + new Date(u * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+                    + ', then it turns itself off.' : 'Off.';
+            }
+            if (!on && sel.value !== 'off') { sel.value = 'off'; }   // it has run out: show it as off
+        }
+        sel.addEventListener('change', function () {
+            var now = Date.now(), t = 0;
+            if (sel.value === '1h') { t = now + 3600e3; }
+            else if (sel.value === '24h') { t = now + 86400e3; }
+            else if (sel.value === 'noon') { var d = new Date(now); d.setDate(d.getDate() + 1); d.setHours(12, 0, 0, 0); t = d.getTime(); }
+            save('feedDebugUntil', Math.round(t / 1000)).done(note);
+        });
+        note();
+        setInterval(note, 30000);
+    })();
 
     /* ---------- Ignore areas (Limits) ---------- */
     var ig = { areas: [], editing: null, corners: [], map: null, layers: null, planes: null, timer: null, loading: null };

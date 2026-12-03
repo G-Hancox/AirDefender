@@ -46,8 +46,7 @@
                 "distanceNM",
                 "altitudeThresholdFt",
                 "countGroundAircraft",
-                "clearDelaySec",
-                "fetchInterval"
+                "clearDelaySec"
             ]
         },
         "airdefenderPredict": {
@@ -70,7 +69,8 @@
                 "adsbSourceUrl",
                 "receiverAddress",
                 "feedFallback",
-                "feedDownSafe"
+                "feedDownSafe",
+                "fetchInterval"
             ]
         },
         "airdefenderDeadZones": {
@@ -78,6 +78,12 @@
             "settings": [
                 "deadZonesEnabled",
                 "deadZonesWhen"
+            ]
+        },
+        "airdefenderDebug": {
+            "description": "Debug logging",
+            "settings": [
+                "feedDebug"
             ]
         }
     },
@@ -340,6 +346,18 @@
             "tip": "Off unless you tick it. The aircraft holding the heads closed leaves an orange track on the dashboard's radar (Detailed view): a dashed orange line showing the last 5 minutes up to where it is now, so you can see where it came from and where it went. Only that aircraft has a track, so a busy sky stays readable: if another takes over, the old track clears and the new one starts. It clears at the all clear. Kept with the radar's other data, in memory where FPP allows it, so it adds no SD card writes of its own.",
             "type": "checkbox",
             "default": "0"
+        },
+        "feedDebug": {
+            "description": "Detailed feed logging",
+            "tip": "For troubleshooting the flight data. Normally the log only says why a service missed when it matters (a switch to the backup, or no service answering), plus a one-line summary every 10 minutes when anything missed. Turn this on and every missed answer is logged as it happens, with why (timed out, too many requests, the service's server down...). It turns itself off at the time you pick, so it can't be left writing to the SD card all season. The dashboard's Sky box says <b>detailed logging</b> while it's on.",
+            "type": "select",
+            "options": {
+                "Off": "off",
+                "1 hour": "1h",
+                "Until noon tomorrow": "noon",
+                "24 hours": "24h"
+            },
+            "default": "off"
         }
     }
 }

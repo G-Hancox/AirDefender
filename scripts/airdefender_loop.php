@@ -475,6 +475,15 @@ $lastFetchOkAt = null;
 $aircraftCount = null;
 $lastFeedKey = '';
 $feedWasDown = false;
+// Why the flight data services missed (airdefender_feed_reason), counted in memory and written as one line every
+// AIRDEFENDER_FEED_SUMMARY_SEC, only when something went wrong (easy on the SD card). Detailed feed logging (Settings,
+// Warnings & logs; it turns itself off) also logs each miss as it happens.
+const AIRDEFENDER_FEED_SUMMARY_SEC = 600;
+$feedMisses = [];            // label => [reason => count]
+$feedDownCloses = 0;         // times the heads closed because neither service answered
+$feedSummaryAt = time() + AIRDEFENDER_FEED_SUMMARY_SEC;
+$debugUntil = 0;             // Detailed feed logging is on until then
+$debugWasOn = false;
 $startedAt = time();
 $masterAddress = null;       // address in use (manual or found)
 $masterLookupAt = 0;         // when we last looked it up
@@ -544,6 +553,18 @@ while (true) {
         $tickedSlot = '';
         $tickedName = '';
     }
+    // Detailed feed logging: on until the time saved in Settings (it turns itself off).
+    $wasDebugUntil = $debugUntil;
+    $debugUntil = (int) airdefender_setting($settings, 'feedDebugUntil', '0');
+    $debugOn = $debugUntil > $now;
+    if ($debugOn && $debugUntil !== $wasDebugUntil) {
+        airdefender_log('Detailed feed logging on until ' . date('g:i A', $debugUntil)
+            . (date('Y-m-d', $debugUntil) !== date('Y-m-d', $now) ? ' ' . date('D', $debugUntil) : '')
+            . ': every missed answer from the flight data is logged, with why.');
+    } elseif (!$debugOn && $debugWasOn) {
+        airdefender_log('Detailed feed logging off.');
+    }
+    $debugWasOn = $debugOn;
     [$feedTemplate, $feedNote] = airdefender_effective_feed((string) airdefender_setting($settings, 'adsbSourceUrl', ''));
     $receiverAddress = trim((string) ($settings['receiverAddress'] ?? ''));
     $backupTemplate = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0')) ? airdefender_feed_backup($feedTemplate) : null;
@@ -643,7 +664,7 @@ while (true) {
     if ($detecting && $now >= $nextFetchAt) {
         $nextFetchAt = $now + $fetchInterval;
 
-        $fetchOne = function (string $template) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm): array {
+        $fetchOneRaw = function (string $template) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm): array {
             if ($template === AIRDEFENDER_FEED_RECEIVER) {
                 $before = $receiverUrl;
                 [$got, $err] = airdefender_fetch_receiver($receiverAddress, $receiverUrl);
@@ -658,6 +679,20 @@ while (true) {
                 ? airdefender_fetch_feed($u, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4)
                 : airdefender_fetch_feed($u, 0, AIRDEFENDER_ONLINE_TIMEOUT_SEC);
             return [$got, $err, $u];
+        };
+        // Every miss is counted for the summary, and logged as it happens with Detailed feed logging on.
+        $fetchOne = function (string $template) use ($fetchOneRaw, &$feedMisses, $debugUntil, $now): array {
+            $t0 = microtime(true);
+            $r = $fetchOneRaw($template);
+            if ($r[0] === null) {
+                $label = airdefender_feed_label($template);
+                $why = airdefender_feed_reason((string) $r[1]);
+                $feedMisses[$label][$why] = ($feedMisses[$label][$why] ?? 0) + 1;
+                if ($debugUntil > $now) {
+                    airdefender_log("Detailed feed logging: {$label} missed, {$why} (" . sprintf('%.1f', microtime(true) - $t0) . " s).");
+                }
+            }
+            return $r;
         };
         // The chosen service, asked again at once after a quick miss (not after a timeout, or "too many requests").
         $askPrimary = function (bool $retry) use ($fetchOne, $feedTemplate): array {
@@ -695,7 +730,7 @@ while (true) {
                         $parked = true;
                         $primaryGood = 0;
                         $probeAt = $now + AIRDEFENDER_PRIMARY_PROBE_SEC;
-                        $why = explode(';', (string) $err)[0];   // the reason, without the advice
+                        $why = airdefender_feed_reason((string) $err);   // the reason, in a few words
                         airdefender_log("{$feedLabel} missed {$missed} of its last " . count($primaryLast) . " checks ({$why}), so Air Defender is using "
                             . airdefender_feed_label($backupTemplate) . " and asking {$feedLabel} every "
                             . AIRDEFENDER_PRIMARY_PROBE_SEC . " s; it goes back once {$feedLabel} answers "
@@ -749,7 +784,12 @@ while (true) {
         if ($planes === null) {
             $feedError = $errors[$feedTemplate] ?? reset($errors);
             if ($backupTemplate !== null && isset($errors[$backupTemplate])) {
-                $feedError .= "; the backup, " . airdefender_feed_label($backupTemplate) . ", did not answer either";
+                // Why each one missed, in a few words.
+                $feedError = (isset($errors[$feedTemplate])
+                        ? airdefender_feed_label($feedTemplate) . ': ' . airdefender_feed_reason((string) $errors[$feedTemplate]) . '; '
+                        : '')
+                    . "the backup, " . airdefender_feed_label($backupTemplate) . ", did not answer either: "
+                    . airdefender_feed_reason((string) $errors[$backupTemplate]);
             }
         } else {
             $feedError = null;
@@ -851,6 +891,29 @@ while (true) {
     );
     $masterName = $masterAddress ?? 'Player';
 
+    // The flight data summary: what missed in the last AIRDEFENDER_FEED_SUMMARY_SEC, and why, only if anything did.
+    if ($now >= $feedSummaryAt) {
+        if ($feedMisses !== [] || $feedDownCloses > 0) {
+            $parts = [];
+            foreach ($feedMisses as $label => $whys) {
+                arsort($whys);
+                $bits = [];
+                foreach ($whys as $why => $n) {
+                    $bits[] = "{$n} {$why}";
+                }
+                $parts[] = "{$label} missed " . array_sum($whys) . ' (' . implode(', ', $bits) . ')';
+            }
+            if ($feedDownCloses > 0) {
+                $parts[] = "the heads closed {$feedDownCloses} time" . ($feedDownCloses === 1 ? '' : 's')
+                    . " because no service answered";
+            }
+            airdefender_log('Flight data, last ' . (int) round(AIRDEFENDER_FEED_SUMMARY_SEC / 60) . ' min: ' . implode('; ', $parts) . '.');
+        }
+        $feedMisses = [];
+        $feedDownCloses = 0;
+        $feedSummaryAt = $now + AIRDEFENDER_FEED_SUMMARY_SEC;
+    }
+
     /* --- decide --- */
     $wasSafe = $safe;
     $lostNow = $role !== 'remote' && $lostPlane !== null && $lostUntil > $now;
@@ -913,6 +976,9 @@ while (true) {
         $safe = true;
         $reason = 'feed-down';
         $event = "ADS-B feed is down and Close Heads If Feed Is Down is on, so heads stay closed until it answers";
+        if (!$wasSafe) {
+            $feedDownCloses++;
+        }
     } elseif ($detecting && !$firstCheckDone) {
         // Checking has just started: a show started by hand gets no 2 minutes
         // of checking beforehand, so the heads wait for the first answer
@@ -1026,6 +1092,7 @@ while (true) {
         'aircraftCount' => $aircraftCount,
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
         'feedOnBackup' => $onBackup,
+        'feedDebugUntil' => $debugOn ? $debugUntil : 0,
         'feedChosen' => airdefender_feed_label($feedTemplate),
         'nearby' => $role === 'master' && $detecting ? $nearby : [],
         'tracks' => $role === 'master' && $detecting && $tracks && $lat !== null ? airdefender_tracks_report($tracks, $lat, $lon) : [],

@@ -194,13 +194,17 @@ function airdefender_parse_aircraft($data): array
  */
 function airdefender_fetch_feed(string $url, int $maxAgeSec = 0, int $timeout = 8): array
 {
-    [$status, $body] = airdefender_http($url, [
+    [$status, $body, $why] = airdefender_http($url, [
         'timeout' => $timeout,
         'header' => "User-Agent: FPP-AirDefender\r\nAccept: application/json\r\n",
     ]);
 
+    if ($status >= 520 && $status <= 526) {
+        // Cloudflare's own codes: it answered, but the service's server behind it didn't.
+        return [null, "ADS-B feed answered HTTP {$status} (its server isn't answering Cloudflare)"];
+    }
     if ($body === false || $body === '') {
-        return [null, "No answer from the ADS-B feed"];
+        return [null, "No answer from the ADS-B feed (" . ($why ?? 'no answer') . ")"];
     }
     if ($status === 401 || $status === 403) {
         return [null, "ADS-B feed refused the request (HTTP {$status}); it may need an account now. Pick another service in Settings"];
@@ -230,4 +234,25 @@ function airdefender_fetch_feed(string $url, int $maxAgeSec = 0, int $timeout = 
         return [null, "That address answered, but not with aircraft data"];
     }
     return [airdefender_parse_aircraft($json), null];
+}
+
+/*
+ * A feed error in a few words, for the log's summaries and "neither answered" lines: the reason, without the advice
+ * after it ("No answer from the ADS-B feed (timed out after 4 s)" -> "timed out after 4 s").
+ */
+function airdefender_feed_reason(string $err): string
+{
+    if (preg_match('/^No answer from the ADS-B feed \((.+)\)$/', $err, $m)) {
+        return $m[1];
+    }
+    if (strpos($err, 'HTTP 429') !== false) {
+        return 'too many requests (HTTP 429)';
+    }
+    if (preg_match('/HTTP (\d{3})( \([^)]*\))?/', $err, $m)) {
+        return 'HTTP ' . $m[1] . ($m[2] ?? '');
+    }
+    if (strpos($err, 'valid JSON') !== false || strpos($err, 'not with aircraft data') !== false) {
+        return 'answered with something that isn\'t flight data';
+    }
+    return trim(explode(';', $err)[0]);
 }

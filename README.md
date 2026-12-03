@@ -102,7 +102,7 @@ with the new code by itself. **Release Notes** in Plugin Manager shows the chang
    **Imported** with their channels locked (switch to Manual to change them), and **Reorder** puts them in the order
    you like. Then enter the **shutter channel** from the fixture's DMX chart (for example 7) and the **closed**
    value (often 0). The row shows the FPP channel it works out, for example `→ FPP ch 82454`.
-4. **When & where:** press **Check it on a map** and make sure the pin is on **your show**, not just your town (see
+4. **Where & when:** press **Check it on a map** and make sure the pin is on **your show**, not just your town (see
    [Check your location](#check-your-location)). Then press **Look it up** beside **Show elevation** so heights are
    measured from your show.
 5. **Flight data:** press **Test connection**. You should see `OK · N aircraft nearby`.
@@ -119,15 +119,15 @@ say so) and takes effect within a second; no restart is needed.
 | Tab | What's there |
 |---|---|
 | **General** | Enable Air Defender; **Role** (Player or Remote, starting from FPP's own mode); on a Remote, the Player's address and UI password. |
+| **Where & when** | The show location and its elevation, and **Check for aircraft during** (all scheduled shows, or only selected playlists) with the playlist list. |
+| **Flight data** | The service (or your own receiver's address), **Test connection**, how often to check (1 to 15 s for your own receiver, 5 to 15 s for an online service), an optional backup service (also for your own receiver), and **Close heads if the feed is down**. |
 | **Moving heads** | Up to 8 heads: name, model or manual start channel, shutter channel in the fixture, closed value. |
-| **When & where** | **Check for aircraft during** (all scheduled shows, or only selected playlists) with the playlist list, the show location and its elevation. |
-| **Flight data** | The service (or your own receiver's address), **Test connection**, an optional backup service (also for your own receiver), and **Close heads if the feed is down**. |
-| **Limits** | Distance (1 to 15 NM), altitude (ft), hold after the aircraft leaves, and how often to check (1 to 15 s for your own receiver, 5 to 15 s for an online service). |
+| **Limits** | Distance (1 to 15 NM), altitude (ft), hold after the aircraft leaves, and Ignore areas. |
 | **Predictive tracking** | Watch aircraft heading in and close the heads early for them (see [Predictive tracking](#predictive-tracking-optional-off-by-default)). |
-| **Warnings** | A tick for each FPP warning you want (see [FPP warnings](#fpp-warnings)). |
 | **DeadZones** | Optional: see [DeadZones](#deadzones-optional). |
+| **Warnings & logs** | A tick for each FPP warning you want (see [FPP warnings](#fpp-warnings)), and **Debug logging** (see [Why the flight data missed](#why-the-flight-data-missed)). |
 
-On a Remote, **General**, **Moving heads**, **Warnings** and **DeadZones** are shown: the rest is set on the Player.
+On a Remote, **General**, **Moving heads**, **DeadZones** and **Warnings & logs** are shown: the rest is set on the Player.
 
 ### Picking heads by model
 
@@ -147,7 +147,7 @@ or worked out from your internet connection, and can be miles from your yard. Ev
 measured from this point: which aircraft are within your distance, and the ground elevation that heights are
 measured from. If it's off by a few miles, planes right over your show can count as outside your limits.
 
-1. Open **Settings → When & where** and press **Check it on a map**.
+1. Open **Settings → Where & when** and press **Check it on a map**.
 2. Zoom in: the pin should be on your property.
 3. If it isn't, turn off **Use FPP's location** and enter your show's latitude and longitude. (In Google Maps,
    right-click your yard and click the numbers at the top of the menu to copy them.) Or fix the location in FPP's
@@ -171,7 +171,7 @@ the show once it is set.
 Air Defender only checks while there's a show to protect. Outside those times it is on **Standby**: it sends nothing
 to the flight-data service and leaves the shutters to the show. It keeps checking for 10 seconds after a show seems to
 stop, so the moment FPP switches songs (a Remote Falcon request going on, say) never lets the heads go.
-**Check for aircraft during** (on **When & where**) has two choices:
+**Check for aircraft during** (on **Where & when**) has two choices:
 
 - **All scheduled shows** (the default): checks during every scheduled show, starting **2 minutes before** each one
   so the heads are already protected when the lights come on.
@@ -230,7 +230,7 @@ each aircraft's speed, direction and climb and how old its position is, whether 
 
 ### How often to check
 
-**Check every** (Limits) is 1 to 15 seconds for **your own receiver** (on your network or on this FPP): it updates
+**Check every** (Flight data) is 1 to 15 seconds for **your own receiver** (on your network or on this FPP): it updates
 every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an older Pi running a big show, since
 reading the receiver's list of everything it hears is the costly part). **Online services** are asked no more than
 every 5 seconds, whatever it's set to, since they limit how often they're asked; if your receiver stops answering and
@@ -337,7 +337,7 @@ arrows), then press the lock again to save it.
 ## FPP warnings
 
 Air Defender can add a warning to FPP's **Status/Control → Status** page (FPP shows its warnings there), and it goes away by itself once it no longer applies.
-Tick the ones you want on the **Warnings** tab. On by default, because they mean the heads aren't protected:
+Tick the ones you want on the **Warnings & logs** tab. On by default, because they mean the heads aren't protected:
 
 - **No flight data for 2 minutes** during a show (on a Remote: **can't reach the Player for 2 minutes**). It says
   whether the heads are closed for it (**Close heads if the feed is down**).
@@ -393,6 +393,21 @@ night. The settings page shows the estimate as you change it.
 
 airplanes.live is no longer offered: its API now refuses requests without an account. A saved airplanes.live setting
 is switched to the default automatically.
+
+### Why the flight data missed
+
+When a service doesn't answer, the log says why, in a few words: **timed out after 4 s**, **too many requests (HTTP
+429)**, **HTTP 521 (its server isn't answering Cloudflare)**, **name lookup failed (DNS)**, **connection refused**,
+and so on. You see it when it matters: a switch to the backup, and when no service answered, with why each one missed
+(*adsb.fi: timed out after 4 s; the backup, adsb.lol, did not answer either: too many requests (HTTP 429)*). Every
+10 minutes, only if anything missed, one line sums it up:
+
+> *Flight data, last 10 min: adsb.fi missed 18 (14 timed out after 4 s, 4 HTTP 521); adsb.lol missed 3 (3 too many
+> requests (HTTP 429)); the heads closed 1 time because no service answered.*
+
+For more, **Debug logging** on the **Warnings & logs** tab has **Detailed feed logging**: every missed answer is logged
+as it happens, with why. Pick 1 hour, until noon tomorrow or 24 hours; it turns itself off then, so it can't be left
+writing to the SD card all season, and the dashboard's Sky box says **detailed logging** while it's on.
 
 ### Using your own ADS-B receiver
 
