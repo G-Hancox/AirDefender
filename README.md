@@ -373,16 +373,19 @@ Air Defender asks a free community ADS-B service for the aircraft near your show
 | Service | Limits | Notes |
 |---|---|---|
 | **adsb.fi** (default) | Published: 1 request a second | Personal, non-commercial use. Data from [adsb.fi](https://adsb.fi). |
+| **airplanes.live** | Published: 1 request a second | Personal, non-commercial use, no uptime promise. Data from [airplanes.live](https://airplanes.live). |
 | **adsb.lol** | None published; some users report about 500 a day | Data from [adsb.lol](https://adsb.lol) under the ODbL. |
 | **Your receiver on your network** | None | Your own ADS-B receiver on another Pi; nothing goes to the internet. See below. |
 | **Receiver on this FPP** (tar1090 / dump1090-fa) | None | A receiver running on the FPP itself (not recommended; see below). |
 
-Turn on **Use a backup service** (it is off until you do, since it means the backup service is also sent your
-location) and, if the chosen one refuses, limits or doesn't answer, Air Defender asks the backup in the same check,
-so there's no gap. adsb.fi and adsb.lol back each other up, and your own receiver falls back on adsb.fi: you keep
+Turn on **Use a backup service** (it is off until you do, since it means a backup service is also sent your
+location) and, if the chosen one refuses, limits or doesn't answer, Air Defender asks the backups in the same check,
+so there's no gap. adsb.fi, airplanes.live and adsb.lol back each other up (adsb.lol last), and your own receiver
+falls back on adsb.fi, then airplanes.live: you keep
 your receiver's speed and low-level coverage, with the internet as a safety net if its power, SD card or Wi-Fi fails.
-The chosen one is always asked first: a quick miss is asked again at once, and if it still doesn't answer, the backup
-is used for that one check only (an online service that hasn't answered in 4 seconds counts as a miss). Once it has
+The chosen one is always asked first: a quick miss is asked again at once, and if it still doesn't answer, a backup
+is used for that one check only (an online service that hasn't answered in 4 seconds counts as a miss). If none of
+them answers and the chosen one timed out, it is asked once more on a fresh connection (a hang is usually gone a second later). Once it has
 missed 3 of its last 5 checks, Air Defender stays on the backup; it asks
 the chosen one every 20 seconds and goes back once it answers twice in a row, so it gets back quickly without
 bouncing back to one that keeps dropping out. With the backup off, your own
@@ -399,7 +402,8 @@ is switched to the default automatically.
 When a service doesn't answer, the log says why, in a few words: **timed out after 4 s**, **too many requests (HTTP
 429)**, **HTTP 521 (its server isn't answering Cloudflare)**, **name lookup failed (DNS)**, **connection refused**,
 and so on. You see it when it matters: a switch to the backup, and when no service answered, with why each one missed
-(*adsb.fi: timed out after 4 s; the backup, adsb.lol, did not answer either: too many requests (HTTP 429)*). Every
+(*No service answered (adsb.fi: timed out after 4 s; airplanes.live: HTTP 503, with nothing; adsb.lol: too many
+requests (HTTP 429))*). Every
 10 minutes, only if anything missed, one line sums it up:
 
 > *Flight data, last 10 min: adsb.fi missed 18 (14 timed out after 4 s, 4 HTTP 521); adsb.lol missed 3 (3 too many
@@ -440,7 +444,8 @@ receiver lists every aircraft it hears and Air Defender works out which are near
 
 Air Defender only accepts addresses on your home network. If the receiver's decoder stops while its web page keeps
 running, its data goes stale: Air Defender notices after 2 minutes and treats it like a feed that isn't answering.
-Turn on **Close heads if the feed is down** if you want the heads closed whenever that happens.
+Turn on **Close heads if the feed is down** if you want the heads closed whenever that happens: once nothing has
+answered for 15 seconds, so one missed check doesn't flash them.
 
 | Test connection says | What to do |
 |---|---|
@@ -456,7 +461,7 @@ uses.
 ## Privacy
 
 - Your **show's location**, rounded to about 1 km, and search radius go to the flight-data service you pick
-  (adsb.fi, adsb.lol, or nowhere with your own receiver), only while Air Defender is checking. Air Defender works
+  (adsb.fi, airplanes.live, adsb.lol, or nowhere with your own receiver), only while Air Defender is checking. Air Defender works
   out each aircraft's distance from your exact location itself. The search radius is your distance limit plus 1 NM, or
   2.5 times the limit plus 1 NM with **Radar shape** set to **Fill the card** (so its corners show real traffic); only
   the radar uses anything past your limit. Your own receiver is only asked for its aircraft list.

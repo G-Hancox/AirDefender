@@ -40,7 +40,8 @@ function airdefender_http(string $url, array $httpOptions): array
     if (!empty($meta['timed_out'])) {
         return [$status, false, 'timed out after ' . airdefender_http_secs($timeout)];
     }
-    return [$status, $body === false ? false : $body, $body === false || $body === '' ? 'answered with nothing' : null];
+    return [$status, $body === false ? false : $body,
+        $body === false || $body === '' ? ($status > 0 ? "answered HTTP {$status} with nothing" : 'answered with nothing') : null];
 }
 
 function airdefender_http_secs(float $s): string

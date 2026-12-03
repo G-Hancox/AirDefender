@@ -2,6 +2,21 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **airplanes.live**, a third free community service (published limit: 1 request a second). Pick it as your service,
+  or, with **Use a backup service** on, it backs up adsb.fi and adsb.lol: each service is backed up by the other two,
+  adsb.lol last; your own receiver falls back on adsb.fi, then airplanes.live.
+- **One more try when nothing answers.** Logs from a flaky afternoon showed that when adsb.fi and its backup both
+  missed, adsb.fi almost always answered a second later. Now, if no service answers, the chosen one is asked once more
+  on a fresh connection, when it timed out (if the check has time left).
+- **Close heads if the feed is down waits 15 seconds.** It closes the heads once nothing has answered for 15 seconds,
+  instead of on the first missed check, so a single miss doesn't flash them. An aircraft already near when the feed
+  stopped still keeps them closed, as before.
+- **The real code when a service answers with nothing**, e.g. *HTTP 503, with nothing*, and "too many requests"
+  (HTTP 429) is recognised even with no body. When no service answers, the log lists why each one missed:
+  *No service answered (adsb.fi: timed out after 4 s; airplanes.live: ...; adsb.lol: ...)*.
+
 ## 1.16.0 (2026-12-03)
 
 - **The log says why the flight data missed.** Instead of just "No answer from the ADS-B feed": *timed out after 4 s*,

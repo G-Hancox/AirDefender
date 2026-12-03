@@ -203,14 +203,18 @@ function airdefender_fetch_feed(string $url, int $maxAgeSec = 0, int $timeout = 
         // Cloudflare's own codes: it answered, but the service's server behind it didn't.
         return [null, "ADS-B feed answered HTTP {$status} (its server isn't answering Cloudflare)"];
     }
-    if ($body === false || $body === '') {
-        return [null, "No answer from the ADS-B feed (" . ($why ?? 'no answer') . ")"];
-    }
+    // The status first: a refusal or "too many requests" often comes with no body at all.
     if ($status === 401 || $status === 403) {
         return [null, "ADS-B feed refused the request (HTTP {$status}); it may need an account now. Pick another service in Settings"];
     }
     if ($status === 429) {
         return [null, "ADS-B feed says too many requests (HTTP 429); raise the fetch interval in Settings"];
+    }
+    if ($body === false || $body === '') {
+        if ($status !== 0 && $status !== 200) {
+            return [null, "ADS-B feed answered HTTP {$status} with nothing"];
+        }
+        return [null, "No answer from the ADS-B feed (" . ($why ?? 'no answer') . ")"];
     }
     if ($status !== 0 && $status !== 200) {
         return [null, "ADS-B feed answered HTTP {$status}"];
@@ -247,6 +251,9 @@ function airdefender_feed_reason(string $err): string
     }
     if (strpos($err, 'HTTP 429') !== false) {
         return 'too many requests (HTTP 429)';
+    }
+    if (preg_match('/HTTP (\d{3}) with nothing/', $err, $m)) {
+        return 'HTTP ' . $m[1] . ', with nothing';
     }
     if (preg_match('/HTTP (\d{3})( \([^)]*\))?/', $err, $m)) {
         return 'HTTP ' . $m[1] . ($m[2] ?? '');
