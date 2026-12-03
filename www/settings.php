@@ -1010,8 +1010,10 @@ HTML
             var u = until(), on = u * 1000 > Date.now();
             var n = $id('adDebugNote');
             if (n) {
-                n.textContent = on ? 'On until ' + new Date(u * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-                    + ', then it turns itself off.' : 'Off.';
+                // Only while it's on: when it turns itself off. Nothing under it when off.
+                n.textContent = on ? 'Until ' + new Date(u * 1000).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+                var row = $id('adDebugRow');
+                if (row) { row.classList.toggle('d-none', !on); }
             }
             if (!on && sel.value !== 'off') { sel.value = 'off'; }   // it has run out: show it as off
         }
