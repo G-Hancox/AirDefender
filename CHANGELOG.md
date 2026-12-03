@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.17.0 (2026-12-03)
 
 - **airplanes.live**, a third free community service (published limit: 1 request a second). Pick it as your service,
   or, with **Use a backup service** on, it backs up adsb.fi and adsb.lol: each service is backed up by the other two,
