@@ -373,15 +373,16 @@ Air Defender asks a free community ADS-B service for the aircraft near your show
 | Service | Limits | Notes |
 |---|---|---|
 | **adsb.fi** (default) | Published: 1 request a second | Personal, non-commercial use. Data from [adsb.fi](https://adsb.fi). |
-| **airplanes.live** | Published: 1 request a second | Personal, non-commercial use, no uptime promise. Data from [airplanes.live](https://airplanes.live). |
-| **adsb.lol** | None published; some users report about 500 a day | Data from [adsb.lol](https://adsb.lol) under the ODbL. |
+| **airplanes.live** (feeders only) | Published: 1 request a second | Since August 2026 it only answers people who feed it a receiver; everyone else gets HTTP 403. Personal, non-commercial use. Data from [airplanes.live](https://airplanes.live). |
+| **adsb.lol** | None published; reported as about 500 a day per address, tighter when it's busy | Data from [adsb.lol](https://adsb.lol) under the ODbL. |
 | **Your receiver on your network** | None | Your own ADS-B receiver on another Pi; nothing goes to the internet. See below. |
 | **Receiver on this FPP** (tar1090 / dump1090-fa) | None | A receiver running on the FPP itself (not recommended; see below). |
 
 Turn on **Use a backup service** (it is off until you do, since it means a backup service is also sent your
 location) and, if the chosen one refuses, limits or doesn't answer, Air Defender asks the backups in the same check,
-so there's no gap. adsb.fi, airplanes.live and adsb.lol back each other up (adsb.lol last), and your own receiver
-falls back on adsb.fi, then airplanes.live: you keep
+so there's no gap. adsb.fi and adsb.lol back each other up; airplanes.live and your own receiver fall back on
+adsb.fi, then adsb.lol (airplanes.live is never a backup, since it only answers feeders). A service that refuses
+(HTTP 403) isn't asked again for 30 minutes: you keep
 your receiver's speed and low-level coverage, with the internet as a safety net if its power, SD card or Wi-Fi fails.
 The chosen one is always asked first: a quick miss is asked again at once, and if it still doesn't answer, a backup
 is used for that one check only (an online service that hasn't answered in 4 seconds counts as a miss). If none of
@@ -394,16 +395,15 @@ receiver never sends anything to an online service.
 The number of requests is your check interval over the time it checks: at 10 seconds, about 1,800 for a 5-hour show
 night. The settings page shows the estimate as you change it.
 
-airplanes.live is no longer offered: its API now refuses requests without an account. A saved airplanes.live setting
-is switched to the default automatically.
+**airplanes.live** only answers people who feed it a receiver (since August 2026; anyone else gets HTTP 403). Pick it
+only if your own receiver feeds airplanes.live; otherwise stay on adsb.fi.
 
 ### Why the flight data missed
 
 When a service doesn't answer, the log says why, in a few words: **timed out after 4 s**, **too many requests (HTTP
 429)**, **HTTP 521 (its server isn't answering Cloudflare)**, **name lookup failed (DNS)**, **connection refused**,
 and so on. You see it when it matters: a switch to the backup, and when no service answered, with why each one missed
-(*No service answered (adsb.fi: timed out after 4 s; airplanes.live: HTTP 503, with nothing; adsb.lol: too many
-requests (HTTP 429))*). Every
+(*No service answered (adsb.fi: timed out after 4 s; adsb.lol: too many requests (HTTP 429))*). Every
 10 minutes, only if anything missed, one line sums it up:
 
 > *Flight data, last 10 min: adsb.fi missed 18 (14 timed out after 4 s, 4 HTTP 521); adsb.lol missed 3 (3 too many

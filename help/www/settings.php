@@ -58,7 +58,7 @@ as you change it (a note pops up to say so) and takes effect within a second; FP
 
 <h3>Flight data</h3>
 <ul>
-    <li><b>Service</b>: <b>adsb.fi</b> (the default), <b>airplanes.live</b> and <b>adsb.lol</b> are free community services for personal,
+    <li><b>Service</b>: <b>adsb.fi</b> (the default) and <b>adsb.lol</b> are free community services (<b>airplanes.live</b> too, but it only answers people who feed it a receiver) for personal,
         non-commercial use, and are sent your show's location, rounded to about 1 km (with the search radius widened
         by 1 NM to make up for it; Air Defender works out distances from your exact location itself). <b>Your receiver on your network</b> reads your own ADS-B
         receiver (a Pi running ADSB.im, PiAware, or readsb/dump1090 with tar1090): enter its IP address or name in
@@ -68,8 +68,8 @@ as you change it (a note pops up to say so) and takes effect within a second; FP
         itself (not recommended: it takes CPU from the show). The README explains what a receiver needs.</li>
     <li><b>Use a backup service</b>: off until you turn it on, because it means the backup service is also sent
         your show's location while it is used. When on, if your chosen service does not answer, Air Defender asks the
-        others in the same check: adsb.fi, airplanes.live and adsb.lol back each other up (adsb.lol last), and your own
-        receiver falls back on adsb.fi, then airplanes.live. If none answers and your chosen one timed out, it is asked once more.
+        backup in the same check: adsb.fi and adsb.lol back each other up, and airplanes.live and your own receiver fall
+        back on adsb.fi, then adsb.lol. A service that refuses (HTTP 403) isn't asked again for 30 minutes. If none answers and your chosen one timed out, it is asked once more.
         Your chosen service is always asked first (a quick miss is asked again at once); a backup is used for one
         check at a time (no answer in 4 seconds counts as a miss), and once it has missed 3 of its last 5 checks it stays on the backup, asking your chosen one every
         20 seconds and going back once it answers twice in a row. With it off, your own

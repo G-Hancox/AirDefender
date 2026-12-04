@@ -248,7 +248,7 @@
         },
         "adsbSourceUrl": {
             "description": "Service",
-            "tip": "Free community services for personal, non-commercial use: data from adsb.fi, airplanes.live and adsb.lol. They are sent your show's location, rounded to about 1 km. Your own receiver sends nothing to the internet, unless you turn on its backup below.",
+            "tip": "Free community services for personal, non-commercial use: data from adsb.fi and adsb.lol; airplanes.live answers only people who feed it a receiver. They are sent your show's location, rounded to about 1 km. Your own receiver sends nothing to the internet, unless you turn on its backup below.",
             "type": "select",
             "default": "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}",
             "children": {
@@ -284,7 +284,7 @@
         },
         "feedFallback": {
             "description": "Use a backup service",
-            "tip": "If the chosen service stops answering or limits requests, ask the others in the same check, for that check only (no answer in 4 s is a miss), and if none answers, ask the chosen one once more. After 3 misses in its last 5 checks it stays on a backup, asks the chosen one every 20 s, and goes back once it answers twice in a row. adsb.fi, airplanes.live and adsb.lol back each other up (adsb.lol last); your own receiver falls back on adsb.fi, then airplanes.live. Off by default, because turning it on means a backup service is sent your show's location (rounded to about 1 km) while it is used.",
+            "tip": "If the chosen service stops answering or limits requests, ask the backup in the same check, for that check only (no answer in 4 s is a miss), and if nothing answers after a timeout, ask the chosen one once more. After 3 misses in its last 5 checks it stays on the backup, asks the chosen one every 20 s, and goes back once it answers twice in a row. adsb.fi and adsb.lol back each other up; airplanes.live and your own receiver fall back on adsb.fi, then adsb.lol. A service that refuses (HTTP 403) isn't asked again for 30 minutes. Off by default, because turning it on means a backup service is sent your show's location (rounded to about 1 km) while it is used.",
             "type": "checkbox",
             "default": "0"
         },

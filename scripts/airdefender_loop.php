@@ -328,6 +328,8 @@ const AIRDEFENDER_CHECK_BUDGET_SEC = 10;
 // "Close heads if the feed is down" closes them only once nothing has answered for this long, so one missed check
 // doesn't flash them (an aircraft already near still keeps them closed: feed-hold).
 const AIRDEFENDER_FEED_DOWN_GRACE_SEC = 15;
+// A service that refused (HTTP 401/403) is left alone this long.
+const AIRDEFENDER_REFUSED_SKIP_SEC = 1800;
 const AIRDEFENDER_PRIMARY_PROBE_SEC = 20;
 const AIRDEFENDER_PRIMARY_GOOD = 2;
 const AIRDEFENDER_PRIMARY_QUICK_SEC = 2.0;   // only a miss this quick is asked again at once (not a timeout)
@@ -460,6 +462,7 @@ $wasChecking = null;
 $lastWantedAt = 0;           // when checking was last wanted (for the stop grace)
 $onBackup = false;           // the last check used the backup service
 $parkedOn = null;            // the backup it's staying on
+$refusedUntil = [];          // template => until when a service that refused (HTTP 401/403) is left alone
 $parked = false;             // staying on the backup: the chosen one missed AIRDEFENDER_PRIMARY_MISSES checks in a row
 $primaryLast = [];           // the chosen service's last checks (true: answered), at most AIRDEFENDER_PRIMARY_WINDOW
 $primaryGood = 0;            // while staying on the backup, its answers in a row
@@ -686,13 +689,24 @@ while (true) {
                 : airdefender_fetch_feed($u, 0, AIRDEFENDER_ONLINE_TIMEOUT_SEC);
             return [$got, $err, $u];
         };
-        // Every miss is counted for the summary, and logged as it happens with Detailed feed logging on.
-        $fetchOne = function (string $template) use ($fetchOneRaw, &$feedMisses, $debugUntil, $now): array {
+        // Every miss is counted for the summary, and logged as it happens with Detailed feed logging on. A service that
+        // refused (HTTP 401/403: it needs an account, or, for airplanes.live, a receiver feeding it) isn't asked again
+        // for AIRDEFENDER_REFUSED_SKIP_SEC.
+        $fetchOne = function (string $template) use ($fetchOneRaw, &$feedMisses, &$refusedUntil, $debugUntil, $now): array {
+            if (($refusedUntil[$template] ?? 0) > $now) {
+                return [null, 'ADS-B feed refused the request earlier (HTTP 403); not asked again yet', null];
+            }
             $t0 = microtime(true);
             $r = $fetchOneRaw($template);
             if ($r[0] === null) {
                 $label = airdefender_feed_label($template);
                 $why = airdefender_feed_reason((string) $r[1]);
+                if (preg_match('/HTTP 40[13]\b/', (string) $r[1])) {
+                    $refusedUntil[$template] = $now + AIRDEFENDER_REFUSED_SKIP_SEC;
+                    airdefender_log("{$label} refused the request ({$why}), so it isn't asked again for "
+                        . (int) (AIRDEFENDER_REFUSED_SKIP_SEC / 60) . " minutes"
+                        . ($template === AIRDEFENDER_FEED_AIRPLANESLIVE ? ': airplanes.live only answers people who feed it a receiver.' : '.'));
+                }
                 $feedMisses[$label][$why] = ($feedMisses[$label][$why] ?? 0) + 1;
                 if ($debugUntil > $now) {
                     airdefender_log("Detailed feed logging: {$label} missed, {$why} (" . sprintf('%.1f', microtime(true) - $t0) . " s).");

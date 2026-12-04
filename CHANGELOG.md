@@ -2,6 +2,15 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.17.1 (2026-12-03)
+
+- **airplanes.live is for feeders only.** Since August 2026 its API only answers people who feed it a receiver;
+  everyone else gets HTTP 403 (1.17.0 went by its older guide). It now shows as *airplanes.live (feeders only)* and is
+  never an automatic backup: adsb.fi and adsb.lol back each other up, and airplanes.live or your own receiver fall
+  back on adsb.fi, then adsb.lol.
+- **A service that refuses isn't asked every check.** After HTTP 401/403 it's left alone for 30 minutes, with one log
+  line saying so.
+
 ## 1.17.0 (2026-12-03)
 
 - **airplanes.live**, a third free community service (published limit: 1 request a second). Pick it as your service,

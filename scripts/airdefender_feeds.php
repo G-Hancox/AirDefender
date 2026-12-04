@@ -8,10 +8,11 @@
  * setting that isn't on the list is not used.
  *
  * adsb.fi is the default because it publishes its limit (1 request a second,
- * far above what Air Defender needs); airplanes.live publishes the same limit;
- * adsb.lol publishes none, and has been reported to limit some users to about
- * 500 a day. With the backup on, each is backed up by the other two
- * (airdefender_feed_backups), adsb.lol last.
+ * far above what Air Defender needs); adsb.lol publishes none, and limits
+ * some users to about 500 a day. Since August 2026 airplanes.live only answers
+ * people who feed it a receiver (others get HTTP 403), so it's offered for
+ * feeders and is never an automatic backup. adsb.fi and adsb.lol back each
+ * other up (airdefender_feed_backups).
  */
 
 const AIRDEFENDER_FEED_ADSBFI = "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}";
@@ -28,7 +29,7 @@ function airdefender_feed_options(): array
     return [
         AIRDEFENDER_FEED_ADSBFI => 'adsb.fi (default)',
         AIRDEFENDER_FEED_ADSBLOL => 'adsb.lol',
-        AIRDEFENDER_FEED_AIRPLANESLIVE => 'airplanes.live',
+        AIRDEFENDER_FEED_AIRPLANESLIVE => 'airplanes.live (feeders only)',
         AIRDEFENDER_FEED_RECEIVER => 'Your receiver on your network',
         'http://localhost/tar1090/data/aircraft.json' => 'Receiver on this FPP (tar1090)',
         'http://localhost:8080/data/aircraft.json' => 'Receiver on this FPP (dump1090-fa)',
@@ -84,21 +85,25 @@ function airdefender_feed_url(string $template, float $lat, float $lon, float $n
 
 /*
  * The online services to fall back on, in order, when $template does not
- * answer: the other two online services (adsb.lol last), or, for a receiver of
- * your own, adsb.fi then airplanes.live. Only used with Use a backup service ticked (off by
+ * answer: adsb.fi and adsb.lol back each other up; airplanes.live or a receiver
+ * of your own falls back on adsb.fi, then adsb.lol. Only used with Use a backup service ticked (off by
  * default), so a show with a receiver that leaves it off never has its
  * location sent to an online service.
  */
 function airdefender_feed_backups(string $template): array
 {
-    $online = [AIRDEFENDER_FEED_ADSBFI, AIRDEFENDER_FEED_AIRPLANESLIVE, AIRDEFENDER_FEED_ADSBLOL];   // in this order
     if (!array_key_exists($template, airdefender_feed_options())) {
         return [];
     }
-    // The other online services (adsb.lol last); your own receiver falls back on adsb.fi, then airplanes.live.
-    return in_array($template, $online, true)
-        ? array_values(array_diff($online, [$template]))
-        : [AIRDEFENDER_FEED_ADSBFI, AIRDEFENDER_FEED_AIRPLANESLIVE];
+    // airplanes.live answers feeders only, so it's never a backup: adsb.fi and adsb.lol back each other up, and
+    // airplanes.live or your own receiver fall back on adsb.fi, then adsb.lol.
+    if ($template === AIRDEFENDER_FEED_ADSBFI) {
+        return [AIRDEFENDER_FEED_ADSBLOL];
+    }
+    if ($template === AIRDEFENDER_FEED_ADSBLOL) {
+        return [AIRDEFENDER_FEED_ADSBFI];
+    }
+    return [AIRDEFENDER_FEED_ADSBFI, AIRDEFENDER_FEED_ADSBLOL];
 }
 
 /* A short name for a feed address: the service's name, or its host. */
@@ -106,7 +111,7 @@ function airdefender_feed_label(string $template): string
 {
     $options = airdefender_feed_options();
     if (isset($options[$template])) {
-        return preg_replace('/ \(default\)$/', '', $options[$template]);
+        return preg_replace('/ \([^)]*\)$/', '', $options[$template]);   // without "(default)", "(feeders only)"...
     }
     return parse_url($template, PHP_URL_HOST) ?: 'custom feed';
 }
