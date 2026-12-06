@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.17.2 (2026-12-06)
 
 - **Fixed: log times off by hours, and events missing from Today.** If FPP couldn't answer when Air Defender started
   (at boot, before FPP's web server is up), Air Defender fell back on the system's /etc/timezone, which before FPP
