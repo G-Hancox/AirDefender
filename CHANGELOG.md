@@ -2,6 +2,16 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **Fixed: log times off by hours, and events missing from Today.** If FPP couldn't answer when Air Defender started
+  (at boot, before FPP's web server is up), Air Defender fell back on the system's /etc/timezone, which before FPP
+  10.5 isn't kept in step with FPP's Time Zone setting, and could stay on UTC until a restart. Its lines (SAFETY ON,
+  aircraft) then came out hours off from the dashboard's (tests), and evening events were dated the next day, so
+  the log's Today view didn't show them. Air Defender now uses the zone the system really runs on (/etc/localtime)
+  until FPP answers, keeps asking FPP until it has answered once, then keeps that zone. The log notes the switch. Lines already written
+  keep their old times.
+
 ## 1.17.1 (2026-12-03)
 
 - **airplanes.live is for feeders only.** Since August 2026 its API only answers people who feed it a receiver;

@@ -517,6 +517,10 @@ if (airdefender_last_event_file() !== dirname(__DIR__) . '/last_event.json') {
 
 while (true) {
     $now = time();
+    // FPP's time zone: a loop started before FPP could answer (at boot) keeps asking until FPP has answered once.
+    if (($tzNow = airdefender_apply_timezone()) !== null) {
+        airdefender_log("Using FPP's time zone, {$tzNow}, for the log and the dashboard.");
+    }
     $settings = airdefender_load_settings();
 
     $enabled = airdefender_truthy(airdefender_setting($settings, 'enabled', '0'));
