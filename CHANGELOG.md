@@ -2,6 +2,13 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.18.1 (2026-12-07)
+
+- **The Emergency close pop-up looks like FPP's own.** Same title, the same green OK button, and it opens near the
+  top of the page like FPP's pop-ups.
+- **It fits what's in it.** The box sizes itself to its contents, and the 30-second line ("No pick in 30 s: closed
+  until you open them.") stays on one line on a computer and on a phone.
+
 ## 1.18.0 (2026-12-07)
 
 - **The dashboard wakes up with the page.** While it's hidden (a background tab, a locked phone) it doesn't refresh at
