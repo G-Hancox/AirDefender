@@ -87,3 +87,28 @@ if (!function_exists('airdefender_media_dir')) {
         @file_put_contents(airdefender_log_file(), "[" . date("Y-m-d H:i:s") . "] {$message}\n", FILE_APPEND | LOCK_EX);
     }
 }
+
+/* Air Defender's own saved settings (plugin.AirDefender), read straight from the file: for the loop and the web API alike. */
+function airdefender_load_settings(): array
+{
+    $settings = [];
+    $lines = @file(airdefender_config_file(), FILE_IGNORE_NEW_LINES);
+    foreach (is_array($lines) ? $lines : [] as $line) {
+        $parts = explode('=', $line, 2);
+        if (count($parts) === 2) {
+            $settings[trim($parts[0])] = trim(trim($parts[1]), "\"' ");
+        }
+    }
+    return $settings;
+}
+
+function airdefender_setting(array $settings, string $key, $default)
+{
+    $value = $settings[$key] ?? '';
+    return $value === '' ? $default : $value;
+}
+
+function airdefender_truthy($value): bool
+{
+    return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on', 'y'], true);
+}

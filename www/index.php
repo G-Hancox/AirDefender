@@ -44,6 +44,8 @@ $airdefenderPage = array(
     'feedLabel' => airdefender_feed_label($airdefenderFeed),
     // DeadZones on: the heads card also says when one is closed because it points into a zone.
     'deadZones' => airdefender_dash_setting('deadZonesEnabled', '0') === '1',
+    // Emergency close timer on: Emergency close asks for how long (Player only).
+    'emergencyTimer' => airdefender_dash_setting('emergencyTimer', '0') === '1',
 );
 ?>
 <style>
@@ -145,6 +147,8 @@ $airdefenderPage = array(
         </div>
         <!-- Emergency close: one click closes every head until Open heads is pressed. In the banner, away from the
              everyday buttons: FPP's style until pressed, then a white Open heads on the red banner. -->
+        <!-- While an Emergency close timer runs: cancel the timer, keeping the heads closed until Open heads. -->
+        <button type="button" class="btn btn-light text-danger fw-bold border-0 ms-auto d-none" id="adEmergencyKeep">Keep closed</button>
         <button type="button" class="buttons ms-auto" id="adEmergency" aria-label="Emergency close: close every moving head and hold them closed until Open heads is pressed">
             <i class="fas fa-fw fa-hand-paper"></i> <span id="adEmergencyText">Emergency close</span></button>
     </div>
@@ -352,6 +356,30 @@ $airdefenderPage = array(
             rel="noopener">Facebook group</a></p>
     </div>
 
+    <!-- Emergency close timer on (Settings, General): how long. "Until I open them" is the default, like a thermostat hold. -->
+    <div class="modal fade" id="adEmergencyDlg" tabindex="-1" aria-labelledby="adEmergencyTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title h5" id="adEmergencyTitle"><i class="fas fa-fw fa-hand-paper"></i> Emergency close</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label" for="adEmergencyFor">Keep the heads closed</label>
+                    <select class="form-select" id="adEmergencyFor">
+                        <option value="0" selected>Until I open them</option>
+                        <?php for ($airdefenderMin = 1; $airdefenderMin <= 10; $airdefenderMin++) { echo "<option value=\"{$airdefenderMin}\">For {$airdefenderMin} min</option>"; } ?>
+                    </select>
+                    <div class="alert alert-warning small mt-3 mb-0 d-none" id="adEmergencyWarn">After the time is up, the heads go
+                        back to normal and open unless Air Defender sees an aircraft.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary text-body" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="adEmergencyGo"><i class="fas fa-fw fa-hand-paper"></i> Close heads</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <div class="modal fade" id="adLogDlg" tabindex="-1" aria-labelledby="adLogTitle" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable modal-fullscreen-sm-down">
             <div class="modal-content">
@@ -435,10 +463,12 @@ $airdefenderPage = array(
         var em = status && status.emergency;
         if (em) {
             cls = 'danger'; title = 'EMERGENCY CLOSE';
+            var emLeft = em.until ? em.until - (Date.now() / 1000 + clockOffset) : 0;
             sub = (live && !live.loopRunning)
                 ? "On, but the detection loop isn't running, so the heads may NOT be closed. Restart FPPD (or reboot)."
-                : 'All heads closed until you press Open heads \u00b7 since '
-                    + new Date(em.since * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+                : (em.until ? 'All heads closed \u00b7 back to normal in ' + fmtClock(Math.max(0, emLeft)).replace(/^0(?=\d)/, '')
+                    : 'All heads closed until you press Open heads')
+                    + ' \u00b7 since ' + new Date(em.since * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
                     + (em.from ? ' (from ' + em.from + ')' : '');
         } else if (live && !live.loopRunning) {
             cls = 'danger'; title = 'Not running';
@@ -490,7 +520,19 @@ $airdefenderPage = array(
             $id('adOverrideLeftCard').textContent = 'Manual tracking active \u00b7 ' + leftText;
         }
         hide($id('adBannerTestStop'), !(status.active && left > 0) || !!em);
-        $id('adEmergency').className = em ? 'btn btn-light text-danger fw-bold border-0 ms-auto' : 'buttons ms-auto';
+        // A running timer: Keep closed beside Open heads, and the countdown ticks every second.
+        var emTimed = !!(em && em.until);
+        hide($id('adEmergencyKeep'), !emTimed || isRemote());
+        if (emTimed && !emTick) {
+            emTick = setInterval(function () {
+                renderBanner();
+                if (status.emergency && status.emergency.until && status.emergency.until - (Date.now() / 1000 + clockOffset) < -2) { poll(); }
+            }, 1000);
+        } else if (!emTimed && emTick) {
+            clearInterval(emTick);
+            emTick = null;
+        }
+        $id('adEmergency').className = em ? 'btn btn-light text-danger fw-bold border-0' + (emTimed ? '' : ' ms-auto') : 'buttons ms-auto';
         $id('adEmergencyText').textContent = em ? 'Open heads' : 'Emergency close';
         $id('adBanner').className = 'alert alert-' + cls + ' d-flex flex-wrap align-items-center justify-content-between gap-3';
         $id('adBannerTitle').textContent = title;
@@ -1247,13 +1289,46 @@ $airdefenderPage = array(
             .catch(function (e) { toast('Could not start the test: ' + e.message, false); }));
     });
     $id('adBannerTestStop').addEventListener('click', function () { $id('adTestStop').click(); });
-    // Emergency close: closing is instant; opening asks first.
+    // Emergency close: closing is instant (or, with the timer on, one more click to pick how long); opening asks first.
+    function emergencyClose(btn, minutes) {
+        busy(btn, call('POST', 'action=emergency&on=1' + (minutes ? '&minutes=' + minutes : ''))
+            .then(function () {
+                toast(minutes ? 'Emergency close: heads closing for ' + minutes + ' min.' : 'Emergency close: heads closing.');
+                setTimeout(poll, 1500);
+            })
+            .catch(function (e) { toast('Could not close the heads: ' + e.message, false); }));
+    }
+    var emDlg = null, emTick = null;
+    $id('adEmergencyFor').addEventListener('change', function () { hide($id('adEmergencyWarn'), this.value === '0'); });
+    $id('adEmergencyGo').addEventListener('click', function () {
+        var m = parseInt($id('adEmergencyFor').value, 10) || 0;
+        if (emDlg) { emDlg.hide(); }
+        emergencyClose($id('adEmergency'), m);
+    });
     $id('adEmergency').addEventListener('click', function () {
         var on = !(status && status.emergency);
-        if (!on && !confirm('Open the moving heads again?\n\nThey go back to normal: the sequence, tests and aircraft checks.')) { return; }
-        busy(this, call('POST', on ? 'action=emergency&on=1' : 'action=emergency&on=0&confirm=open')
-            .then(function () { toast(on ? 'Emergency close: heads closing.' : 'Heads opened.'); setTimeout(poll, 1500); })
-            .catch(function (e) { toast((on ? 'Could not close the heads: ' : 'Could not open the heads: ') + e.message, false); }));
+        if (on) {
+            // The timer only on a Player with it turned on in Settings (a Remote follows its Player).
+            if (cfg.emergencyTimer && !isRemote() && window.bootstrap) {
+                $id('adEmergencyFor').value = '0';
+                hide($id('adEmergencyWarn'), true);
+                emDlg = emDlg || new bootstrap.Modal($id('adEmergencyDlg'));
+                emDlg.show();
+                return;
+            }
+            emergencyClose(this, 0);
+            return;
+        }
+        if (!confirm('Open the moving heads again?\n\nThey go back to normal: the sequence, tests and aircraft checks.')) { return; }
+        busy(this, call('POST', 'action=emergency&on=0&confirm=open')
+            .then(function () { toast('Heads opened.'); setTimeout(poll, 1500); })
+            .catch(function (e) { toast('Could not open the heads: ' + e.message, false); }));
+    });
+    // Keep closed: cancel the timer; the heads stay closed until Open heads.
+    $id('adEmergencyKeep').addEventListener('click', function () {
+        busy(this, call('POST', 'action=emergency&on=1&minutes=0')
+            .then(function () { toast('Timer cancelled: heads stay closed until you press Open heads.'); setTimeout(poll, 800); })
+            .catch(function (e) { toast('Could not cancel the timer: ' + e.message, false); }));
     });
 
     // Status and Test tabs; the last one used is remembered in this browser.

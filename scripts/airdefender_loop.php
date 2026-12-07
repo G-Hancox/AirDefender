@@ -125,30 +125,6 @@ function airdefender_log_once(string $key, ?string $message): void
 
 /* ---------- settings ---------- */
 
-function airdefender_load_settings(): array
-{
-    $settings = [];
-    $lines = @file(airdefender_config_file(), FILE_IGNORE_NEW_LINES);
-    foreach (is_array($lines) ? $lines : [] as $line) {
-        $parts = explode('=', $line, 2);
-        if (count($parts) === 2) {
-            $settings[trim($parts[0])] = trim(trim($parts[1]), "\"' ");
-        }
-    }
-    return $settings;
-}
-
-function airdefender_setting(array $settings, string $key, $default)
-{
-    $value = $settings[$key] ?? '';
-    return $value === '' ? $default : $value;
-}
-
-function airdefender_truthy($value): bool
-{
-    return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on', 'y'], true);
-}
-
 /* Show location in use, or [null, null] if there is none. */
 function airdefender_location(array $settings): array
 {
@@ -614,7 +590,7 @@ while (true) {
     [$lat, $lon] = airdefender_location($settings);
 
     $test = airdefender_test_status();
-    $emergency = airdefender_emergency();
+    $emergency = airdefender_emergency_expire(airdefender_emergency(), $now);
 
     // Only check for aircraft when there is a show to protect (When to Check),
     // unless manual tracking is on.

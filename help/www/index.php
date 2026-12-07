@@ -30,7 +30,9 @@ whether you look or not.</p>
     <li><b>Disabled</b> (grey): Air Defender is switched off in Settings.</li>
     <li><b>EMERGENCY CLOSE</b> (red): someone pressed <b>Emergency close</b> (on the right of the banner) or ran the Air Defender:
         Emergency Close command. Every head is closed and stays closed, through restarts too, until <b>Open heads</b>
-        is pressed. It overrides everything, even Air Defender being switched off.</li>
+        is pressed. It overrides everything, even Air Defender being switched off. With <b>Emergency close timer</b> on
+        (Settings, General), it can be for 1 to 10 minutes instead: the banner counts down ("back to normal in 2:41"),
+        with <b>Keep closed</b> to cancel the timer.</li>
     <li><b>Not running</b> (red): the detection loop has stopped (or has not reported in for 2 minutes). Restart FPPD
         (or reboot). A slow flight-data service does not cause this: it shows as a feed problem.</li>
 </ul>

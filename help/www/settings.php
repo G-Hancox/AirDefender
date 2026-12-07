@@ -21,6 +21,12 @@ as you change it (a note pops up to say so) and takes effect within a second; FP
     <li><b>Player's UI password</b> (Remote only): needed only if the Player has an FPP UI password. It is kept in
         its own file in FPP's plugindata folder that only the fpp user can read, and never shown. Type it and press
         <b>Save password</b>; <b>Remove</b> clears the saved one.</li>
+    <li><b>Emergency close timer</b> (Player only, off by default): off, Emergency close keeps the heads closed until
+        you press <b>Open heads</b>. On, pressing Emergency close asks how long: <b>Until I open them</b> (the default)
+        or 1 to 10 minutes. After the time is up, the heads go back to normal and open unless Air Defender sees an
+        aircraft. While a timer runs, the banner counts down, with <b>Open heads</b> and <b>Keep closed</b> (cancels
+        the timer). The end time survives a reboot; if it passed while the FPP was off, the heads go back to normal
+        when Air Defender starts. The log records the start, a change and the end.</li>
 </ul>
 <p>On a Remote, General, Moving heads, Warnings and DeadZones are shown: the rest is set on the Player.</p>
 

@@ -327,10 +327,16 @@ arrows), then press the lock again to save it.
   runs past midnight) or the **Last 7 days**, newest first, with how many times the heads closed. **Everything**
   shows the full log instead.
 - **Emergency close** (on the right of the status banner) closes every moving head at once and holds them closed until you press **Open
-  heads**, which asks first. No timer; it stays on through an FPPD restart or a reboot, and it overrides everything:
+  heads**, which asks first. It stays on through an FPPD restart or a reboot, and it overrides everything:
   tests, aircraft checks, show times, even Air Defender being switched off in Settings. Pressed on the Player, the
   Remotes close too (those with Air Defender switched on, since a switched-off Remote doesn't follow its Player). The banner turns red and says when and from where it was pressed, and the log records pressing
   and releasing it with the address it came from.
+  - **Emergency close timer** (Settings, General; Player only, off by default): pressing Emergency close asks how
+    long. **Until I open them** is the default, like a thermostat hold; 1 to 10 minutes is the other choice. After
+    the time is up the heads go back to normal and open unless Air Defender sees an aircraft (they aren't forced
+    open). The banner counts down ("back to normal in 2:41"), with **Open heads** and **Keep closed** (cancels the
+    timer). The end time survives a reboot, and if it passed while the FPP was off, the heads go back to normal at
+    startup. The log records the start, any change and the end.
 - **Clear log** deletes the Air Defender log. Otherwise it keeps everything until FPP's own log rotation trims it,
   which only happens once it reaches 10 MB.
 

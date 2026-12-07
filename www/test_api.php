@@ -32,6 +32,7 @@
  *   POST action=zones_get | zone_save | zone_delete | tilt_limit | landmark_set | realign | realign_undo | zones_import
  *                                        -> DeadZones zones (scripts/airdefender_deadzones.php)
  *   POST action=emergency&on=1 | on=0&confirm=open -> Emergency close on / off
+ *        (on=1&minutes=1..10: for that long, with Emergency close timer on; pressed again while on, minutes=0 is Keep closed)
  *   POST action=ignore_get | ignore_save&area=<json>&replaces=<name or ''> | ignore_delete&name=
  *                                        -> Ignore areas (scripts/airdefender_ignore.php)
  *   GET ...&log=today|yesterday|week&what=events|all -> log lines for View log
@@ -137,7 +138,18 @@ switch ($action) {
             echo json_encode(['error' => 'Not opened: the request did not confirm opening the heads.']);
             exit;
         }
-        if (!airdefender_emergency_set($on, (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown address'))) {
+        // A timer (1 to 10 min; Player only, with Emergency close timer on in Settings). Pressed again while on, it
+        // changes the timer: minutes=0 is Keep closed.
+        $minutes = 0;
+        if ($on && isset($_POST['minutes'])) {
+            $adSettings = airdefender_load_settings();
+            $adRole = (string) airdefender_setting($adSettings, 'nodeRole', '');
+            $adRemote = strtolower($adRole !== '' ? $adRole : airdefender_fpp_role()) === 'remote';
+            if (!$adRemote && airdefender_truthy(airdefender_setting($adSettings, 'emergencyTimer', '0'))) {
+                $minutes = (int) $_POST['minutes'];
+            }
+        }
+        if (!airdefender_emergency_set($on, (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown address'), $minutes)) {
             http_response_code(500);
             echo json_encode(['error' => 'Could not save it. Check that the plugin folder is writable.']);
             exit;

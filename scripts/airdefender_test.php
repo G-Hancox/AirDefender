@@ -239,17 +239,22 @@ function airdefender_override_stop(): void
 
 /*
  * Emergency close: every head closed until someone presses Open heads (or runs
- * the Air Defender: Emergency Close command with Off). No timer, and it survives
- * a restart or reboot (emergency.json in the plugin folder, written only when it
- * is pressed or released). It overrides everything else, even the plugin being
+ * the Air Defender: Emergency Close command with Off). It survives a restart or
+ * reboot (emergency.json in the plugin folder, written only when it is pressed,
+ * timed or released). It overrides everything else, even the plugin being
  * switched off in Settings.
+ *
+ * With "Emergency close timer" on (Settings, General; Player only), it can be
+ * given a time instead: 1 to 10 minutes, then the heads go back to normal (the
+ * loop releases it, airdefender_emergency_expire). "Until I open them" stays
+ * the default, and a timer can be cancelled (Keep closed) while it runs.
  */
 function airdefender_emergency_file(): string
 {
     return dirname(__DIR__) . "/emergency.json";
 }
 
-/* ['since' => unix time, 'from' => who pressed it], or null when it isn't on. */
+/* ['since' => unix time, 'from' => who pressed it, 'until' => when a timer ends it, or null], or null when it isn't on. */
 function airdefender_emergency(): ?array
 {
     $file = airdefender_emergency_file();
@@ -261,24 +266,54 @@ function airdefender_emergency(): ?array
     // anyway: an emergency must never be undone by a broken file. Open heads deletes it.
     $data = json_decode((string) @file_get_contents($file), true);
     if (!is_array($data) || empty($data['since'])) {
-        return ['since' => (int) (@filemtime($file) ?: time()), 'from' => 'unknown (damaged emergency.json)'];
+        return ['since' => (int) (@filemtime($file) ?: time()), 'from' => 'unknown (damaged emergency.json)', 'until' => null,
+            'minutes' => null];
     }
-    return ['since' => (int) $data['since'], 'from' => (string) ($data['from'] ?? '')];
+    $until = isset($data['until']) && is_numeric($data['until']) && (int) $data['until'] > 0 ? (int) $data['until'] : null;
+    return ['since' => (int) $data['since'], 'from' => (string) ($data['from'] ?? ''), 'until' => $until,
+        'minutes' => $until !== null ? (int) ($data['minutes'] ?? 0) : null];
 }
 
-/* Turn it on or off; true when it ends up as asked. Logged with where it came from. */
-function airdefender_emergency_set(bool $on, string $from): bool
+const AIRDEFENDER_EMERGENCY_MAX_MIN = 10;
+
+/* "for 3 min (back to normal at 9:42 PM)" */
+function airdefender_emergency_timer_text(int $minutes, int $until): string
 {
-    return airdefender_locked(airdefender_state_lock_file(), function () use ($on, $from) {
+    return "for {$minutes} min (back to normal at " . date('g:i A', $until) . ")";
+}
+
+/*
+ * Turn it on or off; true when it ends up as asked. Logged with where it came from. $minutes (1 to 10) closes them
+ * for that long; 0 is until Open heads. Pressed again while on, it changes the timer ($minutes 0 cancels it: Keep
+ * closed).
+ */
+function airdefender_emergency_set(bool $on, string $from, int $minutes = 0): bool
+{
+    $minutes = max(0, min(AIRDEFENDER_EMERGENCY_MAX_MIN, $minutes));
+    return airdefender_locked(airdefender_state_lock_file(), function () use ($on, $from, $minutes) {
         $now = airdefender_emergency();
         if ($on) {
-            if ($now !== null) {
+            $until = $minutes > 0 ? time() + $minutes * 60 : null;
+            if ($now !== null && $now['until'] === $until) {
                 return true;
             }
-            if (!airdefender_write_atomic(airdefender_emergency_file(), json_encode(['since' => time(), 'from' => $from]))) {
+            $data = ['since' => $now['since'] ?? time(), 'from' => $now !== null ? $now['from'] : $from];
+            if ($until !== null) {
+                $data['until'] = $until;
+                $data['minutes'] = $minutes;
+            }
+            if (!airdefender_write_atomic(airdefender_emergency_file(), json_encode($data))) {
                 return false;
             }
-            airdefender_event("EMERGENCY CLOSE pressed (from {$from}): all heads closed until Open heads is pressed.");
+            if ($now === null) {
+                airdefender_event("EMERGENCY CLOSE pressed (from {$from}): all heads closed "
+                    . ($until !== null ? airdefender_emergency_timer_text($minutes, $until) . ", or until Open heads is pressed."
+                        : "until Open heads is pressed."));
+            } elseif ($until === null) {
+                airdefender_event("Emergency close timer cancelled (from {$from}): heads stay closed until Open heads is pressed.");
+            } else {
+                airdefender_event("Emergency close timer set (from {$from}): " . airdefender_emergency_timer_text($minutes, $until) . ".");
+            }
             return true;
         }
         if ($now === null) {
@@ -290,4 +325,25 @@ function airdefender_emergency_set(bool $on, string $from): bool
         airdefender_event("Emergency close released (from {$from}): heads back to normal.");
         return true;
     });
+}
+
+/* The loop: an Emergency close whose timer has run out (even across a reboot) ends, and the heads go back to normal. */
+function airdefender_emergency_expire(?array $emergency, int $now): ?array
+{
+    if ($emergency === null || $emergency['until'] === null || $emergency['until'] > $now) {
+        return $emergency;
+    }
+    $ended = airdefender_locked(airdefender_state_lock_file(), function () use ($emergency) {
+        $still = airdefender_emergency();
+        if ($still === null || $still['until'] !== $emergency['until']) {
+            return false;   // opened or changed meanwhile
+        }
+        if (!@unlink(airdefender_emergency_file()) && file_exists(airdefender_emergency_file())) {
+            return false;
+        }
+        airdefender_event("Emergency close timer ended" . ($emergency['minutes'] ? " ({$emergency['minutes']} min)" : '')
+            . ": heads back to normal.");
+        return true;
+    });
+    return $ended ? null : airdefender_emergency();
 }

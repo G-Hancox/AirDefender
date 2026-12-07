@@ -8,6 +8,12 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   all, and a refresh that fails because the phone put the page to sleep no longer shows "The dashboard can't update".
   When the page is shown again, or the network comes back, it refreshes at once instead of waiting for the next timed
   refresh. A real failure while you're looking still says so, as before.
+- **Emergency close can have a timer.** A new setting, **Emergency close timer** (Settings, General; Player only, off
+  by default). With it on, pressing Emergency close asks how long: **Until I open them** (the default, as before) or
+  1 to 10 minutes. After the time is up, the heads go back to normal and open unless Air Defender sees an aircraft.
+  While it runs, the banner counts down, with **Open heads** and **Keep closed** (cancels the timer, keeping them
+  closed). The end time survives a reboot; the log records the start and the end. With the setting off, Emergency
+  close works exactly as before.
 
 ## 1.17.2 (2026-12-06)
 

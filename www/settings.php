@@ -153,6 +153,7 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
     <div class="tab-content">
         <div class="tab-pane fade show active" id="ad-general" role="tabpanel" aria-labelledby="ad-general-tab">
             <?php airdefender_print_group('Air Defender', array('enabled', 'nodeRole', $airdefenderRoleRows, 'masterAddress', $airdefenderPasswordRow, $airdefenderRemoteNote)); ?>
+            <div class="ad-player-only"><?php airdefender_print_group('Emergency close', array('emergencyTimer')); ?></div>
             <!-- The radar is the Player's (a Remote's dashboard has none), so these only show on a Player. -->
             <div class="ad-player-only"><?php airdefender_print_group('Dashboard', array('radarShape', 'radarTracks')); ?></div>
         </div>
