@@ -59,6 +59,11 @@ int main(int argc, char** argv) {
     e.setConfig(f); set(125, 75); e.process(1, frame.data(), frame.size());
     CHECK("a head that isn't set up is left alone", frame[82453] == 255);
 
+    // Tilt limits that cross would block every tilt (that head closed all show long): dropped.
+    Json::Value cross; cross["enabled"] = true; cross["heads"][0]["tiltMin"] = 200; cross["heads"][0]["tiltMax"] = 100;
+    DzConfig x = dzParseConfig(cross, CHANNELS);
+    CHECK("crossed tilt limits are dropped", x.heads.size() == 1 && x.heads[0].tiltMin == 0 && x.heads[0].tiltMax == 255);
+
     std::printf("%s (%d failed)\n", failures ? "FAILED" : "All passed", failures);
     return failures ? 1 : 0;
 }

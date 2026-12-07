@@ -2,6 +2,12 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **DeadZones can't end up closing one head all show long from crossed tilt limits.** The page already refused
+  limits that cross (the "not too low" limit above the "not too high" one), but a zones file imported or edited by
+  hand could still carry them, and that head's shutter would stay closed through every song. Now they're dropped.
+
 ## 1.18.1 (2026-12-07)
 
 - **The Emergency close pop-up looks like FPP's own.** Same title, the same green OK button, and it opens near the

@@ -109,6 +109,9 @@ if (!function_exists('airdefender_deadzones_file')) {
                 continue;
             }
             $mine = is_array($zones['heads'][(string) $n] ?? null) ? $zones['heads'][(string) $n] : [];
+            if ((float) ($mine['tiltMin'] ?? 0) >= (float) ($mine['tiltMax'] ?? 255)) {
+                unset($mine['tiltMin'], $mine['tiltMax']);   // crossed limits would close this head all show long
+            }
             $list = [];
             foreach ((is_array($mine['zones'] ?? null) ? $mine['zones'] : []) as $z) {
                 $points = [];
@@ -209,6 +212,12 @@ if (!function_exists('airdefender_zones_request')) {
             // Up to two easy-to-find spots, marked with the zones, to re-align them by next season.
             'landmarks' => [],
         ];
+        // Limits that cross would block every tilt, keeping that head's shutter closed the whole show. Setting them
+        // refuses that (and so does re-align), so this only catches an imported or hand-edited file: drop them.
+        if ($out['tiltMin'] >= $out['tiltMax']) {
+            $out['tiltMin'] = 0;
+            $out['tiltMax'] = 255;
+        }
         foreach (['1', '2'] as $slot) {
             $l = $h['landmarks'][$slot] ?? null;
             if (is_array($l) && is_numeric($l[0] ?? null) && is_numeric($l[1] ?? null)) {
@@ -261,6 +270,9 @@ if (!function_exists('airdefender_zones_request')) {
         $dy = $a2[1] - $a[1];
         if ($h['tiltMin'] > 0) { $h['tiltMin'] = max(0, min(254, $h['tiltMin'] + $dy)); }
         if ($h['tiltMax'] < 255) { $h['tiltMax'] = max(1, min(255, $h['tiltMax'] + $dy)); }
+        if ($h['tiltMin'] >= $h['tiltMax']) {
+            return [null, "Moving the tilt limit with the landmarks would make the two limits cross, which would keep this head's shutter closed all the time. Clear the tilt limit and set it again after re-aligning."];
+        }
         foreach ($slots as $slot) {
             $h['landmarks'][$slot] = $now[$slot];
         }

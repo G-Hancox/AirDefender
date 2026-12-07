@@ -59,6 +59,10 @@ inline DzConfig dzParseConfig(const Json::Value& root, long maxChannels) {
         h.tiltPerMs = dzPerMs(dzNumber(jh, "tiltSlew", 0), dzNumber(jh, "tiltRange", 0));
         h.tiltMin = dzNumber(jh, "tiltMin", 0);
         h.tiltMax = dzNumber(jh, "tiltMax", 255);
+        if (h.tiltMin >= h.tiltMax) {   // crossed limits would block every tilt: that head closed all show long
+            h.tiltMin = 0;
+            h.tiltMax = 255;
+        }
         const Json::Value& zones = jh["zones"];
         for (Json::ArrayIndex z = 0; zones.isArray() && z < zones.size() && z < 64; z++) {
             const Json::Value& jz = zones[z];
