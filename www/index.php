@@ -356,7 +356,8 @@ $airdefenderPage = array(
             rel="noopener">Facebook group</a></p>
     </div>
 
-    <!-- Emergency close timer on (Settings, General): how long. "Until I open them" is the default, like a thermostat hold. -->
+    <!-- Emergency close timer on (Settings, General): the heads are already closed; this only sets how long. "Until I
+         open them" is the default, like a thermostat hold, and is what stays if nothing is picked in 30 s. -->
     <div class="modal fade" id="adEmergencyDlg" tabindex="-1" aria-labelledby="adEmergencyTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -365,17 +366,18 @@ $airdefenderPage = array(
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label" for="adEmergencyFor">Keep the heads closed</label>
+                    <p class="fw-bold text-danger mb-2">Heads closed.</p>
+                    <label class="form-label" for="adEmergencyFor">Keep them closed</label>
                     <select class="form-select" id="adEmergencyFor">
                         <option value="0" selected>Until I open them</option>
                         <?php for ($airdefenderMin = 1; $airdefenderMin <= 10; $airdefenderMin++) { echo "<option value=\"{$airdefenderMin}\">For {$airdefenderMin} min</option>"; } ?>
                     </select>
                     <div class="alert alert-warning small mt-3 mb-0 d-none" id="adEmergencyWarn">After the time is up, the heads go
                         back to normal and open unless Air Defender sees an aircraft.</div>
+                    <div class="form-text mt-2" id="adEmergencyAuto"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary text-body" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger" id="adEmergencyGo"><i class="fas fa-fw fa-hand-paper"></i> Close heads</button>
+                    <button type="button" class="btn btn-primary" id="adEmergencyGo">OK</button>
                 </div>
             </div>
         </div>
@@ -1289,7 +1291,7 @@ $airdefenderPage = array(
             .catch(function (e) { toast('Could not start the test: ' + e.message, false); }));
     });
     $id('adBannerTestStop').addEventListener('click', function () { $id('adTestStop').click(); });
-    // Emergency close: closing is instant (or, with the timer on, one more click to pick how long); opening asks first.
+    // Emergency close: closing is instant; with the timer on, a picker then asks how long. Opening asks first.
     function emergencyClose(btn, minutes) {
         busy(btn, call('POST', 'action=emergency&on=1' + (minutes ? '&minutes=' + minutes : ''))
             .then(function () {
@@ -1298,25 +1300,46 @@ $airdefenderPage = array(
             })
             .catch(function (e) { toast('Could not close the heads: ' + e.message, false); }));
     }
-    var emDlg = null, emTick = null;
-    $id('adEmergencyFor').addEventListener('change', function () { hide($id('adEmergencyWarn'), this.value === '0'); });
+    var emDlg = null, emTick = null, emAuto = null, emAutoLeft = 0;
+    // The picker: nothing picked for 30 s (or closed any way at all) leaves the heads closed until Open heads.
+    var EM_AUTO_SEC = 30;
+    function emAutoText() {
+        $id('adEmergencyAuto').textContent = 'Stays "Until I open them" if nothing is picked in ' + emAutoLeft + ' s.';
+    }
+    function emAutoStop() { if (emAuto) { clearInterval(emAuto); emAuto = null; } }
+    function emAutoStart() {
+        emAutoStop();
+        emAutoLeft = EM_AUTO_SEC;
+        emAutoText();
+        emAuto = setInterval(function () {
+            emAutoLeft--;
+            if (emAutoLeft <= 0) { emAutoStop(); if (emDlg) { emDlg.hide(); } return; }
+            emAutoText();
+        }, 1000);
+    }
+    $id('adEmergencyDlg').addEventListener('hidden.bs.modal', emAutoStop);
+    $id('adEmergencyFor').addEventListener('change', function () {
+        hide($id('adEmergencyWarn'), this.value === '0');
+        emAutoStart();   // any choice restarts the 30 s
+    });
     $id('adEmergencyGo').addEventListener('click', function () {
         var m = parseInt($id('adEmergencyFor').value, 10) || 0;
+        emAutoStop();
         if (emDlg) { emDlg.hide(); }
-        emergencyClose($id('adEmergency'), m);
+        if (m) { emergencyClose($id('adEmergency'), m); }   // already closed: this only adds the timer
     });
     $id('adEmergency').addEventListener('click', function () {
         var on = !(status && status.emergency);
         if (on) {
-            // The timer only on a Player with it turned on in Settings (a Remote follows its Player).
+            emergencyClose(this, 0);   // close first, always
+            // Then, on a Player with the timer turned on in Settings, ask how long (a Remote follows its Player).
             if (cfg.emergencyTimer && !isRemote() && window.bootstrap) {
                 $id('adEmergencyFor').value = '0';
                 hide($id('adEmergencyWarn'), true);
                 emDlg = emDlg || new bootstrap.Modal($id('adEmergencyDlg'));
                 emDlg.show();
-                return;
+                emAutoStart();
             }
-            emergencyClose(this, 0);
             return;
         }
         if (!confirm('Open the moving heads again?\n\nThey go back to normal: the sequence, tests and aircraft checks.')) { return; }

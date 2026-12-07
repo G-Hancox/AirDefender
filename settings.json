@@ -370,7 +370,7 @@
         },
         "emergencyTimer": {
             "description": "Emergency close timer",
-            "tip": "Off: Emergency close keeps the heads closed until you press Open heads. On: pressing Emergency close asks for how long: Until I open them (the default), or 1 to 10 minutes, after which the heads go back to normal and open unless Air Defender sees an aircraft. While a timer runs, the top box counts down, with Open heads and Keep closed. Player only.",
+            "tip": "Off: Emergency close keeps the heads closed until you press Open heads. On: Emergency close still closes them at once, then asks for how long: Until I open them (the default, and what stays if nothing is picked in 30 seconds), or 1 to 10 minutes, after which the heads go back to normal and open unless Air Defender sees an aircraft. While a timer runs, the top box counts down, with Open heads and Keep closed. Player only.",
             "type": "checkbox",
             "default": "0"
         }
