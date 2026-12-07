@@ -1168,10 +1168,14 @@ $airdefenderPage = array(
     }
     // A failing refresh is said once (and stays up), so the page never quietly shows old data as if it were live.
     // The DeadZones banner first (dzPoll handles its own errors, so it never stops the main refresh).
+    // While the page is hidden (a background tab, a locked phone) it doesn't refresh at all, and a refresh that fails
+    // because the phone put the page to sleep isn't reported: it refreshes as soon as it's shown again (pageWake).
     function poll() {
+        if (document.hidden) { return Promise.resolve(); }
         return dzPoll().then(function () { return call('GET'); }).then(function () {
             if (pollFailing) { pollFailing = false; toast('The dashboard is updating again.', true); }
         }).catch(function (e) {
+            if (document.hidden) { return; }
             if (!pollFailing) {
                 pollFailing = true;
                 toast('The dashboard can’t update, so what it shows may be out of date. ' + e.message, false, true);
@@ -1182,6 +1186,12 @@ $airdefenderPage = array(
         if (pollTimer) { clearInterval(pollTimer); }
         pollTimer = setInterval(poll, view === 'detailed' ? 2000 : 5000);
     }
+    // Back on screen (tab shown, phone unlocked, page restored from the back button) or back online: refresh at
+    // once instead of waiting for the next timed refresh.
+    function pageWake() { if (!document.hidden) { poll(); } }
+    document.addEventListener('visibilitychange', pageWake);
+    window.addEventListener('online', pageWake);
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { pageWake(); } });
 
     /* ---------- view switch ---------- */
     // A Remote has no radar of its own (its Player's dashboard has it), so it gets one view: the banner, every head

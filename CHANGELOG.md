@@ -2,6 +2,13 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **The dashboard wakes up with the page.** While it's hidden (a background tab, a locked phone) it doesn't refresh at
+  all, and a refresh that fails because the phone put the page to sleep no longer shows "The dashboard can't update".
+  When the page is shown again, or the network comes back, it refreshes at once instead of waiting for the next timed
+  refresh. A real failure while you're looking still says so, as before.
+
 ## 1.17.2 (2026-12-06)
 
 - **Fixed: log times off by hours, and events missing from Today.** If FPP couldn't answer when Air Defender started
