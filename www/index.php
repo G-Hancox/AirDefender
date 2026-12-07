@@ -365,7 +365,7 @@ $airdefenderPage = array(
             <div class="modal-content">
                 <div class="modal-header">
                     <h3 class="modal-title h5" id="adEmergencyTitle"><i class="fas fa-fw fa-hand-paper"></i> Emergency close</h3>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close (heads stay closed)"></button>
                 </div>
                 <div class="modal-body">
                     <p class="fw-bold text-danger mb-2">Heads closed.</p>
@@ -531,7 +531,10 @@ $airdefenderPage = array(
         if (emTimed && !emTick) {
             emTick = setInterval(function () {
                 renderBanner();
-                if (status.emergency && status.emergency.until && status.emergency.until - (Date.now() / 1000 + clockOffset) < -2) { poll(); }
+                // Time's up: ask for fresh status (the loop ends it within a few seconds), at most every 5 s, so a
+                // stopped loop doesn't mean a request every second.
+                if (status.emergency && status.emergency.until && status.emergency.until - (Date.now() / 1000 + clockOffset) < -2
+                    && Date.now() - emLastPoll > 5000) { emLastPoll = Date.now(); poll(); }
             }, 1000);
         } else if (!emTimed && emTick) {
             clearInterval(emTick);
@@ -1295,15 +1298,25 @@ $airdefenderPage = array(
     });
     $id('adBannerTestStop').addEventListener('click', function () { $id('adTestStop').click(); });
     // Emergency close: closing is instant; with the timer on, a picker then asks how long. Opening asks first.
+    var emClosing = Promise.resolve();
     function emergencyClose(btn, minutes) {
-        busy(btn, call('POST', 'action=emergency&on=1' + (minutes ? '&minutes=' + minutes : ''))
+        // Chained, so a time picked while the first close is still on its way can't arrive before it (and be undone).
+        var p = emClosing.catch(function () {}).then(function () {
+            return call('POST', 'action=emergency&on=1' + (minutes ? '&minutes=' + minutes : ''));
+        });
+        emClosing = p;
+        busy(btn, p
             .then(function () {
-                toast(minutes ? 'Emergency close: heads closing for ' + minutes + ' min.' : 'Emergency close: heads closing.');
+                toast(minutes ? 'Heads stay closed for ' + minutes + ' min.' : 'Emergency close: heads closing.');
                 setTimeout(poll, 1500);
             })
-            .catch(function (e) { toast('Could not close the heads: ' + e.message, false); }));
+            .catch(function (e) {
+                toast('Could not close the heads: ' + e.message, false);
+                // The picker says "Heads closed.": not true, so take it down.
+                if (!minutes && emDlg) { emDlg.hide(); }
+            }));
     }
-    var emDlg = null, emTick = null, emAuto = null, emAutoLeft = 0;
+    var emDlg = null, emTick = null, emAuto = null, emAutoLeft = 0, emLastPoll = 0;
     // The picker: nothing picked for 30 s (or closed any way at all) leaves the heads closed until Open heads.
     var EM_AUTO_SEC = 30;
     function emAutoText() {

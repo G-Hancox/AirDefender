@@ -88,27 +88,30 @@ if (!function_exists('airdefender_media_dir')) {
     }
 }
 
-/* Air Defender's own saved settings (plugin.AirDefender), read straight from the file: for the loop and the web API alike. */
-function airdefender_load_settings(): array
-{
-    $settings = [];
-    $lines = @file(airdefender_config_file(), FILE_IGNORE_NEW_LINES);
-    foreach (is_array($lines) ? $lines : [] as $line) {
-        $parts = explode('=', $line, 2);
-        if (count($parts) === 2) {
-            $settings[trim($parts[0])] = trim(trim($parts[1]), "\"' ");
+/* Air Defender's own saved settings (plugin.AirDefender), read straight from the file: for the loop and the web API alike.
+   Guarded like the rest of this file, in case it is loaded from two places. */
+if (!function_exists('airdefender_load_settings')) {
+    function airdefender_load_settings(): array
+    {
+        $settings = [];
+        $lines = @file(airdefender_config_file(), FILE_IGNORE_NEW_LINES);
+        foreach (is_array($lines) ? $lines : [] as $line) {
+            $parts = explode('=', $line, 2);
+            if (count($parts) === 2) {
+                $settings[trim($parts[0])] = trim(trim($parts[1]), "\"' ");
+            }
         }
+        return $settings;
     }
-    return $settings;
-}
 
-function airdefender_setting(array $settings, string $key, $default)
-{
-    $value = $settings[$key] ?? '';
-    return $value === '' ? $default : $value;
-}
+    function airdefender_setting(array $settings, string $key, $default)
+    {
+        $value = $settings[$key] ?? '';
+        return $value === '' ? $default : $value;
+    }
 
-function airdefender_truthy($value): bool
-{
-    return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on', 'y'], true);
+    function airdefender_truthy($value): bool
+    {
+        return in_array(strtolower(trim((string) $value)), ['1', 'true', 'yes', 'on', 'y'], true);
+    }
 }
