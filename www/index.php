@@ -363,13 +363,14 @@ $airdefenderPage = array(
             rel="noopener">Facebook group</a></p>
     </div>
 
-    <!-- Emergency close timer on (Settings, General): the heads are already closed; this only sets how long. "Until I
+    <!-- Built like FPP's own dialogs (DoModalDialog: fs-5 title, "buttons btn-success" OK, at the top).
+         Emergency close timer on (Settings, General): the heads are already closed; this only sets how long. "Until I
          open them" is the default, like a thermostat hold, and is what stays if nothing is picked in 30 s. -->
     <div class="modal fade" id="adEmergencyDlg" tabindex="-1" aria-labelledby="adEmergencyTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered airdefender-popup">
+        <div class="modal-dialog airdefender-popup">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h3 class="modal-title h5" id="adEmergencyTitle"><i class="fas fa-fw fa-hand-paper"></i> Emergency close</h3>
+                    <h3 class="modal-title fs-5" id="adEmergencyTitle">Emergency close</h3>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close (heads stay closed)"></button>
                 </div>
                 <div class="modal-body">
@@ -384,7 +385,7 @@ $airdefenderPage = array(
                     <div class="form-text mt-2 ad-oneline" id="adEmergencyAuto"></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-primary" id="adEmergencyGo">OK</button>
+                    <button type="button" class="buttons btn-success" id="adEmergencyGo">OK</button>
                 </div>
             </div>
         </div>
