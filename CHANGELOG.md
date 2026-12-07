@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.18.0 (2026-12-07)
 
 - **The dashboard wakes up with the page.** While it's hidden (a background tab, a locked phone) it doesn't refresh at
   all, and a refresh that fails because the phone put the page to sleep no longer shows "The dashboard can't update".
