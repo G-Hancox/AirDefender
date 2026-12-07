@@ -49,6 +49,8 @@ $airdefenderPage = array(
 );
 ?>
 <style>
+    /* A small pop-up (Emergency close picker), not FPP's page-wide one. */
+    .modal-dialog.airdefender-popup { max-width: 22rem; width: calc(100% - 2rem); margin-left: auto; margin-right: auto; }
     .airdefender-banners .alert { height: 100%; margin-bottom: 0; }
     /* Banner lines keep a fixed two-line height so the boxes don't grow and shrink every time a plane or a
        DeadZone close comes and goes; longer text ends in … (the full text is on hover). Errors aren't cut. */
@@ -359,7 +361,7 @@ $airdefenderPage = array(
     <!-- Emergency close timer on (Settings, General): the heads are already closed; this only sets how long. "Until I
          open them" is the default, like a thermostat hold, and is what stays if nothing is picked in 30 s. -->
     <div class="modal fade" id="adEmergencyDlg" tabindex="-1" aria-labelledby="adEmergencyTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered airdefender-popup">
             <div class="modal-content">
                 <div class="modal-header">
                     <h3 class="modal-title h5" id="adEmergencyTitle"><i class="fas fa-fw fa-hand-paper"></i> Emergency close</h3>
