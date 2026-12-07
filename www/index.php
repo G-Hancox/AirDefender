@@ -50,7 +50,12 @@ $airdefenderPage = array(
 ?>
 <style>
     /* A small pop-up (Emergency close picker), not FPP's page-wide one. */
-    .modal-dialog.airdefender-popup { max-width: 22rem; width: calc(100% - 2rem); margin-left: auto; margin-right: auto; }
+    /* As wide as the "if nothing is picked" line (kept on one line where there's room), never wider than the screen. */
+    .modal-dialog.airdefender-popup { max-width: calc(100% - 2rem); width: max-content; margin-left: auto; margin-right: auto; }
+    .airdefender-popup .modal-body { max-width: 100%; }
+    .airdefender-popup .ad-oneline { white-space: nowrap; }
+    .airdefender-popup .alert { width: 0; min-width: 100%; }   /* wraps to the box instead of widening it */
+    @media (max-width: 359.98px) { .airdefender-popup .ad-oneline { white-space: normal; } .modal-dialog.airdefender-popup { width: auto; } }
     .airdefender-banners .alert { height: 100%; margin-bottom: 0; }
     /* Banner lines keep a fixed two-line height so the boxes don't grow and shrink every time a plane or a
        DeadZone close comes and goes; longer text ends in … (the full text is on hover). Errors aren't cut. */
@@ -376,7 +381,7 @@ $airdefenderPage = array(
                     </select>
                     <div class="alert alert-warning small mt-3 mb-0 d-none" id="adEmergencyWarn">After the time is up, the heads go
                         back to normal and open unless Air Defender sees an aircraft.</div>
-                    <div class="form-text mt-2" id="adEmergencyAuto"></div>
+                    <div class="form-text mt-2 ad-oneline" id="adEmergencyAuto"></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-primary" id="adEmergencyGo">OK</button>
@@ -1320,7 +1325,7 @@ $airdefenderPage = array(
     // The picker: nothing picked for 30 s (or closed any way at all) leaves the heads closed until Open heads.
     var EM_AUTO_SEC = 30;
     function emAutoText() {
-        $id('adEmergencyAuto').textContent = 'Stays "Until I open them" if nothing is picked in ' + emAutoLeft + ' s.';
+        $id('adEmergencyAuto').textContent = 'No pick in ' + emAutoLeft + ' s: closed until you open them.';
     }
     function emAutoStop() { if (emAuto) { clearInterval(emAuto); emAuto = null; } }
     function emAutoStart() {
