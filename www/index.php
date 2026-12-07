@@ -482,7 +482,8 @@ $airdefenderPage = array(
             sub = 'Heads closed · back on in ' + fmtClock(left);
         } else if (live && !live.enabled) {
             cls = 'secondary'; title = 'Disabled';
-            sub = 'Turn on Air Defender in Settings to check for aircraft.';
+            sub = 'Turn on Air Defender in Settings to check for aircraft.'
+                + (cfg.deadZones ? ' DeadZones has its own switch and is still on.' : '');
         } else if (live && live.role !== 'remote' && live.checking === false) {
             cls = 'secondary'; title = 'Standby';
             sub = live.skippedPlaylist ? live.skippedPlaylist + " isn't selected"

@@ -88,8 +88,8 @@ if (!function_exists('airdefender_deadzones_file')) {
             return $v >= $min && $v <= $max ? $v : $default;
         };
         $out = [
-            // Air Defender's own switch turns everything off, DeadZones included.
-            'enabled' => $on('enabled') && $on('deadZonesEnabled'),
+            // Its own switch: DeadZones runs with aircraft checking (Enable Air Defender) on or off.
+            'enabled' => $on('deadZonesEnabled'),
             // Only while a sequence plays (the default), or on everything FPP outputs (test patterns, effects too).
             'onlyWhilePlaying' => (string) ($settings['deadZonesWhen'] ?? 'playing') !== 'always',
             'margin' => max(0, min(50, (float) ($zones['margin'] ?? 3))),

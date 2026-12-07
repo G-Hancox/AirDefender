@@ -43,7 +43,8 @@ For FPP 10 and later. What's new in each version: [CHANGELOG.md](CHANGELOG.md).
 
 Closes a moving head's shutter while it points into an area you've marked out, such as a neighbour's window, the
 road or a bedroom, and opens it again once the head has left. It is **off by default** and turned on in Settings, on
-the **DeadZones** tab. Plane safety works the same whether it's on or off. **Run DeadZones** picks when it checks:
+the **DeadZones** tab. It runs on its own switch, with aircraft checking (**Enable Air Defender**) on or off, so either
+can be used alone. Plane safety works the same whether it's on or off. **Run DeadZones** picks when it checks:
 **While a sequence is playing** (the default; FPP's Display Testing, test patterns and effects are left alone) or
 **Always**.
 

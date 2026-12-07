@@ -73,6 +73,11 @@ airdefender_emergency_set(true, 'x', 0);
 check('a timer cancelled meanwhile is not ended by an old reading', airdefender_emergency_expire($old, time() + 120) !== null);
 airdefender_emergency_set(false, 'x');
 
+// DeadZones has its own switch: Enable Air Defender (aircraft checking) doesn't turn it off or on.
+require_once "$root/plugin/scripts/airdefender_deadzones.php";
+check('DeadZones runs with Air Defender off', airdefender_deadzones_runtime(['enabled' => '0', 'deadZonesEnabled' => '1'], [], [])['enabled'] === true);
+check('Air Defender on doesn\'t turn DeadZones on', airdefender_deadzones_runtime(['enabled' => '1', 'deadZonesEnabled' => '0'], [], [])['enabled'] === false);
+
 exec('rm -rf ' . escapeshellarg($root));
 echo $failures ? "$failures FAILED\n" : "All passed\n";
 exit($failures ? 1 : 0);

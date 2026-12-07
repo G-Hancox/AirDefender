@@ -7,7 +7,8 @@ as you change it (a note pops up to say so) and takes effect within a second; FP
 <h3>General</h3>
 <ul>
     <li><b>Enable Air Defender</b>: turns aircraft checking on or off. It is off on a new install until you switch it
-        on. A test from the dashboard still works while it is off.</li>
+        on. A test from the dashboard still works while it is off. DeadZones has its own switch (DeadZones tab) and runs
+        with this on or off, so you can use either one alone.</li>
     <li><b>Role</b>: on a new install this follows FPP's own Player Mode, and the note under it says whether it still
         matches; change it if your setup needs something else. <b>Player</b> checks for aircraft and closes its own heads.
         Use it on a single FPP, and on the FPP that runs the show; it also covers heads it sends to over DDP or E1.31,

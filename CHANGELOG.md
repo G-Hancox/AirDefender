@@ -8,6 +8,9 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   all, and a refresh that fails because the phone put the page to sleep no longer shows "The dashboard can't update".
   When the page is shown again, or the network comes back, it refreshes at once instead of waiting for the next timed
   refresh. A real failure while you're looking still says so, as before.
+- **DeadZones runs on its own.** It used to need Enable Air Defender switched on as well; now each has its own
+  switch, so you can run DeadZones with no aircraft checking, or aircraft checking with no DeadZones. With Air
+  Defender off and DeadZones on, the dashboard says DeadZones is still on.
 - **Emergency close can have a timer.** A new setting, **Emergency close timer** (Settings, General; Player only, off
   by default). With it on, Emergency close still closes the heads at once, then asks how long: **Until I open
   them** (the default, as before, and what stays if nothing is picked in 30 seconds) or 1 to 10 minutes. After the time is up, the heads go back to normal and open unless Air Defender sees an aircraft.

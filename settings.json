@@ -96,7 +96,7 @@
     "settings": {
         "enabled": {
             "description": "Enable Air Defender",
-            "tip": "Off until you turn it on: until then no shutters are touched, and nothing is sent anywhere except when you press Test connection or Look it up in these settings.",
+            "tip": "Aircraft checking. Off until you turn it on: until then no shutters are touched for aircraft, and nothing is sent anywhere except when you press Test connection or Look it up in these settings. DeadZones has its own switch and works with this on or off.",
             "type": "checkbox",
             "default": "0"
         },
@@ -326,7 +326,7 @@
         },
         "deadZonesEnabled": {
             "description": "Enable DeadZones",
-            "tip": "Off unless you turn it on. DeadZones closes a head's shutter while it points into an area you've marked out, like a neighbour's house or the road. Set it up below: heads, then zones.",
+            "tip": "Off unless you turn it on. DeadZones closes a head's shutter while it points into an area you've marked out, like a neighbour's house or the road. It works on its own, with Enable Air Defender (aircraft checking) on or off. Set it up below: heads, then zones.",
             "type": "checkbox",
             "default": "0"
         },
