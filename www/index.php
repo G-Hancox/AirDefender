@@ -57,9 +57,10 @@ $airdefenderPage = array(
     /* The Heads page's controls: a label column and a controls column. */
     .ad-hd-grid { display: grid; grid-template-columns: max-content minmax(0, 28rem); gap: .6rem 1rem; align-items: center; }
     .ad-hd-val { min-width: 2.2rem; text-align: right; }
-    #adHdPick .form-check-label { margin-left: .4rem; }
+    #adHdPick .form-check-label { margin-left: .4rem; }   /* FPP's tick boxes are bigger than Bootstrap's */
+    .ad-hd-count { font-variant-numeric: tabular-nums; }   /* the header's own size; digits that don't jiggle */
     /* FPP's "?" help icon, as a button so a tap shows it too (not hover only). */
-    .ad-q { background: none; border: 0; padding: 0 .15rem; line-height: 1; vertical-align: text-top; }   /* FPP's tick boxes are bigger than Bootstrap's */
+    .ad-q { background: none; border: 0; padding: 0 .15rem; line-height: 1; vertical-align: text-top; }
     #adHdControls { border: 0; padding: 0; margin: 0; }   /* FPP's own style puts a rule and space under every fieldset */
     #adHdControls[disabled] { opacity: .6; }
     .airdefender-popup .alert { width: 0; min-width: 100%; }   /* wraps to the box instead of widening it */
@@ -394,22 +395,16 @@ $airdefenderPage = array(
         <div class="col-12 col-xl-8">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="fw-bold">Manual control <button type="button" class="ad-q" data-ad-tip="Work heads by hand while nothing is playing. Stop gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; stops by itself at 10, or when a show starts (lamps left on). Every press is logged." aria-label="Help: Work heads by hand while nothing is playing. Stop gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; stops by itself at 10, or when a show starts (lamps left on). Every press is logged."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></span>
+                    <span class="fw-bold">Manual control <button type="button" class="ad-q" data-ad-tip="Work heads by hand while nothing is playing. Stop gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; stops by itself at 10, or when a show starts (lamps left on). Every press is logged." aria-label="Help: Work heads by hand while nothing is playing. Stop gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; stops by itself at 10, or when a show starts (lamps left on). Every press is logged."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></span><span class="d-none fw-bold ad-hd-count" id="adHdCountWrap">Off in <span id="adHdCount">10:00</span></span>
                 </div>
                 <div class="card-body">
-                    <!-- Like Test: Start when off; while on, how long until it turns itself off, and Stop. -->
+                    <!-- Like Test: Start when off, Stop while on (the header counts to it turning itself off). -->
                     <div class="mb-3" id="adHdIdle">
                         <button type="button" class="btn btn-warning" id="adHdStart">Start manual control</button>
                         <span class="form-text ms-2" id="adHdWhyNot"></span>
                     </div>
                     <div class="d-none mb-3" id="adHdRunning">
-                        <div class="d-flex flex-wrap align-items-end justify-content-between gap-2">
-                            <div>
-                                <div class="text-body-secondary small">Manual control on &middot; turns off in</div>
-                                <div class="display-6 font-monospace text-primary" id="adHdCount">10:00</div>
-                            </div>
-                            <button type="button" class="btn btn-danger" data-hd-stop>Stop</button>
-                        </div>
+                        <button type="button" class="btn btn-danger" data-hd-stop>Stop manual control</button>
                     </div>
                     <div id="adHdWork" class="d-none">
                     <!-- Air Defender's head numbers (MH1 is head 1 in Settings), not their names: names can be long. -->
@@ -1578,7 +1573,7 @@ $airdefenderPage = array(
         $id('adHdLiveNote').textContent = !d.compiled ? 'Restart FPPD to see live values' : !d.liveFresh ? 'No frames from fppd' : '';
         // Start / running (with its count to turning itself off) / why it can't start.
         var on = !!d.on, playing = !!d.playing;
-        hide($id('adHdIdle'), on); hide($id('adHdRunning'), !on);
+        hide($id('adHdIdle'), on); hide($id('adHdRunning'), !on); hide($id('adHdCountWrap'), !on);
         hide($id('adHdWork'), !on);   // the heads and controls only once it's started, like Test
         $id('adHdStart').disabled = playing || d.aiming;
         $id('adHdWhyNot').textContent = playing ? 'Show playing' : d.aiming ? 'DeadZones aiming is on' : '';
