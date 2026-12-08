@@ -124,6 +124,11 @@ function airdefender_live_status(bool $detailed = false): array
         'checkWhen' => (string) ($state['checkWhen'] ?? 'scheduled'),
         // Read directly, so the dashboard shows a new override at once.
         'overrideUntil' => airdefender_override_until(),
+        // Manual control (Heads tab) on, and when it turns itself off without a press: the banner says so on every tab.
+        'manualControl' => (function () {
+            $h = json_decode((string) @file_get_contents(AIRDEFENDER_STATE_MEM_DIR . '/heads.json'), true);
+            return is_array($h) && !empty($h['on']) ? ['on' => true, 'offAt' => (int) ($h['input'] ?? 0) + 600] : null;
+        })(),
         'nextShow' => is_array($state['nextShow'] ?? null) ? $state['nextShow'] : null,
         'skippedPlaylist' => isset($state['skippedPlaylist']) ? (string) $state['skippedPlaylist'] : null,
         'playlistFilter' => !empty($state['playlistFilter']),

@@ -161,6 +161,11 @@ $airdefenderPage = array(
             <span class="badge text-bg-secondary fs-6 text-wrap text-start" id="adOverrideLeft"></span>
             <button type="button" class="btn btn-outline-secondary text-body" data-override-end>Stop</button>
         </div>
+        <!-- Manual control (Heads tab) on: said on every tab, like manual tracking, with Stop. -->
+        <div class="d-flex flex-wrap align-items-center gap-2 d-none" id="adHdBannerOn">
+            <span class="badge text-bg-secondary fs-6 text-wrap text-start" id="adHdBannerLeft"></span>
+            <button type="button" class="btn btn-outline-secondary text-body" data-hd-stop>Stop</button>
+        </div>
         <!-- Emergency close: one click closes every head until Open heads is pressed. In the banner, away from the
              everyday buttons: FPP's style until pressed, then a white Open heads on the red banner. -->
         <!-- While an Emergency close timer runs: cancel the timer, keeping the heads closed until Open heads. -->
@@ -389,12 +394,24 @@ $airdefenderPage = array(
         <div class="col-12 col-xl-8">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="fw-bold">Manual control <button type="button" class="ad-q" data-ad-tip="Work heads by hand while nothing is playing. Off gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; off by itself at 10, or when a show starts (lamps left on). Every press is logged." aria-label="Help: Work heads by hand while nothing is playing. Off gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; off by itself at 10, or when a show starts (lamps left on). Every press is logged."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></span><small class="text-body-secondary" id="adHdState">Off</small>
+                    <span class="fw-bold">Manual control <button type="button" class="ad-q" data-ad-tip="Work heads by hand while nothing is playing. Stop gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; stops by itself at 10, or when a show starts (lamps left on). Every press is logged." aria-label="Help: Work heads by hand while nothing is playing. Stop gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; stops by itself at 10, or when a show starts (lamps left on). Every press is logged."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></span>
                 </div>
                 <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                        <button type="button" class="btn btn-warning" id="adHdOnOff" aria-pressed="false">On</button>
+                    <!-- Like Test: Start when off; while on, how long until it turns itself off, and Stop. -->
+                    <div class="mb-3" id="adHdIdle">
+                        <button type="button" class="btn btn-warning" id="adHdStart">Start manual control</button>
+                        <span class="form-text ms-2" id="adHdWhyNot"></span>
                     </div>
+                    <div class="d-none mb-3" id="adHdRunning">
+                        <div class="d-flex flex-wrap align-items-end justify-content-between gap-2">
+                            <div>
+                                <div class="text-body-secondary small">Manual control on &middot; turns off in</div>
+                                <div class="display-6 font-monospace text-primary" id="adHdCount">10:00</div>
+                            </div>
+                            <button type="button" class="btn btn-danger" data-hd-stop>Stop</button>
+                        </div>
+                    </div>
+                    <div id="adHdWork" class="d-none">
                     <!-- Air Defender's head numbers (MH1 is head 1 in Settings), not their names: names can be long. -->
                     <div class="d-flex flex-wrap align-items-center gap-1 mb-3">
                         <div class="d-flex flex-wrap align-items-center gap-1" id="adHdPick" role="group" aria-label="Heads to work"></div>
@@ -437,6 +454,7 @@ $airdefenderPage = array(
                     <div class="form-text" id="adHdTickHint">Tick a head.</div>
                     <div class="form-text" id="adHdNoLamp">No lamp settings (Settings, Moving heads).</div>
                     <div class="form-text text-warning-emphasis d-none" id="adHdNote" role="status"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -456,7 +474,7 @@ $airdefenderPage = array(
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="buttons btn-success" id="adHdAskKeep">I'm still here</button>
-                    <button type="button" class="buttons" id="adHdAskOff">Turn Off</button>
+                    <button type="button" class="buttons" id="adHdAskOff">Stop</button>
                 </div>
             </div>
         </div>
@@ -638,6 +656,10 @@ $airdefenderPage = array(
             $id('adOverrideLeft').textContent = 'Manual tracking active \u00b7 ' + leftText;
             $id('adOverrideLeftCard').textContent = 'Manual tracking active \u00b7 ' + leftText;
         }
+        // Manual control (Heads tab) on: the same kind of label, on every tab.
+        var mc = live && live.manualControl, mcLeft = mc ? mc.offAt - (Date.now() / 1000 + clockOffset) : 0;
+        hide($id('adHdBannerOn'), !(mcLeft > 0));
+        if (mcLeft > 0) { $id('adHdBannerLeft').textContent = 'Manual control on \u00b7 ' + Math.ceil(mcLeft / 60) + ' min left'; }
         hide($id('adBannerTestStop'), !(status.active && left > 0) || !!em);
         // A running timer: Keep closed beside Open heads, and the countdown ticks every second.
         var emTimed = !!(em && em.until);
@@ -1499,7 +1521,10 @@ $airdefenderPage = array(
 
     /* ---------- Heads: live values always, working a head while On (scripts/airdefender_heads.php) ---------- */
     // Asked for every 1.5 s while the Heads tab shows and the page is in view; never otherwise.
-    var hd = null, hdTimer = null, hdAskDlg = null, hdTabOn = false, hdSlide = null, hdTicked = [];
+    var hd = null, hdTimer = null, hdAskDlg = null, hdTabOn = false, hdSlide = null, hdTicked = [], hdOffAt = 0;
+    // The count to turning itself off, every second between refreshes.
+    function hdCount() { if (hdOffAt) { $id('adHdCount').textContent = hdLeft(hdOffAt - Date.now() / 1000); } }
+    setInterval(function () { if (hdTabOn && hdOffAt && !document.hidden) { hdCount(); } }, 1000);
     function hdShown(on) {
         hdTabOn = on;
         if (on && !hdTimer) { hdFetch(); hdTimer = setInterval(hdFetch, 1500); }
@@ -1551,15 +1576,14 @@ $airdefenderPage = array(
             });
         });
         $id('adHdLiveNote').textContent = !d.compiled ? 'Restart FPPD to see live values' : !d.liveFresh ? 'No frames from fppd' : '';
-        // On / Off, and why the controls are off.
+        // Start / running (with its count to turning itself off) / why it can't start.
         var on = !!d.on, playing = !!d.playing;
-        var btn = $id('adHdOnOff');
-        btn.textContent = on ? 'Off' : 'On';
-        btn.className = on ? 'btn btn-danger' : 'btn btn-warning';
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        btn.disabled = !on && (playing || d.aiming);
-        $id('adHdState').textContent = on ? 'On \u00b7 off in ' + hdLeft(d.idleSec - idle)
-            : playing ? 'Off \u00b7 show playing' : d.aiming ? 'Off \u00b7 DeadZones aiming' : 'Off';
+        hide($id('adHdIdle'), on); hide($id('adHdRunning'), !on);
+        hide($id('adHdWork'), !on);   // the heads and controls only once it's started, like Test
+        $id('adHdStart').disabled = playing || d.aiming;
+        $id('adHdWhyNot').textContent = playing ? 'Show playing' : d.aiming ? 'DeadZones aiming is on' : '';
+        hdOffAt = on ? Date.now() / 1000 + (d.idleSec - idle) : 0;
+        hdCount();
         hide($id('adHdPlaying'), !playing);
         // A tick box for each head, by Air Defender's head number (MH1 is head 1 in Settings), redrawn only when the
         // heads change; what's ticked stays ticked. "All" ticks or clears them all.
@@ -1639,13 +1663,15 @@ $airdefenderPage = array(
         hdNote('');
         if (hd) { renderHd(hd); }
     });
-    $id('adHdOnOff').addEventListener('click', function () {
-        if (hd && hd.on) {
-            if (!confirm('Are you done with Manual control?\n\nOff gives every head back to the show, and turns off any lamp you turned on here.')) { return; }
-            hdPost('action=heads_off', this).then(function () { toast('Manual control off: heads back to the show.'); });
-        } else {
-            hdPost('action=heads_on', this).then(function () { toast('Manual control on.'); });
-        }
+    $id('adHdStart').addEventListener('click', function () {
+        hdPost('action=heads_on', this).then(function () { toast('Manual control on.'); setTimeout(poll, 300); });
+    });
+    // Stop, on the Heads tab and in the banner: asks first.
+    root.querySelectorAll('[data-hd-stop]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (!confirm('Stop manual control?\n\nEvery head goes back to the show, and lamps turned on with it are turned off.')) { return; }
+            hdPost('action=heads_off', b).then(function () { toast('Manual control off: heads back to the show.'); setTimeout(poll, 300); });
+        });
     });
     root.querySelectorAll('[data-hd-set]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1673,7 +1699,7 @@ $airdefenderPage = array(
     });
     $id('adHdAskOff').addEventListener('click', function () {
         if (hdAskDlg) { hdAskDlg.hide(); }
-        hdPost('action=heads_off', this).then(function () { toast('Manual control off: heads back to the show.'); });
+        hdPost('action=heads_off', this).then(function () { toast('Manual control off: heads back to the show.'); setTimeout(poll, 300); });
     });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && hdTabOn) { hdFetch(); } });
     // The "?" help: FPP's tooltip, shown on hover and on a tap or keyboard focus (never hover only).

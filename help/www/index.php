@@ -116,13 +116,13 @@ with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> comm
 sending it right now, and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a
 show, so you can tell a head that's being sent "open" but stays dark (the head's fault) from one that's being sent
 "closed".</p>
-<p>Under <b>Manual control</b>, press <b>On</b> to work heads by hand while nothing is playing. Tick the heads to work (MH1 is head 1 in Settings, so long names don't get in the way); every button then works all the ticked heads: open or close the shutter, set the dimmer, move them
+<p>Press <b>Start manual control</b> to work heads by hand while nothing is playing. Tick the heads to work (MH1 is head 1 in Settings, so long names don't get in the way); every button then works all the ticked heads: open or close the shutter, set the dimmer, move them
 (or <b>Centre</b> it), and, for heads with lamp settings (Settings, Moving heads, Lamp), <b>Lamp on</b> and
 <b>Lamp off</b>. Every press is logged.</p>
 <ul>
-    <li><b>Off</b> asks first, then gives every head back to the show and turns off any lamp turned on here.</li>
-    <li>After 5 minutes without a press it asks <b>Are you still there?</b>; after 10 it turns itself Off.</li>
-    <li>A show starting turns it Off too, but leaves the lamps on (the show may need them). While a show plays, the
+    <li><b>Stop</b> (on the Heads tab, or beside the banner&rsquo;s <b>Manual control on</b> label on every tab) asks first, then gives every head back to the show and turns off any lamp turned on here.</li>
+    <li>After 5 minutes without a press it asks <b>Are you still there?</b>; after 10 it stops by itself (the countdown shows when).</li>
+    <li>A show starting stops it too, but leaves the lamps on (the show may need them). While a show plays, the
         controls are greyed out.</li>
     <li>The shutter stays closed while Air Defender is holding the heads (an aircraft, a test, Emergency close), and
         while the head points into one of its DeadZones or past its tilt limit.</li>
