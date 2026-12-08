@@ -48,6 +48,7 @@ require_once(__DIR__ . "/airdefender_statefile.php");
 require_once(__DIR__ . "/airdefender_deadzones.php");
 require_once(__DIR__ . "/airdefender_aim.php");
 require_once(__DIR__ . "/airdefender_heads.php");
+require_once(__DIR__ . "/airdefender_coverage.php");
 
 const AIRDEFENDER_PLUGIN = "AirDefender";
 const AIRDEFENDER_DEFAULT_CLEAR_DELAY = 30;
@@ -451,6 +452,18 @@ $primaryLast = [];           // the chosen service's last checks (true: answered
 $primaryGood = 0;            // while staying on the backup, its answers in a row
 $probeAt = 0;                // and when to ask it next
 $feedUsed = null;            // the service that gave the last good answer
+// Coverage near you: how well each source has been hearing planes near the show (scripts/airdefender_coverage.php).
+$coverage = new AirDefenderCoverage(airdefender_plugindata_dir() . '/coverage.json');
+// Stopped (FPPD stopping, a reboot): keep the hour's coverage figures that haven't been written yet.
+if (function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {
+    pcntl_async_signals(true);
+    foreach ([SIGTERM, SIGINT, SIGHUP] as $adSig) {
+        pcntl_signal($adSig, function () use ($coverage) {
+            $coverage->save(time(), true);
+            exit(0);
+        });
+    }
+}
 $safeSince = null;           // when safety mode last turned on
 
 $safe = false;
@@ -827,6 +840,8 @@ while (true) {
             }
             $lastFetchOkAt = $now;
             $aircraftCount = count($planes);
+            $coverage->check((string) $feedUsed, airdefender_is_receiver_feed((string) $feedUsed) ? 'Your receiver'
+                : airdefender_feed_label((string) $feedUsed), $planes, $lat, $lon, $feedNm, $now, $fetchInterval);
             $planes = airdefender_above_show($planes, $elevationFt);
             if ($countGround) {
                 $planes = airdefender_count_ground($planes);
@@ -1117,6 +1132,7 @@ while (true) {
         'aircraftCount' => $aircraftCount,
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
         'feedOnBackup' => $onBackup,
+        'coverage' => $coverage->summary($feedUsed, $now),
         'feedDebugUntil' => $debugOn ? $debugUntil : 0,
         'feedChosen' => airdefender_feed_label($feedTemplate),
         'nearby' => $role === 'master' && $detecting ? $nearby : [],

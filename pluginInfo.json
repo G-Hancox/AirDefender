@@ -90,6 +90,13 @@
                 "where": "plugins/AirDefender/last_event.json: deleted by Clear log, and with the plugin folder on uninstall"
             },
             {
+              "what": "per flight data source: heights and position ages of aircraft first seen near the show, no callsigns",
+              "about": "third-parties",
+              "keptDays": 7,
+              "canDelete": true,
+              "where": "plugindata/AirDefender/coverage.json (Coverage near you): days older than 7 are dropped; uninstall deletes it"
+            },
+            {
                 "what": "aircraft near the show right now, for the dashboard's radar",
                 "about": "third-parties",
                 "keptDays": 0,

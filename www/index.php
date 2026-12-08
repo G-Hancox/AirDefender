@@ -58,7 +58,9 @@ $airdefenderPage = array(
     .ad-hd-grid { display: grid; grid-template-columns: max-content minmax(0, 28rem); gap: .6rem 1rem; align-items: center; }
     .ad-hd-val { min-width: 2.2rem; text-align: right; }
     #adHdPick .form-check-label { margin-left: .4rem; }   /* FPP's tick boxes are bigger than Bootstrap's */
-    .ad-hd-count { font-variant-numeric: tabular-nums; }   /* the header's own size; digits that don't jiggle */
+    .ad-hd-count { font-variant-numeric: tabular-nums; }
+    /* The bottom row's boxes keep one height; what doesn't fit scrolls inside its box, like Moving heads. */
+    .airdefender-detailed .ad-bottom-scroll { max-height: 9.5rem; overflow-y: auto; }   /* the header's own size; digits that don't jiggle */
     /* FPP's "?" help icon, as a button so a tap shows it too (not hover only). */
     .ad-q { background: none; border: 0; padding: 0 .15rem; line-height: 1; vertical-align: text-top; }
     #adHdControls { border: 0; padding: 0; margin: 0; }   /* FPP's own style puts a rule and space under every fieldset */
@@ -262,17 +264,31 @@ $airdefenderPage = array(
                 <button type="button" class="buttons" id="adViewLog" title="When the heads were closed and opened, and tests">View log</button>
                 <button type="button" class="buttons" id="adClearLog" title="Delete the Air Defender log, which lists aircraft that passed nearby.">Clear log</button>
             </div>
+            <!-- Scrolls inside the box when it doesn't fit (the buttons stay put); View log has the rest. -->
+            <div class="ad-bottom-scroll">
             <div class="text-break"><span class="text-body-secondary">Last event</span> &middot; <span id="adLastEvent"><?php echo htmlspecialchars($airdefenderPage['lastEvent']); ?></span></div>
             <div class="small text-body-secondary text-break mt-1 d-none" id="adIgnoring"></div>
+            </div>
         </div>
     </div>
+    </div>
+    <!-- Coverage near you (Detailed view, a Player): each source's grade, the one in use marked Now. -->
+    <div class="col-md-6 col-xl-4 d-none" id="adCovCol">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
+                <span class="fw-bold">Coverage near you <button type="button" class="ad-q" data-ad-tip="How well each flight data source has heard planes near you over the last 7 days. Mostly: how high planes are when first seen inside your area (not flying in from the edge), so lower is better. Also how old positions are and how often planes drop out; the grade is the worst of the three. Limited means a low plane nearby may be seen late. Your own ADS-B receiver fixes it." aria-label="Help: How well each flight data source has heard planes near you over the last 7 days. Mostly: how high planes are when first seen inside your area (not flying in from the edge), so lower is better. Also how old positions are and how often planes drop out; the grade is the worst of the three. Limited means a low plane nearby may be seen late. Your own ADS-B receiver fixes it."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></span><small class="text-body-secondary">last 7 days</small>
+            </div>
+            <div class="card-body ad-bottom-scroll">
+                <table class="table table-sm align-middle mb-0"><tbody id="adCov"></tbody></table>
+            </div>
+        </div>
     </div>
     <div class="col-md-6 col-xl-4 d-none" id="adStatsCol">
         <div class="card h-100">
             <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
                 <span class="fw-bold">Predictive tracking</span><small class="text-body-secondary" id="adStatsDate"></small>
             </div>
-            <div class="card-body small"><dl class="row mb-0" id="adStats"></dl></div>
+            <div class="card-body small ad-bottom-scroll"><dl class="row mb-0" id="adStats"></dl></div>
         </div>
     </div>
     </div>
@@ -838,7 +854,42 @@ $airdefenderPage = array(
         var label = (f.used || FEED_LABEL) + (f.onBackup ? ' (backup: ' + (f.chosen || 'your chosen service') + ' not answering)' : '');
         // Detailed feed logging (Settings, Warnings & logs) is never on without it showing here.
         var dbg = f.debugUntil > 0 ? ' · detailed logging' : '';
-        return (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + ' · answering' : 'not checked yet') + dbg;
+        // The grade of the source answering now (Coverage near you).
+        var cn = covNow(), cg = cn && cn.grade ? ' \u00b7 Coverage: ' + COV_WORD[cn.grade] : '';
+        return (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + ' · answering' + cg : 'not checked yet') + dbg;
+    }
+    // Coverage near you: one row per source (scripts/airdefender_coverage.php), filled with textContent.
+    var COV_WORD = { good: 'Good', fair: 'Fair', limited: 'Limited' };
+    var COV_CLASS = { good: 'text-success', fair: 'text-warning-emphasis', limited: 'text-danger' };
+    function covNow() {
+        var c = (live && live.coverage) || [];
+        return c.filter(function (x) { return x.now; })[0] || null;
+    }
+    function renderCoverage() {
+        var tb = $id('adCov'), c = (live && live.coverage) || [];
+        tb.textContent = '';
+        if (!c.length) {
+            var r0 = tb.insertRow(), c0 = r0.insertCell();
+            c0.className = 'text-body-secondary'; c0.textContent = 'Starts with the first flight data.';
+            return;
+        }
+        c.forEach(function (x) {
+            var tr = tb.insertRow(), th = document.createElement('th');
+            th.scope = 'row'; th.className = 'fw-normal'; th.textContent = x.label;
+            if (x.now) {
+                var b = document.createElement('span'); b.className = 'badge text-bg-secondary ms-1'; b.textContent = 'now'; th.appendChild(b);
+            }
+            tr.appendChild(th);
+            if (!x.grade) {
+                var w = tr.insertCell(); w.colSpan = 2; w.className = 'text-body-secondary';
+                w.textContent = 'Not enough planes yet (' + x.planes + ' of ' + x.need + ')';
+                return;
+            }
+            var g = tr.insertCell(); g.className = 'fw-bold ' + COV_CLASS[x.grade]; g.textContent = COV_WORD[x.grade];
+            var d = tr.insertCell(); d.className = 'text-body-secondary';
+            d.textContent = '~' + x.popFt.toLocaleString() + ' ft \u00b7 ' + x.planes + ' planes'
+                + (x.by === 'age' ? ' \u00b7 old positions' : x.by === 'dropouts' ? ' \u00b7 ' + x.dropPct + '% drop out' : '');
+        });
     }
     // The sweep's speed and timing: one turn per "Check every", lined up with the last check. A check quicker than 4 s
     // (your own receiver) turns once every few checks instead, so it never spins frantically. Only moved when the checks
@@ -1292,8 +1343,13 @@ $airdefenderPage = array(
     // full width, as it always was.
     function renderStats() {
         var st = live && live.predictStats, show = !!st && view === 'detailed' && !isRemote();
+        var cov = view === 'detailed' && !isRemote();
         hide($id('adStatsCol'), !show);
-        $id('adLastCol').className = show ? 'col-md-6 col-xl-8' : 'col-12';
+        hide($id('adCovCol'), !cov);
+        // Last event takes what's left of the row: all of it, half, or a third.
+        $id('adLastCol').className = show && cov ? 'col-md-6 col-xl-4' : show || cov ? 'col-md-6' + (show ? ' col-xl-8' : '') : 'col-12';
+        $id('adCovCol').className = (show ? 'col-md-6 col-xl-4' : 'col-md-6') + (cov ? '' : ' d-none');
+        if (cov) { renderCoverage(); }
         root.classList.toggle('airdefender-detailed', view === 'detailed' && !isRemote());
         if (!show) { return; }
         // The show night's date, from FPP's clock (it starts again at midnight).

@@ -111,6 +111,20 @@ open the page somewhere else, and <b>Stop Test</b> ends it early. A test started
 the heads on every Remote. You can also start and stop a test from a playlist, schedule or command preset
 with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> commands.</p>
 
+<h3>Coverage near you</h3>
+<p>In the <b>Detailed</b> view, how well each flight data source has heard planes near you over the last 7 days, the
+one in use marked <b>now</b> (its grade also shows beside it on the flight data line). Each is judged only on what it
+reported, inside the area Air Defender asks every source about:</p>
+<ul>
+    <li><b>How high planes are when first seen</b> inside your area, not flying in from the edge (takeoffs, low
+        flyers): under 1,000 ft is Good, up to 2,500 ft Fair, higher Limited. This is the main one.</li>
+    <li><b>How old positions are</b>: under 2 seconds Good, under 5 Fair, older Limited.</li>
+    <li><b>How often planes drop out</b> for 10 seconds or more near you: under 5% Good, up to 20% Fair, more Limited.</li>
+</ul>
+<p>The grade is the worst of the three. It needs 10 planes to have appeared near you first; until then it says
+<i>Not enough planes yet</i>. <b>Limited</b> means a low plane nearby may be seen late: your own ADS-B receiver is the
+fix. Kept in a small file, written at most once an hour.</p>
+
 <h3>Heads</h3>
 <p>The <b>Heads</b> tab, beside <b>Test</b>, shows every head live: the shutter, dimmer, pan and tilt values FPP is
 sending it right now, and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a
