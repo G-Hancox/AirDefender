@@ -2,13 +2,14 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.19.0 (2026-12-07)
 
 - **New Heads tab** (beside Test): every head live (shutter, dimmer, pan, tilt, and who's holding it), updating even
   during a show. Press **Start manual control**, tick the heads to work (MH1, MH2 ... by their number in Settings, or All) and each button works every ticked head, while nothing is playing: open or close the shutter, dimmer
   off/half/full, pan and tilt, Centre, and Lamp on / Lamp off for heads with lamp settings (new: Settings, Moving
-  heads, Lamp). Off asks first and gives every head back to the show, turning off lamps struck there. "Are you
-  still there?" after 5 minutes without a press, Off by itself after 10, and Off when a show starts (lamps left on).
+  heads, Lamp). **Stop** (also in the top box on every tab while it's on) asks first and gives every head back to
+  the show, turning off lamps struck there. The header counts down: "Are you still there?" after 5 minutes without a
+  press, stops by itself after 10, and when a show starts (lamps left on).
   The shutter won't open while Air Defender holds the heads, or into a DeadZone or past a tilt limit. Lamp on
   waits a few minutes after Lamp off. Every press is logged.
 
