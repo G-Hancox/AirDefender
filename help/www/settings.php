@@ -86,7 +86,8 @@ as you change it (a note pops up to say so) and takes effect within a second; FP
         on this FPP): 1 to 15; it updates every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an
         older Pi running a big show). <b>An online service</b>: 5 to 15 (anything lower is asked every 5 seconds); every 10
         seconds is about 1,800 requests in a 5-hour show night, which matters because free services limit how many they
-        answer. Never slower than 15, so a fast aircraft can't get too close between looks.</li>
+        answer. While a backup service stands in, it's asked every 10 seconds (or slower, if set). Never slower than 15,
+        so a fast aircraft can't get too close between looks.</li>
     <li><b>Test connection</b>: asks the service once, right away, using the location and limits saved here, and shows how many aircraft it sees, the nearest one, how many are inside your limits, or the exact
         error.</li>
     <li><b>Close heads if the feed is down</b>: off (the default), if the service stops answering, heads stay as they are

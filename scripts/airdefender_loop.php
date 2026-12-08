@@ -76,10 +76,16 @@ function airdefender_state_moving_gap(): int
 
 /*
  * Seconds between checks: as set (1 to 15) for a receiver on your network or on this FPP, at least 5 for an online
- * service ($template null: no answer, so at least 5 too, not hammering a receiver that's down).
+ * service ($template null: no answer, so at least 5 too, not hammering a receiver that's down), and at least 10 (the
+ * default) while a backup service is standing in: a receiver checked every second mustn't mean a free service asked
+ * every second, or even every 5, for as long as the receiver is down.
  */
-function airdefender_check_seconds(int $setting, ?string $template): int
+const AIRDEFENDER_BACKUP_CHECK_SEC = 10;
+function airdefender_check_seconds(int $setting, ?string $template, bool $backup = false): int
 {
+    if ($backup && $template !== null) {
+        return max(AIRDEFENDER_BACKUP_CHECK_SEC, $setting);
+    }
     $receiver = $template !== null && ($template === AIRDEFENDER_FEED_RECEIVER || airdefender_is_receiver_feed($template));
     return $receiver ? $setting : max(5, $setting);
 }
@@ -559,7 +565,7 @@ while (true) {
     $receiverAddress = trim((string) ($settings['receiverAddress'] ?? ''));
     $backupTemplates = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0')) ? airdefender_feed_backups($feedTemplate) : [];
     airdefender_log_once('feed-choice', $feedNote);
-    $fetchInterval = airdefender_check_seconds($fetchSetting, $onBackup ? ($parkedOn ?? $backupTemplates[0] ?? $feedTemplate) : $feedTemplate);
+    $fetchInterval = airdefender_check_seconds($fetchSetting, $onBackup ? ($parkedOn ?? $backupTemplates[0] ?? $feedTemplate) : $feedTemplate, $onBackup);
     // Re-read FPP's models every 10 s, so a head re-patched in xLights and
     // re-uploaded is followed. A failed read keeps the last good list.
     if ($now - $modelsAt >= 10) {
@@ -792,8 +798,9 @@ while (true) {
         }
         $onBackup = $planes !== null && $feedUsed !== $feedTemplate;
 
-        // The next check: as set for a receiver that answered; at least 5 s after an online service or no answer.
-        $fetchInterval = airdefender_check_seconds($fetchSetting, $planes !== null ? $feedUsed : null);
+        // The next check: as set for a receiver that answered; at least 5 s after an online service or no answer;
+        // at least 10 s while a backup stands in.
+        $fetchInterval = airdefender_check_seconds($fetchSetting, $planes !== null ? $feedUsed : null, $onBackup);
         $nextFetchAt = $now + $fetchInterval;
 
         $firstCheckDone = true;

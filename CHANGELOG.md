@@ -2,6 +2,13 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **A backup service is asked every 10 seconds, not every second.** With your own receiver checked every second (or
+  any setting under 10), a backup standing in for it was asked every 5 seconds for as long as the receiver was down.
+  It's now every 10 (the default), or your setting if that's slower; back to your setting as soon as your receiver
+  answers again.
+
 ## 1.19.0 (2026-12-07)
 
 - **New Heads tab** (beside Test): every head live (shutter, dimmer, pan, tilt, and who's holding it), updating even

@@ -235,7 +235,7 @@ each aircraft's speed, direction and climb and how old its position is, whether 
 every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an older Pi running a big show, since
 reading the receiver's list of everything it hears is the costly part). **Online services** are asked no more than
 every 5 seconds, whatever it's set to, since they limit how often they're asked; if your receiver stops answering and
-the backup service takes over, it slows to 5 seconds until your receiver is back. The radar's status is written at most
+a backup service takes over, it slows to every 10 seconds (the default) until your receiver is back. The radar's status is written at most
 every 2 seconds while aircraft move about (every 10 where it can't be kept in memory), however quick the check, so a
 quick check adds no SD card wear.
 
