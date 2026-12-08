@@ -57,8 +57,8 @@ $airdefenderPage = array(
     /* The Heads page's controls: a label column and a controls column. */
     .ad-hd-grid { display: grid; grid-template-columns: max-content minmax(0, 28rem); gap: .6rem 1rem; align-items: center; }
     .ad-hd-val { min-width: 2.2rem; text-align: right; }
+    #adHdControls { border: 0; padding: 0; margin: 0; }   /* FPP's own style puts a rule and space under every fieldset */
     #adHdControls[disabled] { opacity: .6; }
-    #adHdControls legend { float: none; }
     .airdefender-popup .alert { width: 0; min-width: 100%; }   /* wraps to the box instead of widening it */
     @media (max-width: 359.98px) { .airdefender-popup .ad-oneline { white-space: normal; } .modal-dialog.airdefender-popup { width: auto; } }
     .airdefender-banners .alert { height: 100%; margin-bottom: 0; }
@@ -366,18 +366,14 @@ $airdefenderPage = array(
     <div class="row g-3">
         <div class="col-12">
             <div class="card">
-                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <span class="fw-bold">Heads <small class="text-body-secondary fw-normal" id="adHdState">Off</small></span>
-                    <button type="button" class="buttons btn-success" id="adHdOnOff" aria-pressed="false">On</button>
+                <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
+                    <span class="fw-bold">Live</span><small class="text-body-secondary" id="adHdLiveNote">what FPP is sending each head right now</small>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-info py-2 d-none" id="adHdPlaying" role="status">A show is playing: the controls are off
-                        until it stops. The live values keep updating.</div>
-                    <div class="form-text mt-0 mb-2" id="adHdHelp">Press <b>On</b> to work a head by hand while nothing is playing. It
-                        turns itself Off after 10 minutes without a press (it asks first at 5), and Off gives every head back to the show.</div>
+                    <div class="alert alert-info py-2 d-none" id="adHdPlaying" role="status">A show is playing: working a head is off until
+                        it stops. These values keep updating.</div>
                     <div class="table-responsive">
-                        <table class="table table-sm align-middle mb-0" id="adHdLive">
-                            <caption class="pt-1 pb-0 small" id="adHdLiveNote">Live: what FPP is sending each head right now.</caption>
+                        <table class="table table-sm align-middle mb-0" id="adHdLive" aria-label="Every head's channels, live">
                             <thead><tr>
                                 <th scope="col">Head</th><th scope="col">Shutter</th><th scope="col">Dimmer</th>
                                 <th scope="col">Pan</th><th scope="col">Tilt</th><th scope="col">Held by</th>
@@ -388,50 +384,67 @@ $airdefenderPage = array(
                 </div>
             </div>
         </div>
-        <div class="col-12">
-            <fieldset class="card" id="adHdControls" disabled>
-                <legend class="card-header fw-bold fs-6 mb-0 w-100">Work a head</legend>
+        <div class="col-lg-8 col-xl-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
+                    <span class="fw-bold">Work a head</span><small class="text-body-secondary" id="adHdState">Off</small>
+                </div>
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                        <label class="form-label mb-0" for="adHdPick">Head</label>
-                        <select class="form-select form-select-sm w-auto" id="adHdPick"></select>
+                        <button type="button" class="btn btn-warning" id="adHdOnOff" aria-pressed="false">On</button>
+                        <label class="form-label mb-0 ms-2" for="adHdPick">Head</label>
+                        <select class="form-select w-auto" id="adHdPick"></select>
                     </div>
-                    <div class="ad-hd-grid">
-                        <div class="text-body-secondary">Shutter</div>
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="button" class="buttons" data-hd-set="shutter=open">Open</button>
-                            <button type="button" class="buttons" data-hd-set="shutter=closed">Close</button>
+                    <fieldset id="adHdControls" disabled>
+                        <legend class="visually-hidden">Controls for the head picked</legend>
+                        <div class="ad-hd-grid">
+                            <div class="text-body-secondary">Shutter</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="shutter=open">Open</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="shutter=closed">Close</button>
+                            </div>
+                            <div class="text-body-secondary" data-hd-need="dimmer">Dimmer</div>
+                            <div class="d-flex flex-wrap gap-1" data-hd-need="dimmer">
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="dimmer=0">Off</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="dimmer=128">Half</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="dimmer=255">Full</button>
+                            </div>
+                            <label class="text-body-secondary" for="adHdPan" data-hd-need="pan">Pan</label>
+                            <div class="d-flex align-items-center gap-2" data-hd-need="pan">
+                                <input type="range" class="form-range" id="adHdPan" min="0" max="255" step="1" value="128">
+                                <span class="font-monospace small ad-hd-val" id="adHdPanV">128</span>
+                            </div>
+                            <label class="text-body-secondary" for="adHdTilt" data-hd-need="tilt">Tilt</label>
+                            <div class="d-flex align-items-center gap-2" data-hd-need="tilt">
+                                <input type="range" class="form-range" id="adHdTilt" min="0" max="255" step="1" value="128">
+                                <span class="font-monospace small ad-hd-val" id="adHdTiltV">128</span>
+                            </div>
+                            <div data-hd-need="pan"></div>
+                            <div data-hd-need="pan"><button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="center=1">Centre</button></div>
+                            <div class="text-body-secondary" data-hd-need="lamp">Lamp</div>
+                            <div class="d-flex flex-wrap align-items-center gap-1" data-hd-need="lamp">
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-body" id="adHdLampOn">Lamp on</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-body" id="adHdLampOff">Lamp off</button>
+                                <span class="form-text mt-0 ms-1" id="adHdLampNote"></span>
+                            </div>
                         </div>
-                        <div class="text-body-secondary" data-hd-need="dimmer">Dimmer</div>
-                        <div class="d-flex flex-wrap gap-2" data-hd-need="dimmer">
-                            <button type="button" class="buttons" data-hd-set="dimmer=0">Off</button>
-                            <button type="button" class="buttons" data-hd-set="dimmer=128">Half</button>
-                            <button type="button" class="buttons" data-hd-set="dimmer=255">Full</button>
-                        </div>
-                        <label class="text-body-secondary" for="adHdPan" data-hd-need="pan">Pan</label>
-                        <div class="d-flex align-items-center gap-2" data-hd-need="pan">
-                            <input type="range" class="form-range" id="adHdPan" min="0" max="255" step="1" value="128">
-                            <span class="font-monospace small ad-hd-val" id="adHdPanV">128</span>
-                        </div>
-                        <label class="text-body-secondary" for="adHdTilt" data-hd-need="tilt">Tilt</label>
-                        <div class="d-flex align-items-center gap-2" data-hd-need="tilt">
-                            <input type="range" class="form-range" id="adHdTilt" min="0" max="255" step="1" value="128">
-                            <span class="font-monospace small ad-hd-val" id="adHdTiltV">128</span>
-                        </div>
-                        <div data-hd-need="pan"></div>
-                        <div data-hd-need="pan"><button type="button" class="buttons" data-hd-set="center=1">Centre</button></div>
-                        <div class="text-body-secondary" data-hd-need="lamp">Lamp</div>
-                        <div class="d-flex flex-wrap align-items-center gap-2" data-hd-need="lamp">
-                            <button type="button" class="buttons" id="adHdLampOn">Lamp on</button>
-                            <button type="button" class="buttons" id="adHdLampOff">Lamp off</button>
-                            <span class="form-text mt-0" id="adHdLampNote"></span>
-                        </div>
-                    </div>
-                    <div class="form-text" id="adHdNoLamp">No lamp settings for this head: for a lamp that doesn't come on by itself, enter
+                    </fieldset>
+                    <div class="form-text" id="adHdNoLamp">No lamp settings for this head. For a lamp that doesn't come on by itself, enter
                         its lamp channel and values in Settings, Moving heads.</div>
                     <div class="form-text text-warning-emphasis d-none" id="adHdNote" role="status"></div>
                 </div>
-            </fieldset>
+            </div>
+        </div>
+        <div class="col-lg-4 col-xl-6">
+            <div class="small text-body-secondary">
+                <p>Press <b>On</b> to work a head by hand while nothing is playing: open or close its shutter, set its dimmer, move
+                    it, and turn its lamp on or off. Every press is logged.</p>
+                <p><b>Off</b> asks first, then gives every head back to the show and turns off any lamp turned on here. After 5
+                    minutes without a press it asks if you're still there, and after 10 it turns itself Off. A show starting
+                    turns it Off too, leaving the lamps on.</p>
+                <p class="mb-0">The shutter stays closed while Air Defender is holding the heads, or while the head points into one
+                    of its DeadZones or past its tilt limit.</p>
+            </div>
         </div>
     </div>
     </div>
@@ -1543,17 +1556,17 @@ $airdefenderPage = array(
                 if (i > 0 && i < 5) { c.className = 'font-monospace'; }
             });
         });
-        $id('adHdLiveNote').textContent = !d.compiled ? "Live values need Air Defender's compiled part in fppd, which isn't loaded: restart FPPD."
-            : !d.liveFresh ? 'Live: no frames from fppd right now (its outputs may be off).' : 'Live: what FPP is sending each head right now.';
+        $id('adHdLiveNote').textContent = !d.compiled ? "needs Air Defender's compiled part in fppd: restart FPPD"
+            : !d.liveFresh ? 'no frames from fppd right now (its outputs may be off)' : 'what FPP is sending each head right now';
         // On / Off, and why the controls are off.
         var on = !!d.on, playing = !!d.playing;
         var btn = $id('adHdOnOff');
         btn.textContent = on ? 'Off' : 'On';
-        btn.className = on ? 'buttons btn-danger' : 'buttons btn-success';
+        btn.className = on ? 'btn btn-danger' : 'btn btn-warning';
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         btn.disabled = !on && (playing || d.aiming);
-        $id('adHdState').textContent = on ? '\u00b7 On \u00b7 turns Off in ' + hdLeft(d.idleSec - idle) + ' without a press'
-            : playing ? '\u00b7 Off while a show plays' : d.aiming ? '\u00b7 Off while DeadZones aiming is on' : '\u00b7 Off';
+        $id('adHdState').textContent = on ? 'On \u00b7 Off in ' + hdLeft(d.idleSec - idle) + ' without a press'
+            : playing ? 'Off while a show plays' : d.aiming ? 'Off while DeadZones aiming is on' : 'Off';
         hide($id('adHdPlaying'), !playing);
         $id('adHdControls').disabled = !on || playing;
         // The head picker keeps its choice; the controls show only what that head has.
@@ -1574,6 +1587,12 @@ $airdefenderPage = array(
                 if (hdSlide === k) { return; }
                 var v = set[k] !== undefined ? set[k] : (h.live && h.live[k] >= 0 ? h.live[k] : 128);
                 s.value = v; $id(s.id + 'V').textContent = v;
+            });
+            // The button for what's held shows as pressed (the shutter, the dimmer level).
+            root.querySelectorAll('[data-hd-set]').forEach(function (b) {
+                var kv = b.getAttribute('data-hd-set').split('='), held = kv[0] !== 'center' && set[kv[0]] !== undefined && String(set[kv[0]]) === kv[1];
+                b.classList.toggle('active', held); b.classList.toggle('text-body', !held);
+                b.setAttribute('aria-pressed', held ? 'true' : 'false');
             });
             $id('adHdLampNote').textContent = h.lampHolding ? 'Sending lamp ' + h.lampHolding + '\u2026'
                 : h.lampWait > 0 ? 'Lamp on in ' + hdLeft(h.lampWait) + ' (cooling down)' : '';
