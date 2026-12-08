@@ -59,6 +59,7 @@ $airdefenderPage = array(
     .ad-hd-val { min-width: 2.2rem; text-align: right; }
     #adHdPick .form-check-label { margin-left: .4rem; }   /* FPP's tick boxes are bigger than Bootstrap's */
     .ad-hd-count { font-variant-numeric: tabular-nums; }
+    #adCovDlg .modal-dialog { width: min(30rem, calc(100% - 2rem)); }   /* the coverage box: no wider than it needs */
     /* The bottom row's boxes keep one height; what doesn't fit scrolls inside its box, like Moving heads. */
     .airdefender-detailed .ad-bottom-scroll { max-height: 9.5rem; overflow-y: auto; }   /* the header's own size; digits that don't jiggle */
     /* FPP's "?" help icon, as a button so a tap shows it too (not hover only). */
@@ -195,7 +196,7 @@ $airdefenderPage = array(
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
                     <span class="fw-bold">Sky</span>
-                    <small class="text-body-secondary text-end flex-grow-1" id="adFeed"></small>
+                    <small class="text-body-secondary text-end flex-grow-1" id="adFeed"></small><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-cov-open aria-label="Coverage near you: details"><i class="fas fa-fw fa-signal"></i></button>
                     <button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1" id="adTurn"
                         title="Rotate the radar to set your north: click to unlock, then drag" aria-pressed="false"
                         aria-label="Rotate the radar to set your north"><i class="fas fa-fw fa-lock" id="adTurnIcon"></i></button>
@@ -243,7 +244,7 @@ $airdefenderPage = array(
         <div class="col-md-6 col-xl-4 order-xl-3" id="adHeadsCol">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="fw-bold">Moving heads</span><small class="text-body-secondary text-end" id="adFeedLite" data-lite></small>
+                    <span class="fw-bold">Moving heads</span><small class="text-body-secondary text-end" id="adFeedLite" data-lite></small><span data-lite><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-cov-open aria-label="Coverage near you: details"><i class="fas fa-fw fa-signal"></i></button></span>
                 </div>
                 <div class="card-body airdefender-heads-body"><div class="airdefender-heads-scroll">
                     <div class="text-truncate" id="adHeadsSummary" data-lite></div>
@@ -271,17 +272,6 @@ $airdefenderPage = array(
             </div>
         </div>
     </div>
-    </div>
-    <!-- Coverage near you (Detailed view, a Player): each source's grade, the one in use marked Now. -->
-    <div class="col-md-6 col-xl-4 d-none" id="adCovCol">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                <span class="fw-bold">Coverage near you <button type="button" class="ad-q" data-ad-tip="How well each flight data source has heard planes near you over the last 7 days. Mostly: how high planes are when first seen inside your area (not flying in from the edge), so lower is better. Also how old positions are and how often planes drop out; the grade is the worst of the three. Limited means a low plane nearby may be seen late. Your own ADS-B receiver fixes it." aria-label="Help: How well each flight data source has heard planes near you over the last 7 days. Mostly: how high planes are when first seen inside your area (not flying in from the edge), so lower is better. Also how old positions are and how often planes drop out; the grade is the worst of the three. Limited means a low plane nearby may be seen late. Your own ADS-B receiver fixes it."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></span><small class="text-body-secondary">last 7 days</small>
-            </div>
-            <div class="card-body ad-bottom-scroll">
-                <table class="table table-sm align-middle mb-0"><tbody id="adCov"></tbody></table>
-            </div>
-        </div>
     </div>
     <div class="col-md-6 col-xl-4 d-none" id="adStatsCol">
         <div class="card h-100">
@@ -470,6 +460,26 @@ $airdefenderPage = array(
             </div>
         </div>
     </div>
+    </div>
+
+    <!-- Coverage near you: the button beside the flight data line opens it. Each source's grade over the last 7 days,
+         the one in use marked now (scripts/airdefender_coverage.php). Built like FPP's own dialogs. -->
+    <div class="modal fade" id="adCovDlg" tabindex="-1" aria-labelledby="adCovTitle" aria-hidden="true">
+        <div class="modal-dialog airdefender-popup">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title fs-5" id="adCovTitle">Coverage near you <small class="text-body-secondary fs-6">last 7 days</small></h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-sm align-middle"><tbody id="adCov"></tbody></table>
+                    <p class="form-text mb-0">Mostly how high planes are when first seen near you: lower is better. Limited means a low plane nearby may be seen late; your own ADS-B receiver fixes that.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="buttons" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Lighting lamps / Turning lamps off: while Manual control holds the lamp value (Hold, Settings), counting
@@ -888,6 +898,15 @@ $airdefenderPage = array(
         var c = (live && live.coverage) || [];
         return c.filter(function (x) { return x.now; })[0] || null;
     }
+    var covDlg = null;
+    root.querySelectorAll('[data-cov-open]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (!window.bootstrap) { return; }
+            renderCoverage();
+            covDlg = covDlg || new bootstrap.Modal($id('adCovDlg'));
+            covDlg.show();
+        });
+    });
     function renderCoverage() {
         var tb = $id('adCov'), c = (live && live.coverage) || [];
         tb.textContent = '';
@@ -1366,13 +1385,12 @@ $airdefenderPage = array(
     // full width, as it always was.
     function renderStats() {
         var st = live && live.predictStats, show = !!st && view === 'detailed' && !isRemote();
-        var cov = view === 'detailed' && !isRemote();
         hide($id('adStatsCol'), !show);
-        hide($id('adCovCol'), !cov);
-        // Last event takes what's left of the row: all of it, half, or a third.
-        $id('adLastCol').className = show && cov ? 'col-md-6 col-xl-4' : show || cov ? 'col-md-6' + (show ? ' col-xl-8' : '') : 'col-12';
-        $id('adCovCol').className = (show ? 'col-md-6 col-xl-4' : 'col-md-6') + (cov ? '' : ' d-none');
-        if (cov) { renderCoverage(); }
+        $id('adLastCol').className = show ? 'col-md-6 col-xl-8' : 'col-12';
+        // Coverage near you: the button beside the flight data line, once there's something to show (a Player).
+        var covAny = !isRemote() && live && live.coverage && live.coverage.length > 0;
+        root.querySelectorAll('[data-cov-open]').forEach(function (b) { hide(b, !covAny); });
+        if (covAny && $id('adCovDlg').classList.contains('show')) { renderCoverage(); }
         root.classList.toggle('airdefender-detailed', view === 'detailed' && !isRemote());
         if (!show) { return; }
         // The show night's date, from FPP's clock (it starts again at midnight).

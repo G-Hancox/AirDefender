@@ -8,13 +8,12 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   they react. While it's held, a "Lighting lamps" (or "Turning lamps off") box counts it down and closes by itself
   when done, and the lamp buttons wait so a second press can't cut it short.
 
-- **Coverage near you** (Detailed view, on a Player): each flight data source graded Good, Fair or Limited on how well
+- **Coverage near you** (on a Player): the flight data line shows the grade of the source in use, and a signal
+  button beside it opens every source, graded Good, Fair or Limited on how well
   it has heard planes near you over the last 7 days: mostly how high planes are when first seen nearby (takeoffs, low
-  flyers), plus how old positions are and how often planes drop out. The one in use is marked *now*, and its grade
-  shows on the flight data line. "Not enough planes yet" until 10 have appeared. Limited means a low plane nearby may
+  flyers), plus how old positions are and how often planes drop out. The one in use is marked *now*. "Not enough planes yet" until 10 have appeared. Limited means a low plane nearby may
   be seen late; your own receiver is the fix. A small file, written at most once an hour.
-- **The bottom row's boxes keep one height** (Last event, Coverage, Predictive tracking); a long last event scrolls
-  inside its box instead of stretching the row.
+- **A long last event scrolls inside its box** (Detailed view) instead of stretching the row.
 
 - **A backup service is asked every 10 seconds, not every second.** With your own receiver checked every second (or
   any setting under 10), a backup standing in for it was asked every 5 seconds for as long as the receiver was down.

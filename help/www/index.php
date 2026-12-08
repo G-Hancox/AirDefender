@@ -112,8 +112,9 @@ the heads on every Remote. You can also start and stop a test from a playlist, s
 with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> commands.</p>
 
 <h3>Coverage near you</h3>
-<p>In the <b>Detailed</b> view, how well each flight data source has heard planes near you over the last 7 days, the
-one in use marked <b>now</b> (its grade also shows beside it on the flight data line). Each is judged only on what it
+<p>The flight data line shows how well the source in use has heard planes near you (Coverage: Good, Fair or
+Limited). The <i class="fas fa-signal"></i> button beside it opens every source used in the last 7 days, the one in use
+marked <b>now</b>. Each is judged only on what it
 reported, inside the area Air Defender asks every source about:</p>
 <ul>
     <li><b>How high planes are when first seen</b> inside your area, not flying in from the edge (takeoffs, low

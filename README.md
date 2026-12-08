@@ -339,14 +339,14 @@ arrows), then press the lock again to save it.
     open). The banner counts down ("back to normal in 2:41"), with **Open heads** and **Keep closed** (cancels the
     timer). The end time survives a reboot, and if it passed while the FPP was off, the heads go back to normal at
     startup. The log records the start, any change and the end.
-- **Coverage near you** (Detailed view, on a Player): how well each flight data source has heard planes near you
-  over the last 7 days, graded Good, Fair or Limited, the one in use marked *now* (its grade also shows on the flight
-  data line). Mostly how high planes are when first seen inside your area without flying in from the edge (under
+- **Coverage near you** (on a Player): the flight data line shows how well the source in use has heard planes near
+  you (Coverage: Good, Fair or Limited); the signal button beside it opens every source used in the last 7 days, the
+  one in use marked *now*. Mostly how high planes are when first seen inside your area without flying in from the edge (under
   1,000 ft Good, up to 2,500 Fair, above that Limited), and also how old positions are (under 2 s / under 5 s) and how
   often planes drop out (under 5% / up to 20%); the grade is the worst of the three. It needs 10 such planes first
   ("Not enough planes yet"). Limited means a low plane nearby may be seen late: your own receiver fixes it. Each source
   is judged only on what it reported, inside the area every source is asked about. A small file in
-  plugindata/AirDefender, written at most once an hour. The bottom row's boxes keep one height and scroll inside.
+  plugindata/AirDefender, written at most once an hour.
 - **Heads** (the tab beside Test) shows every head live: the shutter, dimmer, pan and tilt values FPP is sending it,
   and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a show. Press
   **Start manual control** and tick the heads to work (MH1, MH2 ... by their number in Settings; **All** ticks every one), and each button works all the ticked heads, while nothing is playing: shutter, dimmer, pan and tilt, **Centre**, and **Lamp on** /
