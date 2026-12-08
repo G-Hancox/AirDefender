@@ -54,6 +54,11 @@ $airdefenderPage = array(
     .modal-dialog.airdefender-popup { max-width: calc(100% - 2rem); width: max-content; margin-left: auto; margin-right: auto; }
     .airdefender-popup .modal-body { max-width: 100%; }
     .airdefender-popup .ad-oneline { white-space: nowrap; }
+    /* The Heads page's controls: a label column and a controls column. */
+    .ad-hd-grid { display: grid; grid-template-columns: max-content minmax(0, 28rem); gap: .6rem 1rem; align-items: center; }
+    .ad-hd-val { min-width: 2.2rem; text-align: right; }
+    #adHdControls[disabled] { opacity: .6; }
+    #adHdControls legend { float: none; }
     .airdefender-popup .alert { width: 0; min-width: 100%; }   /* wraps to the box instead of widening it */
     @media (max-width: 359.98px) { .airdefender-popup .ad-oneline { white-space: normal; } .modal-dialog.airdefender-popup { width: auto; } }
     .airdefender-banners .alert { height: 100%; margin-bottom: 0; }
@@ -134,6 +139,7 @@ $airdefenderPage = array(
             <div class="btn-group" role="group" aria-label="Air Defender pages">
                 <button type="button" class="btn btn-outline-secondary active" data-tab="status" aria-pressed="true"><i class="fas fa-fw fa-satellite-dish"></i> Status</button>
                 <button type="button" class="btn btn-outline-secondary text-body" data-tab="test" aria-pressed="false"><i class="fas fa-fw fa-stopwatch"></i> Test</button>
+                <button type="button" class="btn btn-outline-secondary text-body" data-tab="heads" aria-pressed="false"><i class="fas fa-fw fa-lightbulb"></i> Heads</button>
             </div>
             <a class="buttons" href="plugin.php?plugin=AirDefender&amp;page=www/settings.php"><i class="fas fa-fw fa-cog"></i> Settings</a>
         </div>
@@ -352,6 +358,101 @@ $airdefenderPage = array(
             </div>
         </div>
     </div>
+    </div>
+
+    <!-- Heads: every head's channels live (always), and working one by hand while On (only with nothing playing).
+         scripts/airdefender_heads.php has the rules. -->
+    <div class="d-none" data-pane="heads" role="tabpanel">
+    <div class="row g-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="fw-bold">Heads <small class="text-body-secondary fw-normal" id="adHdState">Off</small></span>
+                    <button type="button" class="buttons btn-success" id="adHdOnOff" aria-pressed="false">On</button>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info py-2 d-none" id="adHdPlaying" role="status">A show is playing: the controls are off
+                        until it stops. The live values keep updating.</div>
+                    <div class="form-text mt-0 mb-2" id="adHdHelp">Press <b>On</b> to work a head by hand while nothing is playing. It
+                        turns itself Off after 10 minutes without a press (it asks first at 5), and Off gives every head back to the show.</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0" id="adHdLive">
+                            <caption class="pt-1 pb-0 small" id="adHdLiveNote">Live: what FPP is sending each head right now.</caption>
+                            <thead><tr>
+                                <th scope="col">Head</th><th scope="col">Shutter</th><th scope="col">Dimmer</th>
+                                <th scope="col">Pan</th><th scope="col">Tilt</th><th scope="col">Held by</th>
+                            </tr></thead>
+                            <tbody id="adHdRows"><tr><td colspan="6" class="text-body-secondary">Loading&hellip;</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <fieldset class="card" id="adHdControls" disabled>
+                <legend class="card-header fw-bold fs-6 mb-0 w-100">Work a head</legend>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <label class="form-label mb-0" for="adHdPick">Head</label>
+                        <select class="form-select form-select-sm w-auto" id="adHdPick"></select>
+                    </div>
+                    <div class="ad-hd-grid">
+                        <div class="text-body-secondary">Shutter</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="buttons" data-hd-set="shutter=open">Open</button>
+                            <button type="button" class="buttons" data-hd-set="shutter=closed">Close</button>
+                        </div>
+                        <div class="text-body-secondary" data-hd-need="dimmer">Dimmer</div>
+                        <div class="d-flex flex-wrap gap-2" data-hd-need="dimmer">
+                            <button type="button" class="buttons" data-hd-set="dimmer=0">Off</button>
+                            <button type="button" class="buttons" data-hd-set="dimmer=128">Half</button>
+                            <button type="button" class="buttons" data-hd-set="dimmer=255">Full</button>
+                        </div>
+                        <label class="text-body-secondary" for="adHdPan" data-hd-need="pan">Pan</label>
+                        <div class="d-flex align-items-center gap-2" data-hd-need="pan">
+                            <input type="range" class="form-range" id="adHdPan" min="0" max="255" step="1" value="128">
+                            <span class="font-monospace small ad-hd-val" id="adHdPanV">128</span>
+                        </div>
+                        <label class="text-body-secondary" for="adHdTilt" data-hd-need="tilt">Tilt</label>
+                        <div class="d-flex align-items-center gap-2" data-hd-need="tilt">
+                            <input type="range" class="form-range" id="adHdTilt" min="0" max="255" step="1" value="128">
+                            <span class="font-monospace small ad-hd-val" id="adHdTiltV">128</span>
+                        </div>
+                        <div data-hd-need="pan"></div>
+                        <div data-hd-need="pan"><button type="button" class="buttons" data-hd-set="center=1">Centre</button></div>
+                        <div class="text-body-secondary" data-hd-need="lamp">Lamp</div>
+                        <div class="d-flex flex-wrap align-items-center gap-2" data-hd-need="lamp">
+                            <button type="button" class="buttons" id="adHdLampOn">Lamp on</button>
+                            <button type="button" class="buttons" id="adHdLampOff">Lamp off</button>
+                            <span class="form-text mt-0" id="adHdLampNote"></span>
+                        </div>
+                    </div>
+                    <div class="form-text" id="adHdNoLamp">No lamp settings for this head: for a lamp that doesn't come on by itself, enter
+                        its lamp channel and values in Settings, Moving heads.</div>
+                    <div class="form-text text-warning-emphasis d-none" id="adHdNote" role="status"></div>
+                </div>
+            </fieldset>
+        </div>
+    </div>
+    </div>
+
+    <!-- "Are you still there?": the Heads page after 5 minutes without a press. Built like FPP's own dialogs. -->
+    <div class="modal fade" id="adHdAskDlg" tabindex="-1" aria-labelledby="adHdAskTitle" aria-hidden="true">
+        <div class="modal-dialog airdefender-popup">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title fs-5" id="adHdAskTitle">Are you still there?</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0 ad-oneline">The Heads page turns Off in <b id="adHdAskLeft">5:00</b> without a press.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="buttons btn-success" id="adHdAskKeep">I'm still here</button>
+                    <button type="button" class="buttons" id="adHdAskOff">Turn Off</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Plain text, no box. The help link is an ordinary link: nothing loads or is sent until someone clicks it. -->
@@ -1376,7 +1477,7 @@ $airdefenderPage = array(
             .catch(function (e) { toast('Could not cancel the timer: ' + e.message, false); }));
     });
 
-    // Status and Test tabs; the last one used is remembered in this browser.
+    // Status, Test and Heads tabs; the last one used is remembered in this browser.
     function setTab(name, remember) {
         root.querySelectorAll('[data-tab]').forEach(function (b) {
             var on = b.getAttribute('data-tab') === name;
@@ -1386,11 +1487,161 @@ $airdefenderPage = array(
         $id('adViewSwitch').querySelectorAll('button').forEach(function (b) { b.disabled = name !== 'status'; });
         root.querySelectorAll('[data-pane]').forEach(function (p) { hide(p, p.getAttribute('data-pane') !== name); });
         if (remember) { try { localStorage.setItem('airdefenderTab', name); } catch (e) { /* not kept */ } }
+        hdShown(name === 'heads');
     }
+
+    /* ---------- Heads: live values always, working a head while On (scripts/airdefender_heads.php) ---------- */
+    // Asked for every 1.5 s while the Heads tab shows and the page is in view; never otherwise.
+    var hd = null, hdTimer = null, hdAskDlg = null, hdTabOn = false, hdSlide = null;
+    function hdShown(on) {
+        hdTabOn = on;
+        if (on && !hdTimer) { hdFetch(); hdTimer = setInterval(hdFetch, 1500); }
+        if (!on && hdTimer) { clearInterval(hdTimer); hdTimer = null; }
+    }
+    function hdFetch() {
+        if (document.hidden || !hdTabOn) { return; }
+        fetch(API + '&heads=1', { credentials: 'same-origin', cache: 'no-store' }).then(readJson).then(renderHd)
+            .catch(function (e) { $id('adHdLiveNote').textContent = 'Could not read the heads: ' + e.message; });
+    }
+    function hdPost(body, btn) {
+        var p = fetch(API, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body }).then(readJson).then(function (d) {
+            if (d.heads) { renderHd(d.heads); }
+            hdNote(d.note || '');
+            return d;
+        });
+        p.catch(function (e) { toast(e.message, false); });
+        if (btn) { busy(btn, p); }
+        return p;
+    }
+    function hdNote(t) { $id('adHdNote').textContent = t; hide($id('adHdNote'), !t); }
+    function hdLeft(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }
+    function hdShutter(h) {
+        var v = h.live ? h.live.shutter : -1;
+        return v < 0 ? '\u2013' : (v === h.open ? 'open' : v === h.closed ? 'closed' : String(v)) + (v === h.open || v === h.closed ? ' (' + v + ')' : '');
+    }
+    var HD_WHO = { heads: 'Heads page', aiming: 'DeadZones aiming', airdefender: 'Air Defender (closed)', show: 'the show' };
+    function renderHd(d) {
+        hd = d;
+        var now = Date.now() / 1000, idle = d.on ? now - (d.input + (now - d.now)) : 0;
+        // The table: one row per head, filled with textContent (names come from Settings).
+        var rows = $id('adHdRows');
+        rows.textContent = '';
+        if (!d.heads.length) {
+            var tr0 = rows.insertRow(), td0 = tr0.insertCell();
+            td0.colSpan = 6; td0.className = 'text-body-secondary';
+            td0.textContent = 'No heads yet: add them in Settings, Moving heads.';
+        }
+        d.heads.forEach(function (h) {
+            var tr = rows.insertRow(), L = h.live || {};
+            var cells = [h.name, hdShutter(h), L.dimmer >= 0 ? String(L.dimmer) : '\u2013', L.pan >= 0 ? String(L.pan) : '\u2013',
+                L.tilt >= 0 ? String(L.tilt) : '\u2013', h.who === 'deadzones' ? 'DeadZones (' + h.dzWhy + ')' : HD_WHO[h.who] || h.who];
+            cells.forEach(function (t, i) {
+                var c = i === 0 ? document.createElement('th') : tr.insertCell();
+                if (i === 0) { c.scope = 'row'; c.className = 'fw-normal'; tr.appendChild(c); }
+                c.textContent = t;
+                if (i > 0 && i < 5) { c.className = 'font-monospace'; }
+            });
+        });
+        $id('adHdLiveNote').textContent = !d.compiled ? "Live values need Air Defender's compiled part in fppd, which isn't loaded: restart FPPD."
+            : !d.liveFresh ? 'Live: no frames from fppd right now (its outputs may be off).' : 'Live: what FPP is sending each head right now.';
+        // On / Off, and why the controls are off.
+        var on = !!d.on, playing = !!d.playing;
+        var btn = $id('adHdOnOff');
+        btn.textContent = on ? 'Off' : 'On';
+        btn.className = on ? 'buttons btn-danger' : 'buttons btn-success';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.disabled = !on && (playing || d.aiming);
+        $id('adHdState').textContent = on ? '\u00b7 On \u00b7 turns Off in ' + hdLeft(d.idleSec - idle) + ' without a press'
+            : playing ? '\u00b7 Off while a show plays' : d.aiming ? '\u00b7 Off while DeadZones aiming is on' : '\u00b7 Off';
+        hide($id('adHdPlaying'), !playing);
+        $id('adHdControls').disabled = !on || playing;
+        // The head picker keeps its choice; the controls show only what that head has.
+        var pick = $id('adHdPick'), keep = pick.value;
+        if (pick.options.length !== d.heads.length || [].some.call(pick.options, function (o, i) { return o.value !== String(d.heads[i].id) || o.text !== d.heads[i].name; })) {
+            pick.textContent = '';
+            d.heads.forEach(function (h) { pick.add(new Option(h.name, h.id)); });
+            if (keep) { pick.value = keep; }
+        }
+        var h = hdHead();
+        root.querySelectorAll('[data-hd-need]').forEach(function (el) { hide(el, !h || !h.has[el.getAttribute('data-hd-need')]); });
+        hide($id('adHdNoLamp'), !h || h.has.lamp);
+        if (h) {
+            var set = h.set || {};
+            // A slider being dragged is left alone; otherwise it shows what's held, or what's live.
+            ['pan', 'tilt'].forEach(function (k) {
+                var s = $id(k === 'pan' ? 'adHdPan' : 'adHdTilt');
+                if (hdSlide === k) { return; }
+                var v = set[k] !== undefined ? set[k] : (h.live && h.live[k] >= 0 ? h.live[k] : 128);
+                s.value = v; $id(s.id + 'V').textContent = v;
+            });
+            $id('adHdLampNote').textContent = h.lampHolding ? 'Sending lamp ' + h.lampHolding + '\u2026'
+                : h.lampWait > 0 ? 'Lamp on in ' + hdLeft(h.lampWait) + ' (cooling down)' : '';
+            $id('adHdLampOn').disabled = h.lampWait > 0;
+        }
+        // "Are you still there?" from 5 minutes without a press, counting down to Off.
+        var ask = on && idle >= d.askSec;
+        if (ask && window.bootstrap) {
+            $id('adHdAskLeft').textContent = hdLeft(d.idleSec - idle);
+            hdAskDlg = hdAskDlg || new bootstrap.Modal($id('adHdAskDlg'));
+            if (!$id('adHdAskDlg').classList.contains('show')) { hdAskDlg.show(); }
+        } else if (hdAskDlg && $id('adHdAskDlg').classList.contains('show')) {
+            hdAskDlg.hide();
+        }
+    }
+    function hdHead() {
+        var id = parseInt($id('adHdPick').value, 10);
+        return hd && hd.heads.filter(function (h) { return h.id === id; })[0] || null;
+    }
+    $id('adHdPick').addEventListener('change', function () { hdNote(''); if (hd) { renderHd(hd); } });
+    $id('adHdOnOff').addEventListener('click', function () {
+        if (hd && hd.on) {
+            if (!confirm('Are you done with the heads?\n\nOff gives every head back to the show, and turns off any lamp you turned on here.')) { return; }
+            hdPost('action=heads_off', this).then(function () { toast('Heads page Off: heads back to the show.'); });
+        } else {
+            hdPost('action=heads_on', this).then(function () { toast('Heads page On.'); });
+        }
+    });
+    root.querySelectorAll('[data-hd-set]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var h = hdHead();
+            if (h) { hdPost('action=heads_set&head=' + h.id + '&' + b.getAttribute('data-hd-set'), b); }
+        });
+    });
+    ['adHdPan', 'adHdTilt'].forEach(function (id) {
+        var s = $id(id), k = id === 'adHdPan' ? 'pan' : 'tilt';
+        s.addEventListener('input', function () { hdSlide = k; $id(id + 'V').textContent = s.value; });
+        s.addEventListener('change', function () {
+            hdSlide = null;
+            var h = hdHead();
+            if (h) { hdPost('action=heads_set&head=' + h.id + '&' + k + '=' + s.value); }
+        });
+    });
+    $id('adHdLampOn').addEventListener('click', function () {
+        var h = hdHead();
+        if (h) { hdPost('action=heads_lamp&head=' + h.id + '&on=1', this).then(function () { toast(h.name + ': Lamp on sent.'); }); }
+    });
+    $id('adHdLampOff').addEventListener('click', function () {
+        var h = hdHead();
+        if (h && confirm('Turn off ' + h.name + '\u2019s lamp?\n\nA hot lamp can\u2019t strike again for a few minutes.')) {
+            hdPost('action=heads_lamp&head=' + h.id + '&on=0', this).then(function () { toast(h.name + ': Lamp off sent.'); });
+        }
+    });
+    $id('adHdAskKeep').addEventListener('click', function () {
+        hdPost('action=heads_keep', this).then(function () { if (hdAskDlg) { hdAskDlg.hide(); } });
+    });
+    $id('adHdAskOff').addEventListener('click', function () {
+        if (hdAskDlg) { hdAskDlg.hide(); }
+        hdPost('action=heads_off', this).then(function () { toast('Heads page Off: heads back to the show.'); });
+    });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && hdTabOn) { hdFetch(); } });
     root.querySelectorAll('[data-tab]').forEach(function (b) {
         b.addEventListener('click', function () { setTab(b.getAttribute('data-tab'), true); });
     });
-    try { if (localStorage.getItem('airdefenderTab') === 'test') { setTab('test', false); } } catch (e) { /* default tab */ }
+    try {
+        var savedTab = localStorage.getItem('airdefenderTab');
+        if (savedTab === 'test' || savedTab === 'heads') { setTab(savedTab, false); }
+    } catch (e) { /* default tab */ }
 
     $id('adTestStop').addEventListener('click', function () {
         busy(this, call('POST', 'action=stop')

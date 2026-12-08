@@ -133,6 +133,9 @@ public:
                 engine.process(now, seqData, FPPD_MAX_CHANNELS, !waiting);
                 frames++;
             }
+            // The Heads page's live readout: what each head's channels are going out as. Reads only.
+            engine.readLive(seqData, FPPD_MAX_CHANNELS);
+            liveAt = now;
         } catch (const std::exception& e) {
             fail(e.what());
         } catch (...) {
@@ -174,6 +177,7 @@ private:
     long long fileTime = -1;
     long long fileSize = -1;
     unsigned long long frames = 0;
+    long long liveAt = 0;        // when the live readout was last noted (ms)
     std::atomic<bool> failed{ false };   // set on the output thread, read by the warnings thread
 
     // FPP warnings: their own thread, waking every 5 s.
@@ -589,7 +593,10 @@ private:
         std::lock_guard<std::mutex> lock(mutex);
         const DzConfig& c = engine.getConfig();
         const std::vector<DzHeadState>& states = engine.getStates();
+        const std::vector<DzLive>& live = engine.getLive();
         out["loaded"] = true;
+        // How old the live readout is (ms): fppd only sends frames while its outputs run.
+        out["liveAgeMs"] = liveAt > 0 ? Json::Value((Json::Int64)(GetTimeMS() - liveAt)) : Json::Value();
         out["enabled"] = c.enabled && !failed;
         out["failed"] = (bool)failed;
         out["error"] = error;
@@ -613,6 +620,12 @@ private:
             jh["tilt"] = s.started ? Json::Value((int)std::lround(s.realTilt)) : Json::Value();
             jh["closes"] = (Json::UInt64)s.closes;
             jh["zones"] = (int)h.zones.size();
+            if (i < live.size()) {
+                Json::Value lv;
+                lv["shutter"] = live[i].shutter; lv["dimmer"] = live[i].dimmer;
+                lv["pan"] = live[i].pan; lv["tilt"] = live[i].tilt;
+                jh["live"] = lv;
+            }
             heads.append(jh);
         }
         out["heads"] = heads;

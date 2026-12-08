@@ -238,6 +238,7 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
             </div>
             <div class="form-text" id="adMhXlHelp">For <b>Import models from xLights</b>, pick your xLights <b>show folder</b> (in xLights, <b>File &rarr; Show Folder</b>
                 shows where it is). Your browser may ask to "upload" it: nothing leaves this computer, the page only reads xLights' two setup files from it.</div>
+
             <div class="modal fade" id="adMhXlBusy" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="adMhXlBusyTitle" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered airdefender-popup">
                     <div class="modal-content">
@@ -284,6 +285,48 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
             </div>
             <div class="form-text mt-2">
                 Head not in the model list? In FPP Connect, set the <b>Models</b> column to <b>All</b> (Local leaves out heads on other controllers) and upload again.
+            </div>
+            <!-- Lamp: for the dashboard's Heads page (Lamp on / Lamp off). Only heads with a discharge lamp that doesn't
+                 strike by itself need it; leave it empty for LED heads. -->
+            <h3 class="h5 mt-4" id="adLampTitle">Lamp <small class="text-body-secondary fw-normal">for the Heads page</small></h3>
+            <p class="form-text mt-0">For heads whose lamp doesn't come on by itself at power-up. From the fixture's DMX chart: the
+                lamp (or control/reset) channel, the values that turn the lamp on and off, and how long the fixture needs the value held.
+                Leave it empty for LED heads.</p>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle w-auto" id="adLamps" aria-labelledby="adLampTitle">
+                    <thead><tr>
+                        <th scope="col">Head</th>
+                        <th scope="col" title="The lamp or control channel in the fixture's DMX chart">Lamp ch.</th>
+                        <th scope="col" title="The value that strikes the lamp">Lamp on</th>
+                        <th scope="col" title="The value that turns the lamp off">Lamp off</th>
+                        <th scope="col" title="How long the value is held (most fixtures ignore a quick blip)">Hold (s)</th>
+                    </tr></thead>
+                    <tbody>
+                    <?php for ($n = 1; $n <= AIRDEFENDER_HEADS; $n++):
+                        $lampCh = (int) airdefender_page_setting("head{$n}LampCh", '0'); ?>
+                        <tr data-lamp-head="<?php echo $n; ?>" class="d-none">
+                            <th scope="row" class="fw-normal" data-lamp-name></th>
+                            <td><input type="number" class="form-control form-control-sm" data-lamp-field="LampCh" data-lamp-default="" data-lamp-what="lamp channel"
+                                value="<?php echo $lampCh > 0 ? $lampCh : ''; ?>" min="1" max="512" step="1" aria-label="Head <?php echo $n; ?> lamp channel"></td>
+                            <?php foreach (array('LampOn' => 'lamp on value', 'LampOff' => 'lamp off value') as $f => $what):
+                                $v = trim(airdefender_page_setting("head{$n}{$f}", '')); ?>
+                            <td><input type="number" class="form-control form-control-sm" data-lamp-field="<?php echo $f; ?>" data-lamp-default="" data-lamp-what="<?php echo $what; ?>"
+                                value="<?php echo $v !== '' && is_numeric($v) ? max(0, min(255, (int) $v)) : ''; ?>" min="0" max="255" step="1" aria-label="Head <?php echo $n; ?> <?php echo $what; ?>"></td>
+                            <?php endforeach;
+                            $hold = (int) airdefender_page_setting("head{$n}LampHold", '5'); ?>
+                            <td><input type="number" class="form-control form-control-sm" data-lamp-field="LampHold" data-lamp-default="5" data-lamp-what="lamp hold time"
+                                value="<?php echo $hold >= 1 && $hold <= 30 ? $hold : 5; ?>" min="1" max="30" step="1" aria-label="Head <?php echo $n; ?> lamp hold time in seconds"></td>
+                        </tr>
+                    <?php endfor; ?>
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <label class="form-label mb-0" for="adLampCooldown">After Lamp off, wait</label>
+                <?php $airdefenderCool = (int) airdefender_page_setting('lampCooldown', '5'); ?>
+                <input type="number" class="form-control form-control-sm w-auto" id="adLampCooldown" min="0" max="30" step="1" size="4"
+                    value="<?php echo $airdefenderCool >= 0 && $airdefenderCool <= 30 ? $airdefenderCool : 5; ?>">
+                <span class="form-text mt-0">minutes before Lamp on works again (a hot discharge lamp can't strike again, and trying wears it).</span>
             </div>
         </div>
 
@@ -1328,6 +1371,7 @@ HTML
     })();
     /* ---------- DeadZones: each head's pan and tilt ---------- */
     function updateDeadZones() {
+        updateLamps();
         var on = $id('deadZonesEnabled') && $id('deadZonesEnabled').checked, any = false, anyImported = false, anyByHand = false;
         $id('adDzSetup').classList.toggle('d-none', !on);
         // One row for each head in use on the Moving heads tab, under the name it has there.
@@ -1368,6 +1412,49 @@ HTML
         });
     });
     if ($id('deadZonesEnabled')) { $id('deadZonesEnabled').addEventListener('change', updateDeadZones); }
+
+    /* ---------- Moving heads: lamp, for the Heads page ---------- */
+    // One row for each head in use, under its name; kept in step from updateDeadZones() (every change to the heads).
+    function updateLamps() {
+        var any = false;
+        document.querySelectorAll('#adLamps tr[data-lamp-head]').forEach(function (r) {
+            var row = document.querySelector('#adHeads tr[data-head="' + r.getAttribute('data-lamp-head') + '"]');
+            var used = row && !row.classList.contains('d-none');
+            r.classList.toggle('d-none', !used);
+            if (used) { any = true; r.querySelector('[data-lamp-name]').textContent = label(row); }
+        });
+        $id('adLamps').classList.toggle('d-none', !any);
+    }
+    document.querySelectorAll('#adLamps [data-lamp-field]').forEach(function (input) {
+        input.addEventListener('change', function () {
+            var r = this.closest('tr'), k = 'head' + r.getAttribute('data-lamp-head') + this.getAttribute('data-lamp-field');
+            var name = r.querySelector('[data-lamp-name]').textContent + '’s ' + this.getAttribute('data-lamp-what');
+            var lo = parseInt(this.min, 10), hi = parseInt(this.max, 10), def = this.getAttribute('data-lamp-default');
+            if (this.value.trim() === '') {
+                this.value = def;
+                save(k, def === '' && this.getAttribute('data-lamp-field') === 'LampCh' ? 0 : def, name);
+                return;
+            }
+            var v = parseInt(this.value, 10);
+            if (isNaN(v) || v < lo || v > hi) {
+                toast(name + ': enter ' + lo + ' to ' + hi + '.', false);
+                this.value = setting(k, def);
+                return;
+            }
+            this.value = v;
+            save(k, v, name);
+        });
+    });
+    $id('adLampCooldown').addEventListener('change', function () {
+        var v = parseInt(this.value, 10);
+        if (isNaN(v) || v < 0 || v > 30) {
+            toast('Enter 0 to 30 minutes for the wait after Lamp off.', false);
+            this.value = setting('lampCooldown', '5');
+            return;
+        }
+        this.value = v;
+        save('lampCooldown', v, 'The wait after Lamp off');
+    });
     if ($id('ad-dz-tab')) { $id('ad-dz-tab').addEventListener('shown.bs.tab', updateDeadZones); }
 
     // Whether the compiled part in fppd is loaded and running, asked every 5 seconds only while this tab is showing.

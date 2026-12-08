@@ -78,6 +78,11 @@ struct DzHeadState {
     unsigned long closes = 0;       // times it has gone from open to closed
 };
 
+/* What a head's channels are on their way out this frame (the Heads page's live readout); -1 when not set. */
+struct DzLive {
+    int shutter = -1, dimmer = -1, pan = -1, tilt = -1;
+};
+
 class DzEngine {
 public:
     void setConfig(const DzConfig& c) {
@@ -93,6 +98,7 @@ public:
             }
         }
         states.assign(config.heads.size(), DzHeadState());
+        live.assign(config.heads.size(), DzLive());
         lastMs = -1;
     }
     const DzConfig& getConfig() const { return config; }
@@ -100,6 +106,24 @@ public:
     void setAiming(int headId) { aiming = headId; }
     int getAiming() const { return aiming; }
     const std::vector<DzHeadState>& getStates() const { return states; }
+    const std::vector<DzLive>& getLive() const { return live; }
+
+    /*
+     * Note what each head's channels are in this frame, for the live readout. Reads only, DeadZones on or off; called
+     * after process(), so a shutter DeadZones closed reads closed.
+     */
+    void readLive(const uint8_t* data, size_t len) {
+        if (data == nullptr) {
+            return;
+        }
+        for (size_t i = 0; i < config.heads.size() && i < live.size(); i++) {
+            const DzHead& h = config.heads[i];
+            live[i].shutter = valid(h.shutterCh, len) ? data[h.shutterCh] : -1;
+            live[i].dimmer = valid(h.dimmerCh, len) ? data[h.dimmerCh] : -1;
+            live[i].pan = valid(h.panCh, len) ? data[h.panCh] : -1;
+            live[i].tilt = valid(h.tiltCh, len) ? data[h.tiltCh] : -1;
+        }
+    }
 
     /*
      * One frame, just before it goes out. nowMs is real time, not sequence
@@ -205,6 +229,7 @@ public:
 private:
     DzConfig config;
     std::vector<DzHeadState> states;
+    std::vector<DzLive> live;
     long long lastMs = -1;
     int aiming = 0;
 

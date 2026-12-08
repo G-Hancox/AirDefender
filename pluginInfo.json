@@ -116,6 +116,10 @@
                 "what": "holds the listed heads' shutter channels through fppd's channel overlays while an aircraft is near or during a test"
             },
             {
+                "kind": "core-settings",
+                "what": "while you work a head on the Heads tab or aim one for DeadZones, holds its channels through fppd's overlays until you finish"
+            },
+            {
                 "kind": "network",
                 "what": "a read-only status page on FPP's web server, which Remote FPPs on your network read"
             },
@@ -125,7 +129,7 @@
             },
             {
                 "kind": "service",
-                "what": "with DeadZones turned on, a part compiled at install runs inside fppd and closes a head's shutter while it points into an area you marked"
+                "what": "a part compiled at install runs in fppd: reads head channels for the Heads tab; with DeadZones on, closes a shutter pointing into an area you marked"
             },
             {
                 "kind": "core-settings",

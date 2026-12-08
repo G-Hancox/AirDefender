@@ -4,6 +4,14 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## Unreleased (dev)
 
+- **New Heads tab** (beside Test): every head live (shutter, dimmer, pan, tilt, and who's holding it), updating even
+  during a show. Press **On** to work a head by hand while nothing is playing: open or close the shutter, dimmer
+  off/half/full, pan and tilt, Centre, and Lamp on / Lamp off for heads with lamp settings (new: Settings, Moving
+  heads, Lamp). Off asks first and gives every head back to the show, turning off lamps struck there. "Are you
+  still there?" after 5 minutes without a press, Off by itself after 10, and Off when a show starts (lamps left on).
+  The shutter won't open while Air Defender holds the heads, or into a DeadZone or past a tilt limit. Lamp on
+  waits a few minutes after Lamp off. Every press is logged.
+
 - **DeadZones can't end up closing one head all show long from crossed tilt limits.** The page already refused
   limits that cross (the "not too low" limit above the "not too high" one), but a zones file imported or edited by
   hand could still carry them, and that head's shutter would stay closed through every song. Now they're dropped.

@@ -47,6 +47,7 @@ require_once(__DIR__ . "/airdefender_receiver.php");
 require_once(__DIR__ . "/airdefender_statefile.php");
 require_once(__DIR__ . "/airdefender_deadzones.php");
 require_once(__DIR__ . "/airdefender_aim.php");
+require_once(__DIR__ . "/airdefender_heads.php");
 
 const AIRDEFENDER_PLUGIN = "AirDefender";
 const AIRDEFENDER_DEFAULT_CLEAR_DELAY = 30;
@@ -602,6 +603,7 @@ while (true) {
     }
     // DeadZones aiming: ends if a show starts or the page stops checking in.
     airdefender_aim_tick($show, $now);
+    airdefender_heads_tick($show, $now);   // the Heads page: Off when a show starts or after 10 min idle; lamp holds
     $overrideUntil = airdefender_override_until();
     $wanted = $role === 'remote' || airdefender_should_check($checkWhen, $show, $overrideUntil, $now, $onlyPlaylists, $tickedSlot, $anyPlaying);
     if ($wanted) {

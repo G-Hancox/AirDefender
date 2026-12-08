@@ -339,6 +339,15 @@ arrows), then press the lock again to save it.
     open). The banner counts down ("back to normal in 2:41"), with **Open heads** and **Keep closed** (cancels the
     timer). The end time survives a reboot, and if it passed while the FPP was off, the heads go back to normal at
     startup. The log records the start, any change and the end.
+- **Heads** (the tab beside Test) shows every head live: the shutter, dimmer, pan and tilt values FPP is sending it,
+  and who's holding it (the show, Air Defender, DeadZones or the Heads page). It keeps updating during a show. Press
+  **On** to work a head by hand while nothing is playing: shutter, dimmer, pan and tilt, **Centre**, and **Lamp on** /
+  **Lamp off** for heads with lamp settings (Settings, Moving heads, Lamp: channel, on and off values, hold time).
+  **Off** asks first, gives every head back to the show and turns off lamps struck there. After 5 minutes without a
+  press it asks "Are you still there?", and after 10 it turns itself Off; a show starting turns it Off too (leaving
+  lamps on). The shutter stays closed while Air Defender holds the heads, or while the head points into one of its
+  DeadZones or past its tilt limit. Lamp on waits a few minutes after Lamp off (a hot lamp can't strike). Every press
+  is logged. The live values come from the compiled part in fppd, like DeadZones.
 - **Clear log** deletes the Air Defender log. Otherwise it keeps everything until FPP's own log rotation trims it,
   which only happens once it reaches 10 MB.
 

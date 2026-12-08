@@ -111,6 +111,26 @@ open the page somewhere else, and <b>Stop Test</b> ends it early. A test started
 the heads on every Remote. You can also start and stop a test from a playlist, schedule or command preset
 with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> commands.</p>
 
+<h3>Heads</h3>
+<p>The <b>Heads</b> tab, beside <b>Test</b>, shows every head live: the shutter, dimmer, pan and tilt values FPP is
+sending it right now, and who's holding it (the show, Air Defender, DeadZones or this page). It keeps updating during a
+show, so you can tell a head that's being sent "open" but stays dark (the head's fault) from one that's being sent
+"closed".</p>
+<p>Press <b>On</b> to work a head by hand while nothing is playing: open or close its shutter, set its dimmer, move it
+(or <b>Centre</b> it), and, for heads with lamp settings (Settings, Moving heads, Lamp), <b>Lamp on</b> and
+<b>Lamp off</b>. Every press is logged.</p>
+<ul>
+    <li><b>Off</b> asks first, then gives every head back to the show and turns off any lamp turned on here.</li>
+    <li>After 5 minutes without a press it asks <b>Are you still there?</b>; after 10 it turns itself Off.</li>
+    <li>A show starting turns it Off too, but leaves the lamps on (the show may need them). While a show plays, the
+        controls are greyed out.</li>
+    <li>The shutter stays closed while Air Defender is holding the heads (an aircraft, a test, Emergency close), and
+        while the head points into one of its DeadZones or past its tilt limit.</li>
+    <li>After <b>Lamp off</b>, <b>Lamp on</b> waits a few minutes (Settings): a hot discharge lamp can't strike again.</li>
+</ul>
+<p>The live values come from Air Defender's compiled part in fppd (the one DeadZones uses), so they need FPPD running
+with it loaded.</p>
+
 <h3>Last Event</h3>
 <p>The most recent time Safety Mode turned on or off, or a test started or ended, in this FPP's time zone. Other
 notes (a head re-patched, the flight-data service coming back, and so on) are only in the full log,

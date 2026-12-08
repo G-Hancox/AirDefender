@@ -75,8 +75,9 @@ if (!function_exists('airdefender_deadzones_file')) {
     /*
      * What the compiled part needs, from the settings, the user's zones and the
      * heads as resolved by airdefender_resolve_heads() (so a head re-patched in
-     * xLights is followed here too). Only heads that are on, have a shutter
-     * channel and have both pan and tilt set are included.
+     * xLights is followed here too). Every head that is on and has a shutter
+     * channel is included: the Heads page and its live readout use them all,
+     * and DeadZones leaves a head without pan and tilt (0 here) alone.
      */
     function airdefender_deadzones_runtime(array $settings, array $resolved, array $zones): array
     {
@@ -86,6 +87,11 @@ if (!function_exists('airdefender_deadzones_file')) {
         $int = function ($key, $default, $min, $max) use ($settings) {
             $v = (int) ($settings[$key] ?? 0);
             return $v >= $min && $v <= $max ? $v : $default;
+        };
+        // A 0-255 value the user typed, or null when the box was left empty.
+        $byte = function ($key) use ($settings) {
+            $v = trim((string) ($settings[$key] ?? ''));
+            return $v !== '' && is_numeric($v) && (int) $v >= 0 && (int) $v <= 255 ? (int) $v : null;
         };
         $out = [
             // Its own switch: DeadZones runs with aircraft checking (Enable Air Defender) on or off.
@@ -100,7 +106,7 @@ if (!function_exists('airdefender_deadzones_file')) {
             $offset = (int) ($settings["head{$n}Offset"] ?? 1);
             $pan = $int("head{$n}PanCh", 0, 1, 512);
             $tilt = $int("head{$n}TiltCh", 0, 1, 512);
-            if (empty($h['enabled']) || empty($h['channel']) || $offset < 1 || !$pan || !$tilt) {
+            if (empty($h['enabled']) || empty($h['channel']) || $offset < 1) {
                 continue;
             }
             // The head's first FPP channel: its shutter's FPP channel, less where the shutter is in the fixture.
@@ -134,8 +140,8 @@ if (!function_exists('airdefender_deadzones_file')) {
                 'name' => (string) $h['label'],
                 'shutter' => (int) $h['channel'],
                 'closed' => (int) $h['closed'],
-                'pan' => $start + $pan - 1,
-                'tilt' => $start + $tilt - 1,
+                'pan' => $pan ? $start + $pan - 1 : 0,
+                'tilt' => $tilt ? $start + $tilt - 1 : 0,
                 'panRange' => $int("head{$n}PanRange", 540, 1, 3600),
                 'panSlew' => $int("head{$n}PanSlew", 180, 1, 3600),
                 'tiltRange' => $int("head{$n}TiltRange", 270, 1, 3600),
@@ -146,6 +152,12 @@ if (!function_exists('airdefender_deadzones_file')) {
                 'tiltMin' => max(0, min(255, (float) ($mine['tiltMin'] ?? 0))),
                 'tiltMax' => max(0, min(255, (float) ($mine['tiltMax'] ?? 255))),
                 'zones' => $list,
+                // For the Heads page's Lamp on / Lamp off (Settings, Moving heads, Lamp): FPP channel (0 if not set),
+                // the values from the fixture's chart (null if not entered) and how long to hold them.
+                'lamp' => ($lamp = $int("head{$n}LampCh", 0, 1, 512)) ? $start + $lamp - 1 : 0,
+                'lampOn' => $byte("head{$n}LampOn"),
+                'lampOff' => $byte("head{$n}LampOff"),
+                'lampHold' => $int("head{$n}LampHold", 5, 1, 30),
             ];
         }
         return $out;
@@ -154,7 +166,8 @@ if (!function_exists('airdefender_deadzones_file')) {
     /*
      * Keep deadzones.json matching the settings. Called by the loop every
      * second; writes only when the content differs from what is on disk. A
-     * setup that has never turned DeadZones on never gets the file at all.
+     * setup with no heads that has never turned DeadZones on never gets the
+     * file at all.
      */
     function airdefender_deadzones_sync(array $settings, array $resolved): void
     {
@@ -167,7 +180,7 @@ if (!function_exists('airdefender_deadzones_file')) {
         }
         if ($last === null) {
             $onDisk = @file_get_contents($file);
-            if ($onDisk === $json || ($onDisk === false && !$runtime['enabled'])) {
+            if ($onDisk === $json || ($onDisk === false && !$runtime['enabled'] && !$runtime['heads'])) {
                 $last = $json;
                 return;
             }

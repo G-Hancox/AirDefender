@@ -199,6 +199,18 @@ int main() {
         CHECK("path: fast slewing head sweeps a 4-wide zone: closed on the way", closed);
         CHECK("path: and open once past", d[2] == 255);
     }
+    // The live readout: what each head's channels go out as, DeadZones on or off, -1 for a channel not set.
+    {
+        DzConfig lc; lc.enabled = false;
+        DzHead lh; lh.id = 1; lh.shutterCh = 0; lh.panCh = 1; lh.tiltCh = 2; lh.dimmerCh = -1; lc.heads.push_back(lh);
+        DzEngine le; le.setConfig(lc);
+        uint8_t lf[3] = { 7, 100, 200 };
+        le.process(1, lf, 3);
+        le.readLive(lf, 3);
+        const DzLive& l = le.getLive()[0];
+        CHECK("live readout with DeadZones off", l.shutter == 7 && l.pan == 100 && l.tilt == 200 && l.dimmer == -1);
+    }
+
     std::printf("%s (%d failed)\n", failures ? "FAILED" : "All passed", failures);
     return failures ? 1 : 0;
 }

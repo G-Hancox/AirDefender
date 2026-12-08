@@ -27,6 +27,9 @@
  * Clearing the log and saving or removing the password are logged with the
  * address they came from (never the password).
  *
+ *   GET ...&heads=1                      -> the Heads page: live values and who holds each head (reads only)
+ *   POST action=heads_on | heads_off | heads_keep | heads_set&head=&shutter=&dimmer=&pan=&tilt=&center=1
+ *        | heads_lamp&head=&on=1|0       -> the Heads page (scripts/airdefender_heads.php)
  *   POST action=aim_start&head=<n> | aim_set&pan=&tilt=&beam=&level= | aim_keep | aim_end
  *                                        -> DeadZones aiming (scripts/airdefender_aim.php)
  *   POST action=zones_get | zone_save | zone_delete | tilt_limit | landmark_set | realign | realign_undo | zones_import
@@ -71,6 +74,19 @@ if ($method === 'GET' && isset($_GET['log'])) {
     exit;
 }
 
+// The Heads page: GET ...&heads=1 reads (live values, who holds each head); POST heads_* works them.
+if ($method === 'GET' && isset($_GET['heads'])) {
+    require_once(dirname(__DIR__) . "/scripts/airdefender_heads.php");
+    echo json_encode(airdefender_heads_status());
+    exit;
+}
+if (strpos($action, 'heads_') === 0) {
+    require_once(dirname(__DIR__) . "/scripts/airdefender_heads.php");
+    [$code, $answer] = airdefender_heads_request($_POST, (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown address'));
+    http_response_code($code);
+    echo json_encode($answer);
+    exit;
+}
 if (in_array($action, ['zones_get', 'zone_save', 'zone_delete', 'tilt_limit', 'landmark_set', 'realign', 'realign_undo', 'zones_import', 'heads_reorder', 'head_clear'], true)) {
     require_once(dirname(__DIR__) . "/scripts/airdefender_deadzones.php");
     [$code, $answer] = airdefender_zones_request($_POST, (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown address'));
@@ -87,6 +103,7 @@ if (in_array($action, ['ignore_get', 'ignore_save', 'ignore_delete'], true)) {
 }
 if (strpos($action, 'aim_') === 0) {
     require_once(dirname(__DIR__) . "/scripts/airdefender_aim.php");
+    require_once(dirname(__DIR__) . "/scripts/airdefender_heads.php");   // aiming waits while the Heads page is On
     [$code, $answer] = airdefender_aim_request($_POST);
     http_response_code($code);
     echo json_encode($answer);
