@@ -288,10 +288,7 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
             </div>
             <!-- Lamp: for the dashboard's Heads page (Lamp on / Lamp off). Only heads with a discharge lamp that doesn't
                  strike by itself need it; leave it empty for LED heads. -->
-            <h3 class="h5 mt-4" id="adLampTitle">Lamp <small class="text-body-secondary fw-normal">for the Heads page</small></h3>
-            <p class="form-text mt-0">For heads whose lamp doesn't come on by itself at power-up. From the fixture's DMX chart: the
-                lamp (or control/reset) channel, the values that turn the lamp on and off, and how long the fixture needs the value held.
-                Leave it empty for LED heads.</p>
+            <h3 class="h5 mt-4" id="adLampTitle">Lamp <span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='For the Heads tab&rsquo;s Lamp on / Lamp off, for heads whose lamp doesn&rsquo;t come on by itself. From the fixture&rsquo;s DMX chart: the lamp (or control/reset) channel, the on and off values, and how long to hold them (most fixtures ignore a quick blip). Leave empty for LED heads.'><img src='images/redesign/help-icon.svg' class='icon-help' alt='help'></span></h3>
             <div class="table-responsive">
                 <table class="table table-sm align-middle w-auto" id="adLamps" aria-labelledby="adLampTitle">
                     <thead><tr>
@@ -326,7 +323,7 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
                 <?php $airdefenderCool = (int) airdefender_page_setting('lampCooldown', '5'); ?>
                 <input type="number" class="form-control form-control-sm w-auto" id="adLampCooldown" min="0" max="30" step="1" size="4"
                     value="<?php echo $airdefenderCool >= 0 && $airdefenderCool <= 30 ? $airdefenderCool : 5; ?>">
-                <span class="form-text mt-0">minutes before Lamp on works again (a hot discharge lamp can't strike again, and trying wears it).</span>
+                <span>min before Lamp on</span> <span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='A hot discharge lamp can&rsquo;t strike again, and trying wears it. 0 to 30 minutes; 5 by default.'><img src='images/redesign/help-icon.svg' class='icon-help' alt='help'></span>
             </div>
         </div>
 

@@ -57,7 +57,9 @@ $airdefenderPage = array(
     /* The Heads page's controls: a label column and a controls column. */
     .ad-hd-grid { display: grid; grid-template-columns: max-content minmax(0, 28rem); gap: .6rem 1rem; align-items: center; }
     .ad-hd-val { min-width: 2.2rem; text-align: right; }
-    #adHdPick .form-check-label { margin-left: .4rem; }   /* FPP's tick boxes are bigger than Bootstrap's */
+    #adHdPick .form-check-label { margin-left: .4rem; }
+    /* FPP's "?" help icon, as a button so a tap shows it too (not hover only). */
+    .ad-q { background: none; border: 0; padding: 0 .15rem; line-height: 1; vertical-align: text-top; }   /* FPP's tick boxes are bigger than Bootstrap's */
     #adHdControls { border: 0; padding: 0; margin: 0; }   /* FPP's own style puts a rule and space under every fieldset */
     #adHdControls[disabled] { opacity: .6; }
     .airdefender-popup .alert { width: 0; min-width: 100%; }   /* wraps to the box instead of widening it */
@@ -368,11 +370,10 @@ $airdefenderPage = array(
         <div class="col-12">
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="fw-bold">Live</span><small class="text-body-secondary" id="adHdLiveNote">what FPP is sending each head right now</small>
+                    <span class="fw-bold">Live <button type="button" class="ad-q" data-ad-tip="What FPP is sending each head right now. Keeps updating during a show." aria-label="Help: What FPP is sending each head right now. Keeps updating during a show."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></span><small class="text-body-secondary" id="adHdLiveNote"></small>
                 </div>
                 <div class="card-body">
-                    <div class="alert alert-info py-2 d-none" id="adHdPlaying" role="status">A show is playing: working a head is off until
-                        it stops. These values keep updating.</div>
+                    <div class="alert alert-info py-2 d-none" id="adHdPlaying" role="status">Show playing: Manual control is off.</div>
                     <div class="table-responsive">
                         <table class="table table-sm align-middle mb-0" id="adHdLive" aria-label="Every head's channels, live">
                             <thead><tr>
@@ -385,21 +386,24 @@ $airdefenderPage = array(
                 </div>
             </div>
         </div>
-        <div class="col-lg-8 col-xl-6">
+        <div class="col-12 col-xl-8">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="fw-bold">Manual control</span><small class="text-body-secondary" id="adHdState">Off</small>
+                    <span class="fw-bold">Manual control <button type="button" class="ad-q" data-ad-tip="Work heads by hand while nothing is playing. Off gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; off by itself at 10, or when a show starts (lamps left on). Every press is logged." aria-label="Help: Work heads by hand while nothing is playing. Off gives them back to the show and turns off lamps turned on here. Asks if you&#39;re still there after 5 min without a press; off by itself at 10, or when a show starts (lamps left on). Every press is logged."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></span><small class="text-body-secondary" id="adHdState">Off</small>
                 </div>
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                         <button type="button" class="btn btn-warning" id="adHdOnOff" aria-pressed="false">On</button>
                     </div>
                     <!-- Air Defender's head numbers (MH1 is head 1 in Settings), not their names: names can be long. -->
-                    <div class="d-flex flex-wrap align-items-center gap-1 mb-3" id="adHdPick" role="group" aria-label="Heads to work"></div>
+                    <div class="d-flex flex-wrap align-items-center gap-1 mb-3">
+                        <div class="d-flex flex-wrap align-items-center gap-1" id="adHdPick" role="group" aria-label="Heads to work"></div>
+                        <button type="button" class="ad-q" data-ad-tip="Tick the heads to work: every button works all of them. MH1 is head 1 in Settings." aria-label="Help: Tick the heads to work: every button works all of them. MH1 is head 1 in Settings."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button>
+                    </div>
                     <fieldset id="adHdControls" disabled>
                         <legend class="visually-hidden">Manual control of the head picked</legend>
                         <div class="ad-hd-grid">
-                            <div class="text-body-secondary">Shutter</div>
+                            <div class="text-body-secondary">Shutter <button type="button" class="ad-q" data-ad-tip="Stays closed while Air Defender holds the heads, or into a DeadZone or past a tilt limit." aria-label="Help: Stays closed while Air Defender holds the heads, or into a DeadZone or past a tilt limit."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></div>
                             <div class="d-flex flex-wrap gap-1">
                                 <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="shutter=open">Open</button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="shutter=closed">Close</button>
@@ -422,7 +426,7 @@ $airdefenderPage = array(
                             </div>
                             <div data-hd-need="pan"></div>
                             <div data-hd-need="pan"><button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="center=1">Centre</button></div>
-                            <div class="text-body-secondary" data-hd-need="lamp">Lamp</div>
+                            <div class="text-body-secondary" data-hd-need="lamp">Lamp <button type="button" class="ad-q" data-ad-tip="Sends the fixture&#39;s lamp value for a few seconds. After Lamp off, Lamp on waits a few minutes: a hot lamp can&#39;t strike again." aria-label="Help: Sends the fixture&#39;s lamp value for a few seconds. After Lamp off, Lamp on waits a few minutes: a hot lamp can&#39;t strike again."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></div>
                             <div class="d-flex flex-wrap align-items-center gap-1" data-hd-need="lamp">
                                 <button type="button" class="btn btn-sm btn-outline-secondary text-body" id="adHdLampOn">Lamp on</button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary text-body" id="adHdLampOff">Lamp off</button>
@@ -430,22 +434,10 @@ $airdefenderPage = array(
                             </div>
                         </div>
                     </fieldset>
-                    <div class="form-text" id="adHdTickHint">Tick the heads to work: every button then works all the ticked heads.</div>
-                    <div class="form-text" id="adHdNoLamp">No lamp settings for the ticked heads. For a lamp that doesn't come on by itself, enter
-                        its lamp channel and values in Settings, Moving heads.</div>
+                    <div class="form-text" id="adHdTickHint">Tick a head.</div>
+                    <div class="form-text" id="adHdNoLamp">No lamp settings (Settings, Moving heads).</div>
                     <div class="form-text text-warning-emphasis d-none" id="adHdNote" role="status"></div>
                 </div>
-            </div>
-        </div>
-        <div class="col-lg-4 col-xl-6">
-            <div class="small text-body-secondary">
-                <p>Turn <b>Manual control</b> on to work heads by hand while nothing is playing. Tick the heads (MH1 is head 1 in
-                    Settings), then every button works all the ticked heads: shutter, dimmer, position and lamp. Every press is logged.</p>
-                <p><b>Off</b> asks first, then gives every head back to the show and turns off any lamp turned on here. After 5
-                    minutes without a press it asks if you're still there, and after 10 it turns itself Off. A show starting
-                    turns it Off too, leaving the lamps on.</p>
-                <p class="mb-0">The shutter stays closed while Air Defender is holding the heads, or while the head points into one
-                    of its DeadZones or past its tilt limit.</p>
             </div>
         </div>
     </div>
@@ -1558,8 +1550,7 @@ $airdefenderPage = array(
                 if (i > 0 && i < 5) { c.className = 'font-monospace'; }
             });
         });
-        $id('adHdLiveNote').textContent = !d.compiled ? "needs Air Defender's compiled part in fppd: restart FPPD"
-            : !d.liveFresh ? 'no frames from fppd right now (its outputs may be off)' : 'what FPP is sending each head right now';
+        $id('adHdLiveNote').textContent = !d.compiled ? 'Restart FPPD to see live values' : !d.liveFresh ? 'No frames from fppd' : '';
         // On / Off, and why the controls are off.
         var on = !!d.on, playing = !!d.playing;
         var btn = $id('adHdOnOff');
@@ -1567,8 +1558,8 @@ $airdefenderPage = array(
         btn.className = on ? 'btn btn-danger' : 'btn btn-warning';
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
         btn.disabled = !on && (playing || d.aiming);
-        $id('adHdState').textContent = on ? 'On \u00b7 Off in ' + hdLeft(d.idleSec - idle) + ' without a press'
-            : playing ? 'Off while a show plays' : d.aiming ? 'Off while DeadZones aiming is on' : 'Off';
+        $id('adHdState').textContent = on ? 'On \u00b7 off in ' + hdLeft(d.idleSec - idle)
+            : playing ? 'Off \u00b7 show playing' : d.aiming ? 'Off \u00b7 DeadZones aiming' : 'Off';
         hide($id('adHdPlaying'), !playing);
         // A tick box for each head, by Air Defender's head number (MH1 is head 1 in Settings), redrawn only when the
         // heads change; what's ticked stays ticked. "All" ticks or clears them all.
@@ -1685,6 +1676,13 @@ $airdefenderPage = array(
         hdPost('action=heads_off', this).then(function () { toast('Manual control off: heads back to the show.'); });
     });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && hdTabOn) { hdFetch(); } });
+    // The "?" help: FPP's tooltip, shown on hover and on a tap or keyboard focus (never hover only).
+    if (window.bootstrap && bootstrap.Tooltip) {
+        root.querySelectorAll('.ad-q').forEach(function (q) {
+            new bootstrap.Tooltip(q, { title: q.getAttribute('data-ad-tip'), trigger: 'hover focus', placement: 'auto' });
+            q.addEventListener('click', function () { q.focus(); });   // Safari doesn't focus a tapped button by itself
+        });
+    }
     root.querySelectorAll('[data-tab]').forEach(function (b) {
         b.addEventListener('click', function () { setTab(b.getAttribute('data-tab'), true); });
     });
