@@ -387,7 +387,7 @@ $airdefenderPage = array(
         <div class="col-lg-8 col-xl-6">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="fw-bold">Work a head</span><small class="text-body-secondary" id="adHdState">Off</small>
+                    <span class="fw-bold">Manual control</span><small class="text-body-secondary" id="adHdState">Off</small>
                 </div>
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
@@ -396,7 +396,7 @@ $airdefenderPage = array(
                         <select class="form-select w-auto" id="adHdPick"></select>
                     </div>
                     <fieldset id="adHdControls" disabled>
-                        <legend class="visually-hidden">Controls for the head picked</legend>
+                        <legend class="visually-hidden">Manual control of the head picked</legend>
                         <div class="ad-hd-grid">
                             <div class="text-body-secondary">Shutter</div>
                             <div class="d-flex flex-wrap gap-1">
@@ -437,7 +437,7 @@ $airdefenderPage = array(
         </div>
         <div class="col-lg-4 col-xl-6">
             <div class="small text-body-secondary">
-                <p>Press <b>On</b> to work a head by hand while nothing is playing: open or close its shutter, set its dimmer, move
+                <p>Turn <b>Manual control</b> on to work a head by hand while nothing is playing: open or close its shutter, set its dimmer, move
                     it, and turn its lamp on or off. Every press is logged.</p>
                 <p><b>Off</b> asks first, then gives every head back to the show and turns off any lamp turned on here. After 5
                     minutes without a press it asks if you're still there, and after 10 it turns itself Off. A show starting
@@ -458,7 +458,7 @@ $airdefenderPage = array(
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-0 ad-oneline">The Heads page turns Off in <b id="adHdAskLeft">5:00</b> without a press.</p>
+                    <p class="mb-0 ad-oneline">Manual control turns off in <b id="adHdAskLeft">5:00</b> without a press.</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="buttons btn-success" id="adHdAskKeep">I'm still here</button>
@@ -1533,7 +1533,7 @@ $airdefenderPage = array(
         var v = h.live ? h.live.shutter : -1;
         return v < 0 ? '\u2013' : (v === h.open ? 'open' : v === h.closed ? 'closed' : String(v)) + (v === h.open || v === h.closed ? ' (' + v + ')' : '');
     }
-    var HD_WHO = { heads: 'Heads page', aiming: 'DeadZones aiming', airdefender: 'Air Defender (closed)', show: 'the show' };
+    var HD_WHO = { heads: 'Manual control', aiming: 'DeadZones aiming', airdefender: 'Air Defender (closed)', show: 'the show' };
     function renderHd(d) {
         hd = d;
         var now = Date.now() / 1000, idle = d.on ? now - (d.input + (now - d.now)) : 0;
@@ -1615,10 +1615,10 @@ $airdefenderPage = array(
     $id('adHdPick').addEventListener('change', function () { hdNote(''); if (hd) { renderHd(hd); } });
     $id('adHdOnOff').addEventListener('click', function () {
         if (hd && hd.on) {
-            if (!confirm('Are you done with the heads?\n\nOff gives every head back to the show, and turns off any lamp you turned on here.')) { return; }
-            hdPost('action=heads_off', this).then(function () { toast('Heads page Off: heads back to the show.'); });
+            if (!confirm('Are you done with Manual control?\n\nOff gives every head back to the show, and turns off any lamp you turned on here.')) { return; }
+            hdPost('action=heads_off', this).then(function () { toast('Manual control off: heads back to the show.'); });
         } else {
-            hdPost('action=heads_on', this).then(function () { toast('Heads page On.'); });
+            hdPost('action=heads_on', this).then(function () { toast('Manual control on.'); });
         }
     });
     root.querySelectorAll('[data-hd-set]').forEach(function (b) {
@@ -1651,7 +1651,7 @@ $airdefenderPage = array(
     });
     $id('adHdAskOff').addEventListener('click', function () {
         if (hdAskDlg) { hdAskDlg.hide(); }
-        hdPost('action=heads_off', this).then(function () { toast('Heads page Off: heads back to the show.'); });
+        hdPost('action=heads_off', this).then(function () { toast('Manual control off: heads back to the show.'); });
     });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && hdTabOn) { hdFetch(); } });
     root.querySelectorAll('[data-tab]').forEach(function (b) {

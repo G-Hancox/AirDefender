@@ -5,7 +5,7 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 ## Unreleased (dev)
 
 - **New Heads tab** (beside Test): every head live (shutter, dimmer, pan, tilt, and who's holding it), updating even
-  during a show. Press **On** to work a head by hand while nothing is playing: open or close the shutter, dimmer
+  during a show. Under **Manual control**, press **On** to work a head by hand while nothing is playing: open or close the shutter, dimmer
   off/half/full, pan and tilt, Centre, and Lamp on / Lamp off for heads with lamp settings (new: Settings, Moving
   heads, Lamp). Off asks first and gives every head back to the show, turning off lamps struck there. "Are you
   still there?" after 5 minutes without a press, Off by itself after 10, and Off when a show starts (lamps left on).

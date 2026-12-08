@@ -340,8 +340,8 @@ arrows), then press the lock again to save it.
     timer). The end time survives a reboot, and if it passed while the FPP was off, the heads go back to normal at
     startup. The log records the start, any change and the end.
 - **Heads** (the tab beside Test) shows every head live: the shutter, dimmer, pan and tilt values FPP is sending it,
-  and who's holding it (the show, Air Defender, DeadZones or the Heads page). It keeps updating during a show. Press
-  **On** to work a head by hand while nothing is playing: shutter, dimmer, pan and tilt, **Centre**, and **Lamp on** /
+  and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a show. Press
+  **On** under **Manual control** to work a head by hand while nothing is playing: shutter, dimmer, pan and tilt, **Centre**, and **Lamp on** /
   **Lamp off** for heads with lamp settings (Settings, Moving heads, Lamp: channel, on and off values, hold time).
   **Off** asks first, gives every head back to the show and turns off lamps struck there. After 5 minutes without a
   press it asks "Are you still there?", and after 10 it turns itself Off; a show starting turns it Off too (leaving

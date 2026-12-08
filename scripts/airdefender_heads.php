@@ -218,9 +218,9 @@ if (!function_exists('airdefender_heads_file')) {
                 $off[] = $h['name'];
             }
         }
-        $kept = !$lampsOff && $s['struck'] ? ' Lamps struck on the Heads page were left on.' : '';
+        $kept = !$lampsOff && $s['struck'] ? ' Lamps turned on with Manual control were left on.' : '';
         $s = array_merge($s, ['on' => false, 'set' => [], 'struck' => [], 'since' => 0, 'input' => 0]);
-        airdefender_heads_log("Heads page Off ({$why}): heads back to the show."
+        airdefender_heads_log("Manual control off ({$why}): heads back to the show."
             . ($off ? ' Lamp off sent to ' . implode(', ', $off) . '.' : '') . $kept);
     }
 
@@ -331,7 +331,7 @@ if (!function_exists('airdefender_heads_file')) {
             return [503, ['error' => "Couldn't ask FPP whether a show is playing. Is fppd running?"]];
         }
         if ($playing) {
-            return [409, ['error' => 'A show is playing. The Heads page only works the heads while nothing is playing.']];
+            return [409, ['error' => 'A show is playing. Manual control only works while nothing is playing.']];
         }
         if ($action === 'heads_on' && airdefender_aim_read() !== null) {
             return [409, ['error' => 'DeadZones aiming is using a head. Finish aiming first.']];
@@ -341,7 +341,7 @@ if (!function_exists('airdefender_heads_file')) {
             if ($action === 'heads_on') {
                 if (!$s['on']) {
                     $s = array_merge($s, ['on' => true, 'since' => $now, 'set' => [], 'struck' => []]);
-                    airdefender_heads_log("Heads page On (from {$from}).");
+                    airdefender_heads_log("Manual control on (from {$from}).");
                 }
                 $s['input'] = $now;
                 return [200, []];
@@ -351,7 +351,7 @@ if (!function_exists('airdefender_heads_file')) {
                 return [200, []];
             }
             if (!$s['on']) {
-                return [409, ['error' => 'The Heads page is Off (it turns off after 10 minutes without a press, or when a show starts). Press On to start again.']];
+                return [409, ['error' => 'Manual control is off (it turns off after 10 minutes without a press, or when a show starts). Press On to start again.']];
             }
             $s['input'] = $now;
             if ($action === 'heads_keep') {
@@ -387,7 +387,7 @@ if (!function_exists('airdefender_heads_file')) {
                 }
                 $s['set'][(string) $id] = $want;
                 $err = airdefender_heads_apply($s, $heads);
-                airdefender_heads_log("Heads page: {$name} " . implode(', ', $what) . " (from {$from}).");
+                airdefender_heads_log("Manual control: {$name} " . implode(', ', $what) . " (from {$from}).");
                 $blocked = ($want['shutter'] ?? '') === 'open'
                     ? airdefender_heads_blocked($h, isset($want['pan']) ? (int) $want['pan'] : null, isset($want['tilt']) ? (int) $want['tilt'] : null) : '';
                 $note = ($want['shutter'] ?? '') === 'open' && airdefender_aim_safety_on()
@@ -416,7 +416,7 @@ if (!function_exists('airdefender_heads_file')) {
                     $s['lampOffAt'][(string) $id] = $now;
                     $s['struck'] = array_values(array_diff($s['struck'], [$id]));
                 }
-                airdefender_heads_log("Heads page: {$name} Lamp " . ($on ? 'on' : 'off') . " (from {$from}).");
+                airdefender_heads_log("Manual control: {$name} Lamp " . ($on ? 'on' : 'off') . " (from {$from}).");
                 return [200, []];
             }
             return [400, ['error' => 'Unknown action']];

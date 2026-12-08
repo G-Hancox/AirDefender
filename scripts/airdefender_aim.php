@@ -113,7 +113,7 @@ if (!function_exists('airdefender_aim_file')) {
                 return [503, ['error' => "Couldn't ask FPP whether a show is playing. Is fppd running?"]];
             }
             if (function_exists('airdefender_heads_on') && airdefender_heads_on()) {
-                return [409, ['error' => 'The Heads page is On and working the heads. Turn it Off there first.']];
+                return [409, ['error' => 'Manual control (Heads tab) is on. Turn it off there first.']];
             }
             if ($playing) {
                 return [409, ['error' => "A show is playing. Aiming takes over a head, so it's only allowed while nothing is playing."]];
