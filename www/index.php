@@ -468,12 +468,11 @@ $airdefenderPage = array(
         <div class="modal-dialog airdefender-popup">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h3 class="modal-title fs-5" id="adCovTitle">Coverage near you <small class="text-body-secondary fs-6">last 7 days</small></h3>
+                    <h3 class="modal-title fs-5" id="adCovTitle">Coverage near you <button type="button" class="ad-q" data-ad-tip="Last 7 days. Mostly how high planes are when first seen near you: lower is better. Limited means a low plane nearby may be seen late; your own ADS-B receiver fixes that." aria-label="Help: Last 7 days. Mostly how high planes are when first seen near you: lower is better. Limited means a low plane nearby may be seen late; your own ADS-B receiver fixes that."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <table class="table table-sm align-middle"><tbody id="adCov"></tbody></table>
-                    <p class="form-text mb-0">Mostly how high planes are when first seen near you: lower is better. Limited means a low plane nearby may be seen late; your own ADS-B receiver fixes that.</p>
+                    <table class="table table-sm align-middle mb-0"><tbody id="adCov"></tbody></table>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="buttons" data-bs-dismiss="modal">Close</button>
