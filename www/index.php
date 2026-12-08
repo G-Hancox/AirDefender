@@ -415,7 +415,7 @@ $airdefenderPage = array(
                     <fieldset id="adHdControls" disabled>
                         <legend class="visually-hidden">Manual control of the head picked</legend>
                         <div class="ad-hd-grid">
-                            <div class="text-body-secondary">Shutter <button type="button" class="ad-q" data-ad-tip="Stays closed while Air Defender holds the heads, or into a DeadZone or past a tilt limit." aria-label="Help: Stays closed while Air Defender holds the heads, or into a DeadZone or past a tilt limit."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></div>
+                            <div class="text-body-secondary">Shutter</div>
                             <div class="d-flex flex-wrap gap-1">
                                 <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="shutter=open">Open</button>
                                 <button type="button" class="btn btn-sm btn-outline-secondary text-body" data-hd-set="shutter=closed">Close</button>
