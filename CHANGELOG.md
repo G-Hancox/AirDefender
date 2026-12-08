@@ -4,6 +4,10 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## Unreleased (dev)
 
+- **Lamp on / Lamp off hold the value 15 seconds by default** (was 5), which some discharge-lamp heads need before
+  they react. While it's held, a "Lighting lamps" (or "Turning lamps off") box counts it down and closes by itself
+  when done, and the lamp buttons wait so a second press can't cut it short.
+
 - **Coverage near you** (Detailed view, on a Player): each flight data source graded Good, Fair or Limited on how well
   it has heard planes near you over the last 7 days: mostly how high planes are when first seen nearby (takeoffs, low
   flyers), plus how old positions are and how often planes drop out. The one in use is marked *now*, and its grade

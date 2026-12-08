@@ -157,7 +157,7 @@ if (!function_exists('airdefender_deadzones_file')) {
                 'lamp' => ($lamp = $int("head{$n}LampCh", 0, 1, 512)) ? $start + $lamp - 1 : 0,
                 'lampOn' => $byte("head{$n}LampOn"),
                 'lampOff' => $byte("head{$n}LampOff"),
-                'lampHold' => $int("head{$n}LampHold", 5, 1, 30),
+                'lampHold' => $int("head{$n}LampHold", 15, 1, 30),
             ];
         }
         return $out;

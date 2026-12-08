@@ -193,7 +193,7 @@ if (!function_exists('airdefender_heads_file')) {
         if ($run === null || !$out->set((int) $h['lamp'], $value)) {
             return false;
         }
-        $s['holds'][(string) $h['id']] = ['ch' => (int) $h['lamp'], 'value' => $value, 'until' => time() + (int) ($h['lampHold'] ?? 5),
+        $s['holds'][(string) $h['id']] = ['ch' => (int) $h['lamp'], 'value' => $value, 'until' => time() + (int) ($h['lampHold'] ?? 15),
             'run' => $run, 'what' => $on ? 'on' : 'off'];
         return true;
     }
@@ -298,6 +298,8 @@ if (!function_exists('airdefender_heads_file')) {
                 'blocked' => $want ? airdefender_heads_blocked($h, isset($want['pan']) ? (int) $want['pan'] : null, isset($want['tilt']) ? (int) $want['tilt'] : null) : '',
                 'lampWait' => $offAt ? max(0, $offAt + $cooldown - $now) : 0,
                 'lampHolding' => $s['holds'][(string) $id]['what'] ?? null,
+                'lampLeft' => isset($s['holds'][(string) $id]) ? max(0, (int) $s['holds'][(string) $id]['until'] - $now) : 0,
+                'lampHold' => (int) ($h['lampHold'] ?? 15),
             ];
         }
         $playing = airdefender_aim_playing();

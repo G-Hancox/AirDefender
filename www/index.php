@@ -472,6 +472,29 @@ $airdefenderPage = array(
     </div>
     </div>
 
+    <!-- Lighting lamps / Turning lamps off: while Manual control holds the lamp value (Hold, Settings), counting
+         down; closes by itself when done. Built like FPP's own dialogs. -->
+    <div class="modal fade" id="adHdLampDlg" tabindex="-1" aria-labelledby="adHdLampTitle" aria-hidden="true">
+        <div class="modal-dialog airdefender-popup">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 class="modal-title fs-5" id="adHdLampTitle">Lighting lamps</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Hide"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2" id="adHdLampWhat"></p>
+                    <div class="progress mb-2" role="progressbar" aria-label="Lamp command" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" id="adHdLampBar"></div>
+                    </div>
+                    <p class="form-text mb-0" id="adHdLampTip"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="buttons" data-bs-dismiss="modal">Hide</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- "Are you still there?": the Heads page after 5 minutes without a press. Built like FPP's own dialogs. -->
     <div class="modal fade" id="adHdAskDlg" tabindex="-1" aria-labelledby="adHdAskTitle" aria-hidden="true">
         <div class="modal-dialog airdefender-popup">
@@ -1685,8 +1708,11 @@ $airdefenderPage = array(
             $id('adHdLampNote').textContent = sending.length ? 'Sending lamp ' + sending[0].lampHolding + '\u2026'
                 : hot.length ? hot.map(function (x) { return 'MH' + x.id; }).join(', ') + ': Lamp on in '
                     + hdLeft(Math.max.apply(null, hot.map(function (x) { return x.lampWait; }))) + ' (cooling down)' : '';
-            $id('adHdLampOn').disabled = lamps.length > 0 && hot.length === lamps.length;
+            // While a lamp value is being held, both wait (a second press mustn't cut it short).
+            $id('adHdLampOn').disabled = sending.length > 0 || (lamps.length > 0 && hot.length === lamps.length);
+            $id('adHdLampOff').disabled = sending.length > 0;
         }
+        hdLampFollow();
         // "Are you still there?" from 5 minutes without a press, counting down to Off.
         var ask = on && idle >= d.askSec;
         if (ask && window.bootstrap) {
@@ -1696,6 +1722,36 @@ $airdefenderPage = array(
         } else if (hdAskDlg && $id('adHdAskDlg').classList.contains('show')) {
             hdAskDlg.hide();
         }
+    }
+    // Lighting lamps / Turning lamps off: the box counts down the hold of the heads it was sent to, then closes.
+    var hdLampDlg = null, hdLamp = null;   // { on, names, ids, total }
+    function hdLampOpen(on, sent) {
+        if (!sent || !window.bootstrap) { return; }
+        var ids = sent.split(', ').map(function (n) { return parseInt(n.replace('MH', ''), 10); });
+        var hs = hd ? hd.heads.filter(function (x) { return ids.indexOf(x.id) >= 0; }) : [];
+        hdLamp = { on: on, names: sent, ids: ids, total: Math.max.apply(null, hs.map(function (x) { return x.lampHold || 15; }).concat([1])) };
+        $id('adHdLampTitle').textContent = on ? 'Lighting lamps' : 'Turning lamps off';
+        $id('adHdLampWhat').textContent = (on ? 'Lamp on' : 'Lamp off') + ' to ' + sent + '. Hold on while it\u2019s sent.';
+        $id('adHdLampTip').textContent = on ? 'Then give the lamp a minute or two to reach full brightness.'
+            : 'Lamp on waits a few minutes after this: a hot lamp can\u2019t strike again.';
+        hdLampDlg = hdLampDlg || new bootstrap.Modal($id('adHdLampDlg'));
+        hdLampDlg.show();
+        hdLampTick(hdLamp.total);
+    }
+    function hdLampTick(left) {
+        var pct = Math.round(100 * (1 - left / hdLamp.total));
+        $id('adHdLampBar').style.width = Math.max(3, pct) + '%';
+        $id('adHdLampBar').textContent = left > 0 ? left + ' s' : '';
+    }
+    // From each refresh: how long the slowest of those heads has left; done, the box closes and says so.
+    function hdLampFollow() {
+        if (!hdLamp || !hd) { return; }
+        var hs = hd.heads.filter(function (x) { return hdLamp.ids.indexOf(x.id) >= 0; });
+        var left = Math.max.apply(null, hs.map(function (x) { return x.lampLeft || 0; }).concat([0]));
+        if (left > 0) { hdLampTick(left); return; }
+        toast((hdLamp.on ? 'Lamp on' : 'Lamp off') + ' sent to ' + hdLamp.names + '.');
+        hdLamp = null;
+        if (hdLampDlg) { hdLampDlg.hide(); }
     }
     // The ticked heads, in head order.
     function hdHeads() { return hd ? hd.heads.filter(function (x) { return hdTicked.indexOf(x.id) >= 0; }) : []; }
@@ -1738,11 +1794,11 @@ $airdefenderPage = array(
         });
     });
     $id('adHdLampOn').addEventListener('click', function () {
-        if (hdIds()) { hdPost('action=heads_lamp&heads=' + hdIds() + '&on=1', this).then(function (d) { if (!d.note) { toast(d.sent + ': Lamp on sent.'); } }); }
+        if (hdIds()) { hdPost('action=heads_lamp&heads=' + hdIds() + '&on=1', this).then(function (d) { hdLampOpen(true, d.sent); }); }
     });
     $id('adHdLampOff').addEventListener('click', function () {
         if (hdIds() && confirm('Turn off the lamp' + (hdHeads().length > 1 ? 's' : '') + ' on ' + hdNames() + '?\n\nA hot lamp can\u2019t strike again for a few minutes.')) {
-            hdPost('action=heads_lamp&heads=' + hdIds() + '&on=0', this).then(function (d) { if (!d.note) { toast(d.sent + ': Lamp off sent.'); } });
+            hdPost('action=heads_lamp&heads=' + hdIds() + '&on=0', this).then(function (d) { hdLampOpen(false, d.sent); });
         }
     });
     $id('adHdAskKeep').addEventListener('click', function () {

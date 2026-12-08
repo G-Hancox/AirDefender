@@ -310,9 +310,9 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
                             <td><input type="number" class="form-control form-control-sm" data-lamp-field="<?php echo $f; ?>" data-lamp-default="" data-lamp-what="<?php echo $what; ?>"
                                 value="<?php echo $v !== '' && is_numeric($v) ? max(0, min(255, (int) $v)) : ''; ?>" min="0" max="255" step="1" aria-label="Head <?php echo $n; ?> <?php echo $what; ?>"></td>
                             <?php endforeach;
-                            $hold = (int) airdefender_page_setting("head{$n}LampHold", '5'); ?>
-                            <td><input type="number" class="form-control form-control-sm" data-lamp-field="LampHold" data-lamp-default="5" data-lamp-what="lamp hold time"
-                                value="<?php echo $hold >= 1 && $hold <= 30 ? $hold : 5; ?>" min="1" max="30" step="1" aria-label="Head <?php echo $n; ?> lamp hold time in seconds"></td>
+                            $hold = (int) airdefender_page_setting("head{$n}LampHold", '15'); ?>
+                            <td><input type="number" class="form-control form-control-sm" data-lamp-field="LampHold" data-lamp-default="15" data-lamp-what="lamp hold time"
+                                value="<?php echo $hold >= 1 && $hold <= 30 ? $hold : 15; ?>" min="1" max="30" step="1" aria-label="Head <?php echo $n; ?> lamp hold time in seconds"></td>
                         </tr>
                     <?php endfor; ?>
                     </tbody>

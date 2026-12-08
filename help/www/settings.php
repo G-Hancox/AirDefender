@@ -118,7 +118,7 @@ model is renamed or deleted, the row turns red and Air Defender keeps protecting
 until you pick the model again.</p>
 <p><b>Lamp</b> (for the dashboard's Heads tab): for heads whose discharge lamp doesn't come on by itself at power-up.
 From the fixture's DMX chart: the lamp (or control/reset) channel, the values that turn the lamp on and off, and how
-long the fixture needs the value held (most ignore a quick blip; 5 seconds by default). Leave it empty for LED heads.
+long the fixture needs the value held (most ignore a quick blip; 15 seconds by default). Leave it empty for LED heads.
 <b>After Lamp off, wait</b> is how long Lamp on stays unavailable after a Lamp off (5 minutes by default), since a hot
 lamp can't strike again and trying wears it.</p>
 
