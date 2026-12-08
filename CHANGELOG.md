@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.20.0 (2026-12-08)
 
 - **Lamp on / Lamp off hold the value 15 seconds by default** (was 5), which some discharge-lamp heads need before
   they react. While it's held, a "Lighting lamps" (or "Turning lamps off") box counts it down and closes by itself

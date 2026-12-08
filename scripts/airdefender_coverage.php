@@ -13,7 +13,8 @@
  *     check) was there all along unheard: takeoffs nearby, low flyers. The middle height of those is the main one.
  *       Good under 1,000 ft · Fair to 2,500 ft · Limited above.
  *   - How old positions are (the feed's seen_pos), the middle value. Good under 2 s · Fair under 5 s · Limited.
- *   - How often planes drop out: vanished for 10+ s while well inside the circle, then came back.
+ *   - How often planes drop out: missed for at least a whole check (and 10+ s) while well inside the circle, then
+ *     came back.
  *       Good under 5% · Fair to 20% · Limited above.
  * The grade is the worst of the three, and says which. No grade until 10 planes have appeared near the show.
  *
@@ -66,6 +67,9 @@ class AirDefenderCoverage
             $this->seen = [];
         }
         $day = date('Y-m-d', $now);
+        // Dropped out: not seen for longer than a check and a half (and at least 10 s). With checks every 10 to 15 s
+        // (an online service) every plane goes that long between looks, so the gap has to be more than one check.
+        $gapSec = max(AIRDEFENDER_COVERAGE_GAP_SEC, (int) ceil($intervalSec * 1.5) + 1);
         $src = &$this->data['sources'][$template];
         $src['label'] = $label;
         $d = &$src['days'][$day];
@@ -89,7 +93,7 @@ class AirDefenderCoverage
                     $d['pop'][] = $alt;
                 }
                 $s = [0, $dist, false, ''];
-            } elseif (!$s[2] && $now - $s[0] >= AIRDEFENDER_COVERAGE_GAP_SEC && $s[1] < $ringNm - 1) {
+            } elseif (!$s[2] && $now - $s[0] >= $gapSec && $s[1] < $ringNm - 1) {
                 $d['gapped']++;   // dropped out well inside the circle and came back
                 $s[2] = true;
             }

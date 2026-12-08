@@ -58,10 +58,10 @@ $airdefenderPage = array(
     .ad-hd-grid { display: grid; grid-template-columns: max-content minmax(0, 28rem); gap: .6rem 1rem; align-items: center; }
     .ad-hd-val { min-width: 2.2rem; text-align: right; }
     #adHdPick .form-check-label { margin-left: .4rem; }   /* FPP's tick boxes are bigger than Bootstrap's */
-    .ad-hd-count { font-variant-numeric: tabular-nums; }
+    .ad-hd-count { font-variant-numeric: tabular-nums; }   /* the header's own size; digits that don't jiggle */
     #adCovDlg .modal-dialog { width: min(30rem, calc(100% - 2rem)); }   /* the coverage box: no wider than it needs */
     /* The bottom row's boxes keep one height; what doesn't fit scrolls inside its box, like Moving heads. */
-    .airdefender-detailed .ad-bottom-scroll { max-height: 9.5rem; overflow-y: auto; }   /* the header's own size; digits that don't jiggle */
+    .airdefender-detailed .ad-bottom-scroll { max-height: 9.5rem; overflow-y: auto; }
     /* FPP's "?" help icon, as a button so a tap shows it too (not hover only). */
     .ad-q { background: none; border: 0; padding: 0 .15rem; line-height: 1; vertical-align: text-top; }
     #adHdControls { border: 0; padding: 0; margin: 0; }   /* FPP's own style puts a rule and space under every fieldset */

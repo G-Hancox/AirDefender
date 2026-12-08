@@ -76,6 +76,20 @@ $t++; $c2->check('rx', 'R', $planes, $lat, $lon, 10, $t, 1);                  //
 $s = $c2->summary('rx', $t + 61)[0];
 check('one of ten dropped out: 10%', $s['dropPct'] === 10 && $s['grade'] === 'fair' && $s['by'] === 'dropouts');
 
+// Checked every 10 s (an online service): seen at every check is not a drop-out; missing one check is.
+$c4 = new AirDefenderCoverage($file . '4', $t0);
+$t = $t0;
+$c4->check('fi', 'F', [], $lat, $lon, 10, $t, 10);
+$p10 = []; for ($i = 0; $i < 10; $i++) { $p10[] = $plane('e' . $i, 2 + $i * 0.3, 2000); }
+for ($k = 0; $k < 5; $k++) { $t += 10; $c4->check('fi', 'F', $p10, $lat, $lon, 10, $t, 10); }
+$s = $c4->summary('fi', $t + 61)[0];
+check('every 10 s, seen each time: no drop-outs', $s['dropPct'] === 0);
+$t += 10; $c4->check('fi', 'F', array_slice($p10, 1), $lat, $lon, 10, $t, 10);   // e0 missed one check
+$t += 10; $c4->check('fi', 'F', $p10, $lat, $lon, 10, $t, 10);                   // back (20 s gap)
+$s = $c4->summary('fi', $t + 200)[0];
+check('every 10 s, one check missed: a drop-out (10%)', $s['dropPct'] === 10);
+@unlink($file . '4');
+
 // Saved: only when asked to (or an hour on), and read back.
 $c->save($t, true);
 $c3 = new AirDefenderCoverage($file, $t);
