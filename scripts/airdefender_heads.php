@@ -215,7 +215,7 @@ if (!function_exists('airdefender_heads_file')) {
             $h = $heads[(int) $id] ?? null;
             if ($lampsOff && $h !== null && airdefender_heads_has_lamp($h) && airdefender_heads_lamp_hold($s, $h, false)) {
                 $s['lampOffAt'][(string) $id] = time();
-                $off[] = $h['name'];
+                $off[] = "MH{$id}";
             }
         }
         $kept = !$lampsOff && $s['struck'] ? ' Lamps turned on with Manual control were left on.' : '';
@@ -318,7 +318,8 @@ if (!function_exists('airdefender_heads_file')) {
     }
 
     /*
-     * The page's presses. $req: action (heads_on, heads_off, heads_keep, heads_set, heads_lamp), head, and for
+     * The page's presses. $req: action (heads_on, heads_off, heads_keep, heads_set, heads_lamp), heads (1,3: the ticked
+     * heads, by Air Defender's head number), and for
      * heads_set any of shutter (open|closed), dimmer, pan, tilt (0-255), center=1; for heads_lamp on=1|0.
      * Returns [http status, answer].
      */
@@ -357,67 +358,95 @@ if (!function_exists('airdefender_heads_file')) {
             if ($action === 'heads_keep') {
                 return [200, []];
             }
-            $id = (int) ($req['head'] ?? 0);
-            $h = $heads[$id] ?? null;
-            if ($h === null) {
-                return [400, ['error' => "That head isn't set up (Settings, Moving heads)."]];
+            // The heads ticked on the page: heads=1,3 (head=1 still works), by Air Defender's head number (MH1 ...).
+            $ids = [];
+            foreach (explode(',', (string) ($req['heads'] ?? ($req['head'] ?? ''))) as $one) {
+                if (isset($heads[(int) $one]) && !in_array((int) $one, $ids, true)) {
+                    $ids[] = (int) $one;
+                }
             }
-            $name = (string) ($h['name'] ?? "MH{$id}");
+            if (!$ids) {
+                return [400, ['error' => 'Tick one or more heads first.']];
+            }
+            $mh = function (array $list): string { return implode(', ', array_map(function ($i) { return "MH{$i}"; }, $list)); };
             if ($action === 'heads_set') {
-                $want = $s['set'][(string) $id] ?? [];
                 $what = [];
-                if (!empty($req['center'])) {
-                    foreach (['pan', 'tilt'] as $role) {
-                        if (!empty($h[$role])) { $want[$role] = 128; }
-                    }
-                    $what[] = 'centred';
-                }
+                $center = !empty($req['center']);
+                $values = [];
                 foreach (['pan', 'tilt', 'dimmer'] as $role) {
-                    if (isset($req[$role]) && is_numeric($req[$role]) && !empty($h[$role])) {
-                        $want[$role] = max(0, min(255, (int) $req[$role]));
-                        $what[] = "{$role} {$want[$role]}";
+                    if (isset($req[$role]) && is_numeric($req[$role])) {
+                        $values[$role] = max(0, min(255, (int) $req[$role]));
+                        $what[] = "{$role} {$values[$role]}";
                     }
                 }
-                if (isset($req['shutter']) && in_array($req['shutter'], ['open', 'closed'], true)) {
-                    $want['shutter'] = $req['shutter'];
-                    $what[] = "shutter {$req['shutter']}";
-                }
+                $shutter = isset($req['shutter']) && in_array($req['shutter'], ['open', 'closed'], true) ? $req['shutter'] : null;
+                if ($center) { $what[] = 'centred'; }
+                if ($shutter !== null) { $what[] = "shutter {$shutter}"; }
                 if (!$what) {
                     return [400, ['error' => 'Nothing to change.']];
                 }
-                $s['set'][(string) $id] = $want;
+                $blocked = [];
+                foreach ($ids as $id) {
+                    $h = $heads[$id];
+                    $want = $s['set'][(string) $id] ?? [];
+                    foreach (['pan', 'tilt'] as $role) {
+                        if ($center && !empty($h[$role])) { $want[$role] = 128; }
+                    }
+                    foreach ($values as $role => $v) {
+                        if (!empty($h[$role])) { $want[$role] = $v; }   // a head without that channel is left out
+                    }
+                    if ($shutter !== null) { $want['shutter'] = $shutter; }
+                    if ($want) {
+                        $s['set'][(string) $id] = $want;
+                    }
+                    if (($want['shutter'] ?? '') === 'open'
+                        && airdefender_heads_blocked($h, isset($want['pan']) ? (int) $want['pan'] : null, isset($want['tilt']) ? (int) $want['tilt'] : null) !== '') {
+                        $blocked[] = $id;
+                    }
+                }
                 $err = airdefender_heads_apply($s, $heads);
-                airdefender_heads_log("Manual control: {$name} " . implode(', ', $what) . " (from {$from}).");
-                $blocked = ($want['shutter'] ?? '') === 'open'
-                    ? airdefender_heads_blocked($h, isset($want['pan']) ? (int) $want['pan'] : null, isset($want['tilt']) ? (int) $want['tilt'] : null) : '';
-                $note = ($want['shutter'] ?? '') === 'open' && airdefender_aim_safety_on()
-                    ? 'Air Defender is holding the heads closed, so the shutter stays closed until it lets go.'
-                    : ($blocked !== '' ? "The shutter stays closed while {$name} points into {$blocked}." : '');
+                airdefender_heads_log("Manual control: " . $mh($ids) . ' ' . implode(', ', $what) . " (from {$from}).");
+                $note = $shutter === 'open' && airdefender_aim_safety_on()
+                    ? 'Air Defender is holding the heads closed, so the shutters stay closed until it lets go.'
+                    : ($blocked ? 'The shutter stays closed on ' . $mh($blocked) . ' while ' . (count($blocked) === 1 ? 'it points' : 'they point')
+                        . ' into a DeadZone or past the tilt limit.' : '');
                 return $err !== '' ? [500, ['error' => "FPP refused: {$err}"]] : [200, ['note' => $note]];
             }
             if ($action === 'heads_lamp') {
-                if (!airdefender_heads_has_lamp($h)) {
-                    return [400, ['error' => "{$name} has no lamp settings: enter its lamp channel and on/off values in Settings, Moving heads."]];
-                }
                 $on = !empty($req['on']);
-                if ($on) {
-                    $wait = (int) ($s['lampOffAt'][(string) $id] ?? 0) + airdefender_heads_cooldown_sec() - $now;
-                    if ($wait > 0) {
-                        return [409, ['error' => "{$name}'s lamp was turned off " . ($now - (int) $s['lampOffAt'][(string) $id] < 60 ? 'just now' : 'a few minutes ago')
-                            . ". A hot lamp can't strike again: wait " . ($wait >= 60 ? ceil($wait / 60) . ' min' : "{$wait} s") . '.']];
+                $done = $noLamp = $hot = [];
+                $failed = false;
+                foreach ($ids as $id) {
+                    $h = $heads[$id];
+                    if (!airdefender_heads_has_lamp($h)) {
+                        $noLamp[] = $id;
+                        continue;
+                    }
+                    if ($on && (int) ($s['lampOffAt'][(string) $id] ?? 0) + airdefender_heads_cooldown_sec() > $now) {
+                        $hot[] = $id;   // a hot lamp can't strike again yet
+                        continue;
+                    }
+                    if (!airdefender_heads_lamp_hold($s, $h, $on)) {
+                        $failed = true;
+                        continue;
+                    }
+                    $done[] = $id;
+                    if ($on) {
+                        $s['struck'] = array_values(array_unique(array_merge($s['struck'], [$id])));
+                    } else {
+                        $s['lampOffAt'][(string) $id] = $now;
+                        $s['struck'] = array_values(array_diff($s['struck'], [$id]));
                     }
                 }
-                if (!airdefender_heads_lamp_hold($s, $h, $on)) {
-                    return [500, ['error' => "FPP refused the lamp's channel. Is fppd running?"]];
+                if ($done) {
+                    airdefender_heads_log("Manual control: " . $mh($done) . ' Lamp ' . ($on ? 'on' : 'off') . " (from {$from}).");
                 }
-                if ($on) {
-                    $s['struck'] = array_values(array_unique(array_merge($s['struck'], [$id])));
-                } else {
-                    $s['lampOffAt'][(string) $id] = $now;
-                    $s['struck'] = array_values(array_diff($s['struck'], [$id]));
-                }
-                airdefender_heads_log("Manual control: {$name} Lamp " . ($on ? 'on' : 'off') . " (from {$from}).");
-                return [200, []];
+                $notes = [];
+                if ($hot) { $notes[] = $mh($hot) . ' still cooling down after Lamp off'; }
+                if ($noLamp) { $notes[] = $mh($noLamp) . ' ' . (count($noLamp) === 1 ? 'has' : 'have') . ' no lamp settings (Settings, Moving heads)'; }
+                if ($failed) { $notes[] = "FPP refused a lamp's channel"; }
+                $note = $notes ? ($done ? 'Sent to ' . $mh($done) . '. Not sent: ' : 'Not sent: ') . implode('; ', $notes) . '.' : '';
+                return $done ? [200, ['note' => $note, 'sent' => $mh($done)]] : [409, ['error' => $note]];
             }
             return [400, ['error' => 'Unknown action']];
         });

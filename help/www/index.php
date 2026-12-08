@@ -116,7 +116,7 @@ with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> comm
 sending it right now, and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a
 show, so you can tell a head that's being sent "open" but stays dark (the head's fault) from one that's being sent
 "closed".</p>
-<p>Under <b>Manual control</b>, press <b>On</b> to work a head by hand while nothing is playing: open or close its shutter, set its dimmer, move it
+<p>Under <b>Manual control</b>, press <b>On</b> to work heads by hand while nothing is playing. Tick the heads to work (MH1 is head 1 in Settings, so long names don't get in the way); every button then works all the ticked heads: open or close the shutter, set the dimmer, move them
 (or <b>Centre</b> it), and, for heads with lamp settings (Settings, Moving heads, Lamp), <b>Lamp on</b> and
 <b>Lamp off</b>. Every press is logged.</p>
 <ul>

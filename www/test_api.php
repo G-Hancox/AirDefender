@@ -28,8 +28,8 @@
  * address they came from (never the password).
  *
  *   GET ...&heads=1                      -> the Heads page: live values and who holds each head (reads only)
- *   POST action=heads_on | heads_off | heads_keep | heads_set&head=&shutter=&dimmer=&pan=&tilt=&center=1
- *        | heads_lamp&head=&on=1|0       -> the Heads page (scripts/airdefender_heads.php)
+ *   POST action=heads_on | heads_off | heads_keep | heads_set&heads=1,3&shutter=&dimmer=&pan=&tilt=&center=1
+ *        | heads_lamp&heads=1,3&on=1|0       -> the Heads page (scripts/airdefender_heads.php)
  *   POST action=aim_start&head=<n> | aim_set&pan=&tilt=&beam=&level= | aim_keep | aim_end
  *                                        -> DeadZones aiming (scripts/airdefender_aim.php)
  *   POST action=zones_get | zone_save | zone_delete | tilt_limit | landmark_set | realign | realign_undo | zones_import

@@ -57,6 +57,7 @@ $airdefenderPage = array(
     /* The Heads page's controls: a label column and a controls column. */
     .ad-hd-grid { display: grid; grid-template-columns: max-content minmax(0, 28rem); gap: .6rem 1rem; align-items: center; }
     .ad-hd-val { min-width: 2.2rem; text-align: right; }
+    #adHdPick .form-check-label { margin-left: .4rem; }   /* FPP's tick boxes are bigger than Bootstrap's */
     #adHdControls { border: 0; padding: 0; margin: 0; }   /* FPP's own style puts a rule and space under every fieldset */
     #adHdControls[disabled] { opacity: .6; }
     .airdefender-popup .alert { width: 0; min-width: 100%; }   /* wraps to the box instead of widening it */
@@ -392,9 +393,9 @@ $airdefenderPage = array(
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
                         <button type="button" class="btn btn-warning" id="adHdOnOff" aria-pressed="false">On</button>
-                        <label class="form-label mb-0 ms-2" for="adHdPick">Head</label>
-                        <select class="form-select w-auto" id="adHdPick"></select>
                     </div>
+                    <!-- Air Defender's head numbers (MH1 is head 1 in Settings), not their names: names can be long. -->
+                    <div class="d-flex flex-wrap align-items-center gap-1 mb-3" id="adHdPick" role="group" aria-label="Heads to work"></div>
                     <fieldset id="adHdControls" disabled>
                         <legend class="visually-hidden">Manual control of the head picked</legend>
                         <div class="ad-hd-grid">
@@ -429,7 +430,8 @@ $airdefenderPage = array(
                             </div>
                         </div>
                     </fieldset>
-                    <div class="form-text" id="adHdNoLamp">No lamp settings for this head. For a lamp that doesn't come on by itself, enter
+                    <div class="form-text" id="adHdTickHint">Tick the heads to work: every button then works all the ticked heads.</div>
+                    <div class="form-text" id="adHdNoLamp">No lamp settings for the ticked heads. For a lamp that doesn't come on by itself, enter
                         its lamp channel and values in Settings, Moving heads.</div>
                     <div class="form-text text-warning-emphasis d-none" id="adHdNote" role="status"></div>
                 </div>
@@ -437,8 +439,8 @@ $airdefenderPage = array(
         </div>
         <div class="col-lg-4 col-xl-6">
             <div class="small text-body-secondary">
-                <p>Turn <b>Manual control</b> on to work a head by hand while nothing is playing: open or close its shutter, set its dimmer, move
-                    it, and turn its lamp on or off. Every press is logged.</p>
+                <p>Turn <b>Manual control</b> on to work heads by hand while nothing is playing. Tick the heads (MH1 is head 1 in
+                    Settings), then every button works all the ticked heads: shutter, dimmer, position and lamp. Every press is logged.</p>
                 <p><b>Off</b> asks first, then gives every head back to the show and turns off any lamp turned on here. After 5
                     minutes without a press it asks if you're still there, and after 10 it turns itself Off. A show starting
                     turns it Off too, leaving the lamps on.</p>
@@ -1505,7 +1507,7 @@ $airdefenderPage = array(
 
     /* ---------- Heads: live values always, working a head while On (scripts/airdefender_heads.php) ---------- */
     // Asked for every 1.5 s while the Heads tab shows and the page is in view; never otherwise.
-    var hd = null, hdTimer = null, hdAskDlg = null, hdTabOn = false, hdSlide = null;
+    var hd = null, hdTimer = null, hdAskDlg = null, hdTabOn = false, hdSlide = null, hdTicked = [];
     function hdShown(on) {
         hdTabOn = on;
         if (on && !hdTimer) { hdFetch(); hdTimer = setInterval(hdFetch, 1500); }
@@ -1547,7 +1549,7 @@ $airdefenderPage = array(
         }
         d.heads.forEach(function (h) {
             var tr = rows.insertRow(), L = h.live || {};
-            var cells = [h.name, hdShutter(h), L.dimmer >= 0 ? String(L.dimmer) : '\u2013', L.pan >= 0 ? String(L.pan) : '\u2013',
+            var cells = ['MH' + h.id, hdShutter(h), L.dimmer >= 0 ? String(L.dimmer) : '\u2013', L.pan >= 0 ? String(L.pan) : '\u2013',
                 L.tilt >= 0 ? String(L.tilt) : '\u2013', h.who === 'deadzones' ? 'DeadZones (' + h.dzWhy + ')' : HD_WHO[h.who] || h.who];
             cells.forEach(function (t, i) {
                 var c = i === 0 ? document.createElement('th') : tr.insertCell();
@@ -1568,35 +1570,56 @@ $airdefenderPage = array(
         $id('adHdState').textContent = on ? 'On \u00b7 Off in ' + hdLeft(d.idleSec - idle) + ' without a press'
             : playing ? 'Off while a show plays' : d.aiming ? 'Off while DeadZones aiming is on' : 'Off';
         hide($id('adHdPlaying'), !playing);
-        $id('adHdControls').disabled = !on || playing;
-        // The head picker keeps its choice; the controls show only what that head has.
-        var pick = $id('adHdPick'), keep = pick.value;
-        if (pick.options.length !== d.heads.length || [].some.call(pick.options, function (o, i) { return o.value !== String(d.heads[i].id) || o.text !== d.heads[i].name; })) {
+        // A tick box for each head, by Air Defender's head number (MH1 is head 1 in Settings), redrawn only when the
+        // heads change; what's ticked stays ticked. "All" ticks or clears them all.
+        var pick = $id('adHdPick'), ids = d.heads.map(function (x) { return x.id; }).join(',');
+        if (pick.getAttribute('data-ids') !== ids) {
+            pick.setAttribute('data-ids', ids);
             pick.textContent = '';
-            d.heads.forEach(function (h) { pick.add(new Option(h.name, h.id)); });
-            if (keep) { pick.value = keep; }
+            var box = function (value, text) {
+                var w = document.createElement('div'), c = document.createElement('input'), l = document.createElement('label');
+                w.className = 'form-check form-check-inline mb-0';
+                c.type = 'checkbox'; c.className = 'form-check-input'; c.id = 'adHdTick' + value; c.value = value;
+                c.checked = value === 'all' ? false : hdTicked.indexOf(parseInt(value, 10)) >= 0;
+                l.className = 'form-check-label'; l.htmlFor = c.id; l.textContent = text;
+                w.appendChild(c); w.appendChild(l); pick.appendChild(w);
+            };
+            d.heads.forEach(function (x) { box(String(x.id), 'MH' + x.id); });
+            if (d.heads.length > 1) { box('all', 'All'); }
+            hdTicked = hdTicked.filter(function (id) { return d.heads.some(function (x) { return x.id === id; }); });
         }
-        var h = hdHead();
-        root.querySelectorAll('[data-hd-need]').forEach(function (el) { hide(el, !h || !h.has[el.getAttribute('data-hd-need')]); });
-        hide($id('adHdNoLamp'), !h || h.has.lamp);
-        if (h) {
-            var set = h.set || {};
-            // A slider being dragged is left alone; otherwise it shows what's held, or what's live.
+        if ($id('adHdTickall')) {
+            $id('adHdTickall').checked = d.heads.length > 0 && hdTicked.length === d.heads.length;
+        }
+        // The controls: a part shows if any ticked head has it; a button shows pressed if every ticked head holds it.
+        var hs = hdHeads(), first = hs[0] || null;
+        root.querySelectorAll('[data-hd-need]').forEach(function (el) {
+            var k = el.getAttribute('data-hd-need');
+            hide(el, !hs.some(function (x) { return x.has[k]; }));
+        });
+        hide($id('adHdNoLamp'), !hs.length || hs.some(function (x) { return x.has.lamp; }));
+        hide($id('adHdTickHint'), hs.length > 0);
+        $id('adHdControls').disabled = !on || playing || !hs.length;
+        if (first) {
+            // A slider being dragged is left alone; otherwise it shows the first ticked head: what's held, or what's live.
             ['pan', 'tilt'].forEach(function (k) {
-                var s = $id(k === 'pan' ? 'adHdPan' : 'adHdTilt');
+                var sl = $id(k === 'pan' ? 'adHdPan' : 'adHdTilt');
                 if (hdSlide === k) { return; }
-                var v = set[k] !== undefined ? set[k] : (h.live && h.live[k] >= 0 ? h.live[k] : 128);
-                s.value = v; $id(s.id + 'V').textContent = v;
+                var fs = first.set || {}, v = fs[k] !== undefined ? fs[k] : (first.live && first.live[k] >= 0 ? first.live[k] : 128);
+                sl.value = v; $id(sl.id + 'V').textContent = v;
             });
-            // The button for what's held shows as pressed (the shutter, the dimmer level).
             root.querySelectorAll('[data-hd-set]').forEach(function (b) {
-                var kv = b.getAttribute('data-hd-set').split('='), held = kv[0] !== 'center' && set[kv[0]] !== undefined && String(set[kv[0]]) === kv[1];
+                var kv = b.getAttribute('data-hd-set').split('=');
+                var held = kv[0] !== 'center' && hs.every(function (x) { var st = x.set || {}; return st[kv[0]] !== undefined && String(st[kv[0]]) === kv[1]; });
                 b.classList.toggle('active', held); b.classList.toggle('text-body', !held);
                 b.setAttribute('aria-pressed', held ? 'true' : 'false');
             });
-            $id('adHdLampNote').textContent = h.lampHolding ? 'Sending lamp ' + h.lampHolding + '\u2026'
-                : h.lampWait > 0 ? 'Lamp on in ' + hdLeft(h.lampWait) + ' (cooling down)' : '';
-            $id('adHdLampOn').disabled = h.lampWait > 0;
+            var lamps = hs.filter(function (x) { return x.has.lamp; });
+            var sending = lamps.filter(function (x) { return x.lampHolding; }), hot = lamps.filter(function (x) { return x.lampWait > 0; });
+            $id('adHdLampNote').textContent = sending.length ? 'Sending lamp ' + sending[0].lampHolding + '\u2026'
+                : hot.length ? hot.map(function (x) { return 'MH' + x.id; }).join(', ') + ': Lamp on in '
+                    + hdLeft(Math.max.apply(null, hot.map(function (x) { return x.lampWait; }))) + ' (cooling down)' : '';
+            $id('adHdLampOn').disabled = lamps.length > 0 && hot.length === lamps.length;
         }
         // "Are you still there?" from 5 minutes without a press, counting down to Off.
         var ask = on && idle >= d.askSec;
@@ -1608,11 +1631,23 @@ $airdefenderPage = array(
             hdAskDlg.hide();
         }
     }
-    function hdHead() {
-        var id = parseInt($id('adHdPick').value, 10);
-        return hd && hd.heads.filter(function (h) { return h.id === id; })[0] || null;
-    }
-    $id('adHdPick').addEventListener('change', function () { hdNote(''); if (hd) { renderHd(hd); } });
+    // The ticked heads, in head order.
+    function hdHeads() { return hd ? hd.heads.filter(function (x) { return hdTicked.indexOf(x.id) >= 0; }) : []; }
+    function hdIds() { return hdHeads().map(function (x) { return x.id; }).join(','); }
+    function hdNames() { return hdHeads().map(function (x) { return 'MH' + x.id; }).join(', '); }
+    $id('adHdPick').addEventListener('change', function (e) {
+        var c = e.target;
+        if (c.value === 'all') {
+            hdTicked = c.checked && hd ? hd.heads.map(function (x) { return x.id; }) : [];
+            this.querySelectorAll('input').forEach(function (i) { i.checked = c.checked; });
+        } else {
+            var id = parseInt(c.value, 10);
+            hdTicked = hdTicked.filter(function (x) { return x !== id; });
+            if (c.checked) { hdTicked.push(id); }
+        }
+        hdNote('');
+        if (hd) { renderHd(hd); }
+    });
     $id('adHdOnOff').addEventListener('click', function () {
         if (hd && hd.on) {
             if (!confirm('Are you done with Manual control?\n\nOff gives every head back to the show, and turns off any lamp you turned on here.')) { return; }
@@ -1623,8 +1658,7 @@ $airdefenderPage = array(
     });
     root.querySelectorAll('[data-hd-set]').forEach(function (b) {
         b.addEventListener('click', function () {
-            var h = hdHead();
-            if (h) { hdPost('action=heads_set&head=' + h.id + '&' + b.getAttribute('data-hd-set'), b); }
+            if (hdIds()) { hdPost('action=heads_set&heads=' + hdIds() + '&' + b.getAttribute('data-hd-set'), b); }
         });
     });
     ['adHdPan', 'adHdTilt'].forEach(function (id) {
@@ -1632,18 +1666,15 @@ $airdefenderPage = array(
         s.addEventListener('input', function () { hdSlide = k; $id(id + 'V').textContent = s.value; });
         s.addEventListener('change', function () {
             hdSlide = null;
-            var h = hdHead();
-            if (h) { hdPost('action=heads_set&head=' + h.id + '&' + k + '=' + s.value); }
+            if (hdIds()) { hdPost('action=heads_set&heads=' + hdIds() + '&' + k + '=' + s.value); }
         });
     });
     $id('adHdLampOn').addEventListener('click', function () {
-        var h = hdHead();
-        if (h) { hdPost('action=heads_lamp&head=' + h.id + '&on=1', this).then(function () { toast(h.name + ': Lamp on sent.'); }); }
+        if (hdIds()) { hdPost('action=heads_lamp&heads=' + hdIds() + '&on=1', this).then(function (d) { if (!d.note) { toast(d.sent + ': Lamp on sent.'); } }); }
     });
     $id('adHdLampOff').addEventListener('click', function () {
-        var h = hdHead();
-        if (h && confirm('Turn off ' + h.name + '\u2019s lamp?\n\nA hot lamp can\u2019t strike again for a few minutes.')) {
-            hdPost('action=heads_lamp&head=' + h.id + '&on=0', this).then(function () { toast(h.name + ': Lamp off sent.'); });
+        if (hdIds() && confirm('Turn off the lamp' + (hdHeads().length > 1 ? 's' : '') + ' on ' + hdNames() + '?\n\nA hot lamp can\u2019t strike again for a few minutes.')) {
+            hdPost('action=heads_lamp&heads=' + hdIds() + '&on=0', this).then(function (d) { if (!d.note) { toast(d.sent + ': Lamp off sent.'); } });
         }
     });
     $id('adHdAskKeep').addEventListener('click', function () {
