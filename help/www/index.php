@@ -111,6 +111,29 @@ open the page somewhere else, and <b>Stop Test</b> ends it early. A test started
 the heads on every Remote. You can also start and stop a test from a playlist, schedule or command preset
 with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> commands.</p>
 
+<h3>Coverage near you</h3>
+<p>The flight data line shows how well the source in use has heard planes near you (Coverage: Good, Fair or
+Limited). The <i class="fas fa-signal"></i> button beside it opens every source used in the last 7 days, the one in use
+marked <b>now</b>. Each is judged only on what it
+reported, and only on planes inside your limits (the area Air Defender watches, at or below your altitude limit):
+high jets passing over don't count. Change a limit and it starts over.</p>
+<p>Each plane inside your limits counts once a day, and is one of:</p>
+<ul>
+    <li><b>Clean</b>: seen coming in, tracked the whole way.</li>
+    <li><b>Late</b>: first seen already well inside your area, 1,500 ft or more above the show (or half your altitude
+        limit, if that's lower), and not taking off. Planes have to send ADS-B while taxiing, and even fast jets climb
+        only a few hundred feet in the first seconds, so a receiver near the airport hears a takeoff from the ground.
+        A plane first heard that high came in unheard.</li>
+    <li><b>Lost</b>: dropped out for longer than a check and a half (10 seconds at least) while inside. Not counted
+        when it was last seen near the edge or the altitude limit (leaving), under 500 ft, or coming down under
+        1,500 ft (landing).</li>
+</ul>
+<p>Each day gets a score: late counts in full, lost by half (a lost plane is held anyway). The grade is the middle
+day of the week, so one bad day can't sink it: <b>Good</b> 90 and up, <b>Fair</b> 70 to 89, <b>Limited</b> under
+70. Only the grade and the week's counts show (for example <i>38 planes · 1 late · 2 lost</i>). It needs 10 planes
+first; until then it says <i>Not enough planes yet</i>. <b>Limited</b> means a plane near you may be missed: your own
+ADS-B receiver is the fix. Kept in a small file, written at most once an hour.</p>
+
 <h3>Heads</h3>
 <p>The <b>Heads</b> tab, beside <b>Test</b>, shows every head live: the shutter, dimmer, pan and tilt values FPP is
 sending it right now, and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a

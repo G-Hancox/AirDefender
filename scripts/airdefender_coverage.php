@@ -33,7 +33,6 @@
 
 require_once(__DIR__ . '/airdefender_files.php');   // airdefender_write_atomic
 
-const AIRDEFENDER_COVERAGE_ON = false;          // paused on master while it's reworked on dev
 const AIRDEFENDER_COVERAGE_DAYS = 7;
 const AIRDEFENDER_COVERAGE_MIN_PLANES = 10;       // pooled, before there are 3 scored days
 const AIRDEFENDER_COVERAGE_DAY_PLANES = 3;        // planes a day needs to be scored on its own

@@ -2,6 +2,10 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **Coverage near you is back on (dev only)** for the rework.
+
 ## 1.20.4 (2026-12-09)
 
 - **Coverage near you is paused** while it's reworked: low planes (takeoffs, landings, planes behind hills) made the

@@ -454,9 +454,9 @@ $primaryGood = 0;            // while staying on the backup, its answers in a ro
 $probeAt = 0;                // and when to ask it next
 $feedUsed = null;            // the service that gave the last good answer
 // Coverage near you: how well each source has been hearing planes near the show (scripts/airdefender_coverage.php).
-$coverage = AIRDEFENDER_COVERAGE_ON ? new AirDefenderCoverage(airdefender_plugindata_dir() . '/coverage.json') : null;
+$coverage = new AirDefenderCoverage(airdefender_plugindata_dir() . '/coverage.json');
 // Stopped (FPPD stopping, a reboot): keep the hour's coverage figures that haven't been written yet.
-if ($coverage && function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {
+if (function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {
     pcntl_async_signals(true);
     foreach ([SIGTERM, SIGINT, SIGHUP] as $adSig) {
         pcntl_signal($adSig, function () use ($coverage) {
@@ -842,7 +842,7 @@ while (true) {
             $lastFetchOkAt = $now;
             $aircraftCount = count($planes);
             // Coverage near you, on the planes inside the limits; new limits, new figures.
-            if ($coverage && $coverage->check((string) $feedUsed, airdefender_is_receiver_feed((string) $feedUsed) ? 'Your receiver'
+            if ($coverage->check((string) $feedUsed, airdefender_is_receiver_feed((string) $feedUsed) ? 'Your receiver'
                 : airdefender_feed_label((string) $feedUsed), $planes, $lat, $lon, $feedNm, $now, $fetchInterval,
                 $maxFt, $elevationFt, "{$maxNm} NM|{$maxFt} ft|{$feedNm} NM|{$elevationFt} ft|{$lat},{$lon}", (float) $maxNm)) {
                 airdefender_log("Coverage near you starts over: the limits changed.");
@@ -1137,7 +1137,7 @@ while (true) {
         'aircraftCount' => $aircraftCount,
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
         'feedOnBackup' => $onBackup,
-        'coverage' => $coverage ? $coverage->summary($feedUsed, $now) : [],
+        'coverage' => $coverage->summary($feedUsed, $now),
         'feedDebugUntil' => $debugOn ? $debugUntil : 0,
         'feedChosen' => airdefender_feed_label($feedTemplate),
         'nearby' => $role === 'master' && $detecting ? $nearby : [],
