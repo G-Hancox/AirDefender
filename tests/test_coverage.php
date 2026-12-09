@@ -65,6 +65,18 @@ check('heights above the show: 2,600 ft at a 1,000 ft show is 1,600 above: late'
 $s = $run([[$plane('a3', 3, 2400)]], 5000, 1, 1000.0);
 check('2,400 ft at a 1,000 ft show (1,400 above): not late', $s['late'] === 0);
 
+// Inside the distance limit only (the card view asks out to 2.5 times it): 3 NM limit, area 10 NM.
+@unlink($file);
+$c = new AirDefenderCoverage($file, $t0);
+$c->check('rx', 'R', [], $lat, $lon, 10, $t0, 1, 5000, 0.0, $L, 3);
+$c->check('rx', 'R', [$plane('c1', 7, 3000), $plane('c2', 2, 3000)], $lat, $lon, 10, $t0 + 1, 1, 5000, 0.0, $L, 3);
+for ($i = 2; $i < 15; $i++) { $c->check('rx', 'R', [], $lat, $lon, 10, $t0 + $i, 1, 5000, 0.0, $L, 3); }
+$s = $c->summary('rx', $t0 + 15)[0];
+check('3 NM limit: a plane 7 NM out is neither counted, late nor lost', $s['planes'] === 1 && $s['late'] === 1 && $s['lost'] === 1);
+$c->check('rx', 'R', [$plane('c3', 5, 3000)], $lat, $lon, 10, $t0 + 16, 1, 5000, 0.0, $L, 3);
+$c->check('rx', 'R', [$plane('c3', 2.5, 3000)], $lat, $lon, 10, $t0 + 17, 1, 5000, 0.0, $L, 3);
+check('heard outside the limit on its way in: not late', $c->summary('rx', $t0 + 79)[0]['late'] === 1);
+
 // Lost: seen at 3 NM / 2,000 ft, missing 12 s, back.
 $gone = array_fill(0, 12, []);
 $s = $run(array_merge([[$plane('x1', 3, 2000)]], $gone, [[$plane('x1', 3, 2000)]]));
@@ -77,6 +89,8 @@ $s = $run(array_merge([[$plane('x4', 9.5, 2000)]], $gone));
 check('last seen near the edge (leaving): not lost', $s['lost'] === 0);
 $s = $run(array_merge([[$plane('x5', 3, 300, 110, -700)]], $gone));
 check('last seen at 300 ft (landing): not lost', $s['lost'] === 0);
+$s = $run(array_merge([[$plane('x8', 3, 1100, 100, -600)]], $gone));
+check('last seen at 1,100 ft coming down 600 ft/min (landing): not lost', $s['lost'] === 0);
 $s = $run(array_merge([[$plane('x6', 3, 4900)]], $gone));
 check('last seen near the altitude limit (climbing out): not lost', $s['lost'] === 0);
 $s = $run(array_merge([[$plane('x7', 3, 2000)]], $gone, [[$plane('x7', 3, 2000)]], $gone));

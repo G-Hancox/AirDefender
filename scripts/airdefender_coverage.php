@@ -5,9 +5,10 @@
  *
  * Coverage near you: how well each flight data source has tracked the planes that came inside your limits over the
  * last 7 days, so a dark area (no receivers near enough to hear low planes) shows up before a plane surprises anyone.
- * "Inside your limits": inside the circle Air Defender asks every source about (airdefender_feed_radius_nm: the
- * distance limit plus Predictive tracking's watch) and at or below the altitude limit, height above the show. High
- * jets passing over say nothing about hearing low traffic. Counted from the checks the loop already makes (nothing
+ * "Inside your limits": within the distance limit and at or below the altitude limit, height above the show. High
+ * jets passing over say nothing about hearing low traffic, and nor do low planes far out in the corners of the card
+ * view (asked for out to 2.5 times the limit, so the corners fill in): hills hide those, and they don't matter to the
+ * show. Planes out there are still watched, so one heard on its way in isn't late. Counted from the checks the loop already makes (nothing
  * extra is asked of any service), per source, per day:
  *
  *   - Planes: each plane that was inside your limits that day.
@@ -17,7 +18,8 @@
  *     to transmit while taxiing, so a receiver near the airport hears a departure on the ground, and even fast jets
  *     climb only a few hundred feet in the first seconds: a plane first heard that high came in unheard.
  *   - Lost: while inside, not seen for longer than a check and a half (and at least 10 s). Not when last seen near
- *     the edge or the altitude limit (leaving), or low (under 500 ft above the show: landing, or behind trees).
+ *     the edge or the altitude limit (leaving), low (under 500 ft above the show: behind trees), or coming down under
+ *     1,500 ft (landing).
  *
  * Score per day (days with 3 or more planes): 100 x (planes - late - half the lost) / planes. Late counts double: a
  * lost plane is held anyway (the lost-plane hold), a late one was never seen coming. The grade is the middle of the
@@ -42,7 +44,7 @@ const AIRDEFENDER_COVERAGE_LATE_FT = 1500;        // first seen this high (above
 const AIRDEFENDER_COVERAGE_TAKEOFF_SEC = 45;      // left the ground this recently (at its climb rate): a takeoff
 const AIRDEFENDER_COVERAGE_CLIMB_FPM = 300;       // climbing at least this to count as climbing
 const AIRDEFENDER_COVERAGE_LOW_FT = 500;          // lost under this: landing or behind something, not counted
-const AIRDEFENDER_COVERAGE_VERSION = 3;           // older files (1.20's heights and ages) are dropped
+const AIRDEFENDER_COVERAGE_VERSION = 4;           // older files are dropped (1.20.1 judged the whole card view)
 
 class AirDefenderCoverage
 {
@@ -72,13 +74,16 @@ class AirDefenderCoverage
 
     /*
      * One check that answered: $planes as parsed (lat, lon, altFt above sea level, onGround, info.hex, info.gs,
-     * info.vs), from $template ($label to show). Inside: within $ringNm of the show and at or below $maxFt above it
-     * ($elevationFt above sea level). $limits says which limits these are; when it changes, the figures start over
+     * info.vs), from $template ($label to show), who was asked about everything within $ringNm. Inside: within
+     * $limitNm (the distance limit; 0: all of $ringNm) and at or below $maxFt above the show ($elevationFt above sea
+     * level). $limits says which limits these are; when it changes, the figures start over
      * (returns true then, for the log).
      */
     public function check(string $template, string $label, array $planes, float $lat, float $lon, float $ringNm,
-        int $now, int $intervalSec, float $maxFt = 1e9, float $elevationFt = 0.0, string $limits = ''): bool
+        int $now, int $intervalSec, float $maxFt = 1e9, float $elevationFt = 0.0, string $limits = '',
+        float $limitNm = 0.0): bool
     {
+        $limitNm = $limitNm > 0 ? min($limitNm, $ringNm) : $ringNm;
         $restarted = false;
         if (($this->data['limits'] ?? '') !== $limits) {
             $restarted = !empty($this->data['sources']);
@@ -125,12 +130,12 @@ class AirDefenderCoverage
                 continue;
             }
             $gs = (float) ($p['info']['gs'] ?? 0);
-            $inside = $alt <= $maxFt;
+            $vs = isset($p['info']['vs']) && is_numeric($p['info']['vs']) ? (float) $p['info']['vs'] : 0.0;
+            $inside = $alt <= $maxFt && $dist <= $limitNm;
             $s = $this->seen[$hex] ?? [0, false, true, false, '', false];   // last seen, inside, safe gap, lost, (unused), known
             if (!$s[5]) {
                 // First seen: late if already inside, well in from the edge, high, and not a fresh takeoff.
                 $margin = max(1.0, $gs * max(AIRDEFENDER_COVERAGE_ENTRY_SEC, $intervalSec * 1.5) / 3600 + 0.5);
-                $vs = isset($p['info']['vs']) && is_numeric($p['info']['vs']) ? (float) $p['info']['vs'] : 0.0;
                 $takeoff = $vs >= AIRDEFENDER_COVERAGE_CLIMB_FPM && $alt / $vs * 60 <= AIRDEFENDER_COVERAGE_TAKEOFF_SEC;
                 if ($prevOk && $inside && !$ground && $dist < $ringNm - $margin && $alt >= $lateFt && !$takeoff) {
                     $d['late']++;
@@ -149,7 +154,8 @@ class AirDefenderCoverage
             $edgeNm = max(1.0, $gs * $gapSec / 3600 + 0.5);
             $s[0] = $now;
             $s[1] = $inside && !$ground;
-            $s[2] = $ground || $alt < AIRDEFENDER_COVERAGE_LOW_FT || $dist > $ringNm - $edgeNm || $alt > $maxFt - 300;
+            $s[2] = $ground || $alt < AIRDEFENDER_COVERAGE_LOW_FT || $dist > $ringNm - $edgeNm || $alt > $maxFt - 300
+                || ($vs <= -AIRDEFENDER_COVERAGE_CLIMB_FPM && $alt < AIRDEFENDER_COVERAGE_LATE_FT);   // coming in to land
             $this->seen[$hex] = $s;
         }
         // Missing and not back: lost once the gap is long enough (it may never come back).

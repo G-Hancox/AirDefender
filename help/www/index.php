@@ -125,7 +125,8 @@ high jets passing over don't count. Change a limit and it starts over.</p>
         only a few hundred feet in the first seconds, so a receiver near the airport hears a takeoff from the ground.
         A plane first heard that high came in unheard.</li>
     <li><b>Lost</b>: dropped out for longer than a check and a half (10 seconds at least) while inside. Not counted
-        when it was last seen near the edge or the altitude limit (leaving), or under 500 ft (landing).</li>
+        when it was last seen near the edge or the altitude limit (leaving), under 500 ft, or coming down under
+        1,500 ft (landing).</li>
 </ul>
 <p>Each day gets a score: late counts in full, lost by half (a lost plane is held anyway). The grade is the middle
 day of the week, so one bad day can't sink it: <b>Good</b> 90 and up, <b>Fair</b> 70 to 89, <b>Limited</b> under

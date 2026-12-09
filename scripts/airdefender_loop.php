@@ -843,7 +843,7 @@ while (true) {
             // Coverage near you, on the planes inside the limits; new limits, new figures.
             if ($coverage->check((string) $feedUsed, airdefender_is_receiver_feed((string) $feedUsed) ? 'Your receiver'
                 : airdefender_feed_label((string) $feedUsed), $planes, $lat, $lon, $feedNm, $now, $fetchInterval,
-                $maxFt, $elevationFt, "{$maxNm} NM|{$maxFt} ft|{$feedNm} NM|{$elevationFt} ft|{$lat},{$lon}")) {
+                $maxFt, $elevationFt, "{$maxNm} NM|{$maxFt} ft|{$feedNm} NM|{$elevationFt} ft|{$lat},{$lon}", (float) $maxNm)) {
                 airdefender_log("Coverage near you starts over: the limits changed.");
             }
             $planes = airdefender_above_show($planes, $elevationFt);

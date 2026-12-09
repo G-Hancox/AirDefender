@@ -2,6 +2,13 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.20.2 (2026-12-09)
+
+- **Coverage near you judges only your distance limit.** With the card radar, Air Defender asks for planes out to 2.5
+  times your limit so the corners fill in, and 1.20.1 judged that whole area: low planes far out behind hills counted
+  as lost. Planes out there are still watched (so one heard on its way in isn't late), but only planes inside your
+  limit count. A plane last seen coming down under 1,500 ft (landing) isn't counted as lost. The figures start over.
+
 ## 1.20.1 (2026-12-09)
 
 - **Coverage near you is reworked to count what matters: planes missed.** 1.20.0 graded mostly on how high planes
