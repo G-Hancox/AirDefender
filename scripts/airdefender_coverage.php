@@ -119,6 +119,13 @@ class AirDefenderCoverage
             if ($hex === '' || !isset($p['lat'], $p['lon'])) {
                 continue;
             }
+            // A receiver (and the services) keep listing a plane for up to a minute after its last message, every
+            // value frozen: what counts is when its position was last heard.
+            $age = min(60.0, max(0.0, (float) ($p['ageSec'] ?? 0)));
+            $posAt = $now - (int) floor($age);
+            if ($age >= $gapSec && isset($this->seen[$hex])) {
+                continue;   // still listed, not heard: missing (below), judged by when it was last heard
+            }
             $here[$hex] = true;   // heard, even if not judged this time: not missing
             $dist = airdefender_coverage_nm($lat, $lon, (float) $p['lat'], (float) $p['lon']);
             if ($dist > $ringNm) {
@@ -132,8 +139,10 @@ class AirDefenderCoverage
             $gs = (float) ($p['info']['gs'] ?? 0);
             $vs = isset($p['info']['vs']) && is_numeric($p['info']['vs']) ? (float) $p['info']['vs'] : 0.0;
             $inside = $alt <= $maxFt && $dist <= $limitNm;
-            $s = $this->seen[$hex] ?? [0, false, true, false, '', false];   // last seen, inside, safe gap, lost, (unused), known
-            if (!$s[5]) {
+            $s = $this->seen[$hex] ?? [0, false, true, false, '', false];   // last heard, inside, safe gap, lost, (unused), known
+            if (!$s[5] && $age >= $gapSec) {
+                $s[5] = true;   // first seen already silent: known, nothing to judge
+            } elseif (!$s[5]) {
                 // First seen: late if already inside, well in from the edge, high, and not a fresh takeoff.
                 $margin = max(1.0, $gs * max(AIRDEFENDER_COVERAGE_ENTRY_SEC, $intervalSec * 1.5) / 3600 + 0.5);
                 $takeoff = $vs >= AIRDEFENDER_COVERAGE_CLIMB_FPM && $alt / $vs * 60 <= AIRDEFENDER_COVERAGE_TAKEOFF_SEC;
@@ -141,7 +150,7 @@ class AirDefenderCoverage
                     $d['late']++;
                 }
                 $s[5] = true;
-            } elseif ($s[1] && !$s[2] && !$s[3] && $now - $s[0] >= $gapSec) {
+            } elseif ($s[1] && !$s[2] && !$s[3] && $posAt - $s[0] >= $gapSec) {
                 $d['lost']++;   // went missing well inside, and is back
                 $s[3] = true;
             }
@@ -152,7 +161,7 @@ class AirDefenderCoverage
             // Where it was last seen; near an edge or low, a gap after this isn't "lost" (leaving, landing). Near the
             // edge: within a mile, or as far as it flies before it would count as missing.
             $edgeNm = max(1.0, $gs * $gapSec / 3600 + 0.5);
-            $s[0] = $now;
+            $s[0] = max($s[0], $posAt);
             $s[1] = $inside && !$ground;
             $s[2] = $ground || $alt < AIRDEFENDER_COVERAGE_LOW_FT || $dist > $ringNm - $edgeNm || $alt > $maxFt - 300
                 || ($vs <= -AIRDEFENDER_COVERAGE_CLIMB_FPM && $alt < AIRDEFENDER_COVERAGE_LATE_FT);   // coming in to land

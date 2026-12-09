@@ -173,7 +173,8 @@ function airdefender_nearby(float $lat, float $lon, float $maxNm, float $maxFt, 
             'trk' => isset($p['track']) && $p['track'] !== null ? (int) round($p['track']) % 360 : null,
             'in' => $d <= $maxNm && $p['altFt'] !== null && $p['altFt'] <= $maxFt && !isset($p['ignored']),
         ] + (isset($p['ignored']) ? ['ign' => $p['ignored']] : []) + (!empty($p['ground']) ? ['gnd' => true] : [])
-          + (isset($p['pred']) && $showPred ? ['pred' => $p['pred']] : []) + ($p['info'] ?? []);
+          + (isset($p['pred']) && $showPred ? ['pred' => $p['pred']] : [])
+          + (($p['ageSec'] ?? 0) >= 5 ? ['age' => (int) $p['ageSec']] : []) + ($p['info'] ?? []);   // not heard lately
     }
     usort($out, function ($a, $b) { return $a['nm'] <=> $b['nm']; });
     return array_slice($out, 0, $max);

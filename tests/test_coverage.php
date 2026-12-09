@@ -95,6 +95,22 @@ $s = $run(array_merge([[$plane('x6', 3, 4900)]], $gone));
 check('last seen near the altitude limit (climbing out): not lost', $s['lost'] === 0);
 $s = $run(array_merge([[$plane('x7', 3, 2000)]], $gone, [[$plane('x7', 3, 2000)]], $gone));
 check('lost twice: counted once', $s['lost'] === 1);
+// Still listed but not heard (the receiver keeps a silent plane up to a minute, frozen): lost by when last heard.
+$stale = function ($age) use ($plane) { $q = $plane('z1', 3, 2000); $q['ageSec'] = $age; return [$q]; };
+$frames = [[$plane('z1', 3, 2000)]];
+for ($i = 1; $i <= 15; $i++) { $frames[] = $stale($i); }
+$s = $run($frames);
+check('still listed but silent 15 s, well inside: lost', $s['lost'] === 1);
+$frames = [[$plane('z1', 3, 2000)]];
+for ($i = 1; $i <= 6; $i++) { $frames[] = $stale($i); }
+$frames[] = [$plane('z1', 3, 2000)];
+$s = $run($frames);
+check('silent 6 s, heard again: not lost', $s['lost'] === 0);
+$frames = [[$plane('z2', 3, 0, 109, -640)]];
+for ($i = 1; $i <= 40; $i++) { $q = $plane('z2', 3, 0, 109, -640); $q['ageSec'] = $i; $frames[] = [$q]; }
+$s = $run($frames);
+check('landed and silent on the runway (frozen at 109 kn): not lost', $s['lost'] === 0);
+
 // Every 10 s (an online service): one missed check is normal, a check and a half isn't.
 $s = $run([[$plane('o1', 3, 2000)], [$plane('o1', 3, 2000)], [$plane('o1', 3, 2000)]], 5000, 10);
 check('every 10 s, seen each time: not lost', $s['lost'] === 0);

@@ -2,6 +2,15 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.20.3 (2026-12-09)
+
+- **A plane that's gone quiet says so.** A receiver (and the online services) keeps listing a plane for up to a minute
+  after its last message, every value frozen: a jet that landed out of your antenna's sight kept showing 109 kn and
+  descending. Its details now show **Last heard: 25 s ago · these values are its last** once it's been quiet 5
+  seconds.
+- **Coverage near you sees a drop-out when it happens**, by when each plane was last heard, not when the receiver
+  finally stops listing it (up to a minute later).
+
 ## 1.20.2 (2026-12-09)
 
 - **Coverage near you judges only your distance limit.** With the card radar, Air Defender asks for planes out to 2.5

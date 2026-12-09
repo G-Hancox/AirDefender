@@ -1038,6 +1038,8 @@ $airdefenderPage = array(
             // Predictive tracking: when it crosses your limit, first, while it's heading in (gone once it's inside).
             ['Crossing', p.pred && !p.in ? (p.pred.s > 0 ? 'in about ' + p.pred.s + ' s' : 'about now')
                 + (p.pred.close ? ' · heads closing early' : ' if it keeps going') : null],
+            // Not heard for a while: the receiver keeps showing its last values for up to a minute.
+            ['Last heard', p.age ? p.age + ' s ago · these values are its last' : null],
             ['Type', [p.type, KIND_NAME[p.cat]].filter(Boolean).join(' · ')],
             ['Distance', p.nm + ' NM ' + compass(p.brg).split(' ')[0] + ' of the show'],
             ['Height', p.gnd ? 'On the ground' : p.ft === null || p.ft === undefined ? 'Not reported' : num(p.ft) + ' ft' + (above ? ' above the show' : '')],
