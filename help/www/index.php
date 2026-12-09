@@ -117,15 +117,21 @@ Limited). The <i class="fas fa-signal"></i> button beside it opens every source 
 marked <b>now</b>. Each is judged only on what it
 reported, and only on planes inside your limits (the area Air Defender watches, at or below your altitude limit):
 high jets passing over don't count. Change a limit and it starts over.</p>
+<p>Each plane inside your limits counts once a day, and is one of:</p>
 <ul>
-    <li><b>How high planes are when first seen</b> inside your area, not flying in from the edge (takeoffs, low
-        flyers): under 1,000 ft is Good, up to 2,500 ft Fair, higher Limited. This is the main one.</li>
-    <li><b>How old positions are</b>: under 2 seconds Good, under 5 Fair, older Limited.</li>
-    <li><b>How often planes drop out</b> for 10 seconds or more near you: under 5% Good, up to 20% Fair, more Limited.</li>
+    <li><b>Clean</b>: seen coming in, tracked the whole way.</li>
+    <li><b>Late</b>: first seen already well inside your area, 1,500 ft or more above the show (or half your altitude
+        limit, if that's lower), and not taking off. Planes have to send ADS-B while taxiing, and even fast jets climb
+        only a few hundred feet in the first seconds, so a receiver near the airport hears a takeoff from the ground.
+        A plane first heard that high came in unheard.</li>
+    <li><b>Lost</b>: dropped out for longer than a check and a half (10 seconds at least) while inside. Not counted
+        when it was last seen near the edge or the altitude limit (leaving), or under 500 ft (landing).</li>
 </ul>
-<p>The grade is the worst of the three. It needs 10 planes to have appeared near you first; until then it says
-<i>Not enough planes yet</i>. <b>Limited</b> means a low plane nearby may be seen late: your own ADS-B receiver is the
-fix. Kept in a small file, written at most once an hour.</p>
+<p>Each day gets a score: late counts in full, lost by half (a lost plane is held anyway). The grade is the middle
+day of the week, so one bad day can't sink it: <b>Good</b> 90 and up, <b>Fair</b> 70 to 89, <b>Limited</b> under
+70. Only the grade and the week's counts show (for example <i>38 planes · 1 late · 2 lost</i>). It needs 10 planes
+first; until then it says <i>Not enough planes yet</i>. <b>Limited</b> means a plane near you may be missed: your own
+ADS-B receiver is the fix. Kept in a small file, written at most once an hour.</p>
 
 <h3>Heads</h3>
 <p>The <b>Heads</b> tab, beside <b>Test</b>, shows every head live: the shutter, dimmer, pan and tilt values FPP is

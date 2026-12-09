@@ -468,7 +468,7 @@ $airdefenderPage = array(
         <div class="modal-dialog airdefender-popup">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h3 class="modal-title fs-5" id="adCovTitle">Coverage near you <button type="button" class="ad-q" data-ad-tip="Last 7 days, planes inside your limits only (it starts over if you change them). Mostly how high planes are when first seen near you: lower is better. Limited means a low plane nearby may be seen late; your own ADS-B receiver fixes that." aria-label="Help: Last 7 days, planes inside your limits only (it starts over if you change them). Mostly how high planes are when first seen near you: lower is better. Limited means a low plane nearby may be seen late; your own ADS-B receiver fixes that."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
+                    <h3 class="modal-title fs-5" id="adCovTitle">Coverage near you <button type="button" class="ad-q" data-ad-tip="Last 7 days, planes inside your limits only (starts over if you change them). Late: first seen already well inside, not taking off. Lost: dropped out while inside. Limited means a plane near you may be missed; your own ADS-B receiver fixes that." aria-label="Help: Last 7 days, planes inside your limits only (starts over if you change them). Late: first seen already well inside, not taking off. Lost: dropped out while inside. Limited means a plane near you may be missed; your own ADS-B receiver fixes that."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -928,8 +928,7 @@ $airdefenderPage = array(
             }
             var g = tr.insertCell(); g.className = 'fw-bold ' + COV_CLASS[x.grade]; g.textContent = COV_WORD[x.grade];
             var d = tr.insertCell(); d.className = 'text-body-secondary';
-            d.textContent = '~' + x.popFt.toLocaleString() + ' ft \u00b7 ' + x.planes + ' planes'
-                + (x.by === 'age' ? ' \u00b7 old positions' : x.by === 'dropouts' ? ' \u00b7 ' + x.dropPct + '% drop out' : '');
+            d.textContent = x.planes + ' planes \u00b7 ' + x.late + ' late \u00b7 ' + x.lost + ' lost';
         });
     }
     // The sweep's speed and timing: one turn per "Check every", lined up with the last check. A check quicker than 4 s

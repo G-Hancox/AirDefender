@@ -4,11 +4,13 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## Unreleased (dev)
 
-- **Coverage near you only counts planes inside your limits.** 1.20.0 counted every plane in the area, so a good
-  receiver could read Limited from high jets passing over (their positions come in patchily, especially straight
-  overhead). Now only planes at or below your altitude limit count, a plane must show up further in than it could
-  have flown in 30 seconds, heights are above the show, and the figures start over when you change a limit. The
-  1.20.0 figures are cleared.
+- **Coverage near you is reworked to count what matters: planes missed.** 1.20.0 graded mostly on how high planes
+  were when first seen, so a good receiver could read Limited from high jets passing over. Now only planes inside your
+  limits count (distance and altitude, height above the show), and each is clean, **late** (first seen already well
+  inside, 1,500 ft or more up, and not a takeoff) or **lost** (dropped out while inside, not leaving or landing). Each
+  day is scored and the grade is the middle day of the week, so one bad day can't sink it. The box shows the grade
+  and the week's counts, like *38 planes · 1 late · 2 lost*. Change a limit and it starts over; the 1.20.0 figures
+  are cleared.
 
 ## 1.20.0 (2026-12-08)
 

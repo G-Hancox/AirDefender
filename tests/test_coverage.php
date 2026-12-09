@@ -2,8 +2,9 @@
 /*
  * Air Defender - Copyright (C) 2026 G Hancox. Licensed under the GNU GPL v2; see LICENSE.
  *
- * Coverage near you: which planes count as appearing near the show, drop-outs, the grades, per source, and that a
- * restart or a change of source doesn't count everything in view as "appearing".
+ * Coverage near you: planes inside the limits, late (first seen high and deep inside, not a takeoff), lost (dropped
+ * out while inside, not leaving or landing), the daily scores and the middle-day grade, per source, and that a
+ * restart, a change of source or a change of limits doesn't count everything in view as late.
  *   php tests/test_coverage.php
  */
 date_default_timezone_set('UTC');
@@ -12,128 +13,125 @@ $failures = 0;
 function check($what, $ok) { global $failures; if (!$ok) $failures++; echo ($ok ? "ok:   " : "FAIL: ") . "$what\n"; }
 
 $lat = 35.0; $lon = -80.0;
-$nmToLat = 1 / 60.0;   // 1 NM north
-$plane = function ($hex, $nmNorth, $alt, $gs = 120, $age = 0.5, $ground = false) use ($lat, $lon, $nmToLat) {
-    return ['lat' => $lat + $nmNorth * $nmToLat, 'lon' => $lon, 'altFt' => $alt, 'onGround' => $ground, 'ageSec' => $age,
-        'info' => ['hex' => $hex, 'gs' => $gs]];
+$plane = function ($hex, $nmNorth, $alt, $gs = 120, $vs = 0, $ground = false) use ($lat, $lon) {
+    return ['lat' => $lat + $nmNorth / 60.0, 'lon' => $lon, 'altFt' => $alt, 'onGround' => $ground,
+        'info' => ['hex' => $hex, 'gs' => $gs, 'vs' => $vs]];
 };
 $file = sys_get_temp_dir() . '/adcov_' . getmypid() . '.json';
 @unlink($file);
-$t0 = 1800000000;
+$t0 = 1800000000;   // 2027-01-15 08:00 UTC
+$L = '10 NM|5000 ft';
+// One check every second from a fresh object; returns the summary of 'rx'.
+$run = function (array $frames, $limit = 5000, $interval = 1, $elev = 0.0) use ($lat, $lon, $t0, $file, $L) {
+    @unlink($file);
+    $c = new AirDefenderCoverage($file, $t0);
+    $t = $t0;
+    $c->check('rx', 'R', [], $lat, $lon, 10, $t, $interval, $limit, $elev, $L);
+    foreach ($frames as $f) {
+        $t += $interval;
+        $c->check('rx', 'R', $f, $lat, $lon, 10, $t, $interval, $limit, $elev, $L);
+    }
+    return $c->summary('rx', $t)[0];
+};
+
+// The first check after starting: everything in view is already known, not late.
+@unlink($file);
 $c = new AirDefenderCoverage($file, $t0);
-
-// The first check after starting: everything is new, nothing counts as appearing.
-$c->check('rx', 'Your receiver', [$plane('a1', 2, 1500)], $lat, $lon, 10, $t0, 1);
+$c->check('rx', 'R', [$plane('a1', 3, 3000)], $lat, $lon, 10, $t0, 1, 5000, 0.0, $L);
 $s = $c->summary('rx', $t0)[0];
-check('first check: nothing counted as appearing', $s['planes'] === 0 && $s['grade'] === null && $s['need'] === 10);
+check('first check: in view already, counted but not late', $s['planes'] === 1 && $s['late'] === 0 && $s['grade'] === null && $s['need'] === 10);
 
-// Twelve planes appear 3 NM out at 300-800 ft (takeoffs), one at a time, checked every second.
-$t = $t0;
-for ($i = 0; $i < 12; $i++) {
-    $t++;
-    $c->check('rx', 'Your receiver', [$plane('p' . $i, 3, 300 + 50 * $i)], $lat, $lon, 10, $t, 1);
+// Late: first seen 3 NM in (deep inside), 3,000 ft, level. Takeoff: first seen at 400 ft climbing 2,000 fpm (12 s up).
+$s = $run([[$plane('l1', 3, 3000)]]);
+check('first seen deep inside at 3,000 ft: late', $s['late'] === 1);
+$s = $run([[$plane('t1', 3, 400, 140, 2000)]]);
+check('first seen at 400 ft: not late (under 1,500)', $s['late'] === 0 && $s['planes'] === 1);
+$s = $run([[$plane('j1', 3, 1600, 180, 4500)]]);
+check('fast jet first seen at 1,600 ft climbing 4,500 fpm (21 s up): a takeoff, not late', $s['late'] === 0);
+$s = $run([[$plane('j2', 3, 1800, 120, 600)]]);
+check('1,800 ft climbing 600 fpm (3 min up): late', $s['late'] === 1);
+$s = $run([[$plane('g1', 3, 0, 10, 0, true)]]);
+check('on the ground: not late', $s['late'] === 0 && $s['planes'] === 1);
+$s = $run([[$plane('e1', 9.5, 3000, 200)]]);
+check('first seen near the edge (could have just flown in): not late', $s['late'] === 0);
+$s = $run([[$plane('h1', 3, 30000, 450)]]);
+check('over the altitude limit: not counted at all', $s['planes'] === 0 && $s['late'] === 0);
+$s = $run([[$plane('h2', 3, 1200)]], 2000);
+check('altitude limit 2,000 ft: late from 1,000 ft (half)', $s['late'] === 1);
+$s = $run([[$plane('a2', 3, 2600)]], 5000, 1, 1000.0);
+check('heights above the show: 2,600 ft at a 1,000 ft show is 1,600 above: late', $s['late'] === 1);
+$s = $run([[$plane('a3', 3, 2400)]], 5000, 1, 1000.0);
+check('2,400 ft at a 1,000 ft show (1,400 above): not late', $s['late'] === 0);
+
+// Lost: seen at 3 NM / 2,000 ft, missing 12 s, back.
+$gone = array_fill(0, 12, []);
+$s = $run(array_merge([[$plane('x1', 3, 2000)]], $gone, [[$plane('x1', 3, 2000)]]));
+check('missing 12 s well inside, then back: lost', $s['lost'] === 1 && $s['planes'] === 1);
+$s = $run(array_merge([[$plane('x2', 3, 2000)]], $gone));
+check('missing 12 s well inside, never back: lost', $s['lost'] === 1);
+$s = $run(array_merge([[$plane('x3', 3, 2000)]], array_fill(0, 5, []), [[$plane('x3', 3, 2000)]]));
+check('missing 5 s: not lost', $s['lost'] === 0);
+$s = $run(array_merge([[$plane('x4', 9.5, 2000)]], $gone));
+check('last seen near the edge (leaving): not lost', $s['lost'] === 0);
+$s = $run(array_merge([[$plane('x5', 3, 300, 110, -700)]], $gone));
+check('last seen at 300 ft (landing): not lost', $s['lost'] === 0);
+$s = $run(array_merge([[$plane('x6', 3, 4900)]], $gone));
+check('last seen near the altitude limit (climbing out): not lost', $s['lost'] === 0);
+$s = $run(array_merge([[$plane('x7', 3, 2000)]], $gone, [[$plane('x7', 3, 2000)]], $gone));
+check('lost twice: counted once', $s['lost'] === 1);
+// Every 10 s (an online service): one missed check is normal, a check and a half isn't.
+$s = $run([[$plane('o1', 3, 2000)], [$plane('o1', 3, 2000)], [$plane('o1', 3, 2000)]], 5000, 10);
+check('every 10 s, seen each time: not lost', $s['lost'] === 0);
+$s = $run([[$plane('o2', 3, 2000)], [], [$plane('o2', 3, 2000)]], 5000, 10);
+check('every 10 s, one check missed (20 s): lost', $s['lost'] === 1);
+
+// Scores and grades.
+check('score: 10 planes, 1 late, 2 lost = 80', airdefender_coverage_score(10, 1, 2) === 80);
+$g = airdefender_coverage_grade('rx', 'R', ['2027-01-15' => ['planes' => 9, 'late' => 0, 'lost' => 0]]);
+check('9 planes: not enough yet', $g['grade'] === null && $g['planes'] === 9);
+$g = airdefender_coverage_grade('rx', 'R', ['2027-01-15' => ['planes' => 12, 'late' => 0, 'lost' => 1]]);
+check('12 planes, 1 lost (one day): 96, Good', $g['score'] === 96 && $g['grade'] === 'good');
+$g = airdefender_coverage_grade('rx', 'R', ['2027-01-15' => ['planes' => 10, 'late' => 2, 'lost' => 2]]);
+check('10 planes, 2 late, 2 lost: 70, Fair', $g['score'] === 70 && $g['grade'] === 'fair');
+$g = airdefender_coverage_grade('rx', 'R', ['2027-01-15' => ['planes' => 10, 'late' => 4, 'lost' => 0]]);
+check('10 planes, 4 late: 60, Limited', $g['grade'] === 'limited');
+$week = [];
+foreach ([[20, 0, 0], [18, 0, 1], [25, 1, 0], [15, 9, 4], [22, 0, 0]] as $i => $d) {
+    $week['2027-01-' . (10 + $i)] = ['planes' => $d[0], 'late' => $d[1], 'lost' => $d[2]];
 }
-// One crossing the edge (9.5 NM of a 10 NM circle) at 30,000 ft: just crossed, not counted.
-$t++;
-$c->check('rx', 'Your receiver', [$plane('edge', 9.5, 30000, 450)], $lat, $lon, 10, $t, 1);
-// One far outside the circle: ignored altogether.
-$t++;
-$c->check('rx', 'Your receiver', [$plane('far', 80, 35000, 450)], $lat, $lon, 10, $t, 1);
-$s = $c->summary('rx', $t + 61)[0];
-check('12 takeoffs counted, the edge-crosser and the far one not', $s['planes'] === 12);
-check('middle height ~600 ft: Good', $s['popFt'] === 600 && $s['grade'] === 'good' && $s['now'] === true);
-check('position age under 2 s', $s['age'] === 'under2');
+$g = airdefender_coverage_grade('rx', 'R', $week);
+check('one bad day in five: the middle day decides, still Good', $g['grade'] === 'good' && $g['planes'] === 100 && $g['late'] === 10 && $g['lost'] === 5);
+$week['2027-01-16'] = ['planes' => 2, 'late' => 2, 'lost' => 0];
+$g = airdefender_coverage_grade('rx', 'R', $week);
+check('a day with 2 planes is counted but not scored on its own', $g['grade'] === 'good' && $g['planes'] === 102);
 
-// A plane on the ground counts as 0 ft.
-$t++;
-$c->check('rx', 'Your receiver', [$plane('gnd', 2, null, 10, 0.5, true)], $lat, $lon, 10, $t, 1);
-$s = $c->summary('rx', $t + 200)[0];   // the summary is worked out at most once a minute
-check('a plane first seen on the ground counts (13)', $s['planes'] === 13);
-
-// A different source, after a gap: its first check counts nothing; then planes appear high (limited).
-$t += 100;
-$c->check('fi', 'adsb.fi', [$plane('q0', 3, 3000)], $lat, $lon, 10, $t, 5);
-for ($i = 1; $i <= 10; $i++) {
-    $t += 5;
-    $c->check('fi', 'adsb.fi', [$plane('q' . $i, 3, 2800 + 20 * $i, 120, 3.0)], $lat, $lon, 10, $t, 5);
-}
-$all = $c->summary('fi', $t + 61);
-$fi = $all[0];
-check('per source: adsb.fi listed first while in use', $fi['label'] === 'adsb.fi' && $fi['now'] && count($all) === 2);
-check('adsb.fi: 10 appeared, ~2,900 ft, Limited by height', $fi['planes'] === 10 && $fi['popFt'] === 2900 && $fi['grade'] === 'limited' && $fi['by'] === 'height');
-check('the receiver keeps its own grade', $all[1]['label'] === 'Your receiver' && $all[1]['grade'] === 'good');
-
-// Drop-outs: a plane well inside goes missing 15 s and comes back.
-$c2 = new AirDefenderCoverage($file . '2', $t0);
+// Per source: a change of source doesn't make everything late.
+@unlink($file);
+$c = new AirDefenderCoverage($file, $t0);
 $t = $t0;
-$c2->check('rx', 'R', [], $lat, $lon, 10, $t, 1);
-$planes = [];
-for ($i = 0; $i < 10; $i++) { $planes[] = $plane('d' . $i, 2 + $i * 0.3, 200); }
-$t++; $c2->check('rx', 'R', $planes, $lat, $lon, 10, $t, 1);
-$t++; $c2->check('rx', 'R', array_slice($planes, 1), $lat, $lon, 10, $t, 1);   // d0 missing...
-for ($k = 0; $k < 15; $k++) { $t++; $c2->check('rx', 'R', array_slice($planes, 1), $lat, $lon, 10, $t, 1); }
-$t++; $c2->check('rx', 'R', $planes, $lat, $lon, 10, $t, 1);                  // ...and back after 16 s
-$s = $c2->summary('rx', $t + 61)[0];
-check('one of ten dropped out: 10%', $s['dropPct'] === 10 && $s['grade'] === 'fair' && $s['by'] === 'dropouts');
+$c->check('rx', 'R', [$plane('s1', 3, 3000)], $lat, $lon, 10, $t, 1, 5000, 0.0, $L);
+$t++; $c->check('fi', 'adsb.fi', [$plane('s1', 3, 3000), $plane('s2', 4, 3000)], $lat, $lon, 10, $t, 10, 5000, 0.0, $L);
+$sum = $c->summary('fi', $t);
+check('a change of source: nothing late, the one in use first', $sum[0]['key'] === 'fi' && $sum[0]['now'] && $sum[0]['late'] === 0 && count($sum) === 2);
+// A long gap (restart, outage) doesn't make everything late either.
+$t += 300; $c->check('fi', 'adsb.fi', [$plane('s3', 3, 3000)], $lat, $lon, 10, $t, 10, 5000, 0.0, $L);
+check('after a 5 min gap: nothing late', $c->summary('fi', $t + 61)[0]['late'] === 0);
+// Changing a limit starts over (and says so).
+$t += 10;
+$restarted = $c->check('fi', 'adsb.fi', [], $lat, $lon, 10, $t, 10, 4000, 0.0, '10 NM|4000 ft');
+check('a changed limit starts the figures over (and says so)', $restarted && count($c->summary('fi', $t + 61)) === 1);
 
-// Checked every 10 s (an online service): seen at every check is not a drop-out; missing one check is.
-$c4 = new AirDefenderCoverage($file . '4', $t0);
-$t = $t0;
-$c4->check('fi', 'F', [], $lat, $lon, 10, $t, 10);
-$p10 = []; for ($i = 0; $i < 10; $i++) { $p10[] = $plane('e' . $i, 2 + $i * 0.3, 2000); }
-for ($k = 0; $k < 5; $k++) { $t += 10; $c4->check('fi', 'F', $p10, $lat, $lon, 10, $t, 10); }
-$s = $c4->summary('fi', $t + 61)[0];
-check('every 10 s, seen each time: no drop-outs', $s['dropPct'] === 0);
-$t += 10; $c4->check('fi', 'F', array_slice($p10, 1), $lat, $lon, 10, $t, 10);   // e0 missed one check
-$t += 10; $c4->check('fi', 'F', $p10, $lat, $lon, 10, $t, 10);                   // back (20 s gap)
-$s = $c4->summary('fi', $t + 200)[0];
-check('every 10 s, one check missed: a drop-out (10%)', $s['dropPct'] === 10);
-@unlink($file . '4');
-
-// Only planes inside the limits count: a 3,000 ft limit, the show at 500 ft above sea level.
-$c5 = new AirDefenderCoverage($file . '5', $t0);
-$t = $t0;
-$lim = '3 NM|3000 ft|10 NM|500 ft|35,-80';
-$c5->check('rx', 'R', [], $lat, $lon, 10, $t, 1, 3000, 500, $lim);
-for ($i = 0; $i < 10; $i++) {   // ten high jets "appearing" mid-circle (patchy positions overhead): ignored
-    $t++; $c5->check('rx', 'R', [$plane('j' . $i, 3, 27000, 450)], $lat, $lon, 10, $t, 1, 3000, 500, $lim);
-}
-$s = $c5->summary('rx', $t + 61)[0];
-check('high jets over the altitude limit are left out', $s['planes'] === 0 && $s['grade'] === null);
-for ($i = 0; $i < 10; $i++) {   // ten takeoffs at 800-1,250 ft above sea level: 300-750 ft above the show
-    $t++; $c5->check('rx', 'R', [$plane('t' . $i, 3, 800 + 50 * $i)], $lat, $lon, 10, $t, 1, 3000, 500, $lim);
-}
-$s = $c5->summary('rx', $t + 200)[0];
-check('takeoffs inside the limits count, height above the show (~500 ft): Good', $s['planes'] === 10 && $s['popFt'] === 500 && $s['grade'] === 'good');
-$t++;
-$restarted = $c5->check('rx', 'R', [], $lat, $lon, 10, $t, 1, 2000, 500, '3 NM|2000 ft|10 NM|500 ft|35,-80');
-$s = $c5->summary('rx', $t + 400);
-check('a changed limit starts the figures over (and says so)', $restarted && count($s) === 1 && $s[0]['planes'] === 0);
-// A plane at 200 kt first seen 6 NM inside a 10 NM circle: further in than 30 s of flight (1.7 NM) + spare: counts.
-// One first seen 9 NM out at 200 kt (only 1 NM in): could have just come in, doesn't.
-$c6 = new AirDefenderCoverage($file . '6', $t0);
-$t = $t0;
-$c6->check('rx', 'R', [], $lat, $lon, 10, $t, 1);
-$t++; $c6->check('rx', 'R', [$plane('m1', 4, 1500, 200)], $lat, $lon, 10, $t, 1);
-$t++; $c6->check('rx', 'R', [$plane('m2', 9, 1500, 200)], $lat, $lon, 10, $t, 1);
-$s = $c6->summary('rx', $t + 61)[0];
-check('30 s entry margin: deep inside counts, near the edge does not', $s['planes'] === 1);
-// A file from 1.20.0 (no version) is dropped.
-file_put_contents($file . '7', json_encode(['sources' => ['rx' => ['label' => 'R', 'days' => [date('Y-m-d', $t0) => ['pop' => [27000], 'age' => [1, 0, 0, 0, 0], 'tracked' => 1, 'gapped' => 0]]]]]));
-$c7 = new AirDefenderCoverage($file . '7', $t0);
-check('the old figures (counting high jets) are dropped', count($c7->summary(null, $t0)) === 0);
-foreach (['5', '6', '7'] as $n) { @unlink($file . $n); }
-
-// Saved: only when asked to (or an hour on), and read back.
+// Saved and read back; days older than 7 drop off; older files are dropped.
 $c->save($t, true);
 $c3 = new AirDefenderCoverage($file, $t);
-check('saved and read back', count($c3->summary(null, $t)) === 2);
-// Days older than 7 drop off.
+check('saved and read back', count($c3->summary(null, $t)) === 1);
 $later = $t + 8 * 86400;
-$c3->check('rx', 'Your receiver', [], $lat, $lon, 10, $later, 1);
-$s = $c3->summary('rx', $later);
-check('a week later the old days are gone', count($s) === 1 && $s[0]['planes'] === 0);
+$c3->check('fi', 'adsb.fi', [], $lat, $lon, 10, $later, 10, 4000, 0.0, '10 NM|4000 ft');
+check('a week later the old days are gone', $c3->summary('fi', $later)[0]['planes'] === 0);
+file_put_contents($file . '7', json_encode(['v' => 2, 'sources' => ['rx' => ['label' => 'R', 'days' => ['2027-01-15' => ['pop' => [27000], 'tracked' => 1]]]]]));
+$c7 = new AirDefenderCoverage($file . '7', $t0);
+check('the 1.20 figures are dropped', count($c7->summary(null, $t0)) === 0);
 
-@unlink($file); @unlink($file . '2');
+@unlink($file); @unlink($file . '7');
 echo $failures ? "FAILED ($failures)\n" : "All passed\n";
 exit($failures ? 1 : 0);

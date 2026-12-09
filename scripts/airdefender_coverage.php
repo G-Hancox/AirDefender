@@ -3,47 +3,51 @@
  * Air Defender - Copyright (C) 2026 G Hancox. Created by G Hancox, built with Claude.
  * Licensed under the GNU GPL v2; see LICENSE.
  *
- * Coverage near you: how well each flight data source has been hearing planes near the show over the last 7 days,
- * so a dark area (no receivers near enough to hear low planes) shows up before anyone has to ask why a plane was
- * seen late. Each source is judged only on what it answered, and only on planes that matter to the show: inside
- * the circle Air Defender asks every source about (airdefender_feed_radius_nm: the distance limit, plus Predictive
- * tracking's watch) and at or below the altitude limit. High jets passing over say nothing about hearing low
- * traffic, and a receiver hears their positions patchily (many antennas are deaf straight up), so they're left out.
- * Change a limit and the figures start over: they'd be about a different area.
+ * Coverage near you: how well each flight data source has tracked the planes that came inside your limits over the
+ * last 7 days, so a dark area (no receivers near enough to hear low planes) shows up before a plane surprises anyone.
+ * "Inside your limits": inside the circle Air Defender asks every source about (airdefender_feed_radius_nm: the
+ * distance limit plus Predictive tracking's watch) and at or below the altitude limit, height above the show. High
+ * jets passing over say nothing about hearing low traffic. Counted from the checks the loop already makes (nothing
+ * extra is asked of any service), per source, per day:
  *
- * Three measurements, from the checks the loop already makes (nothing extra is asked of any service):
- *   - How high planes appear: a plane first seen well inside the circle (further in than it could have flown in
- *     30 s, so patchy positions near the edge don't count) was there all along unheard: takeoffs nearby, low
- *     flyers. The middle height (above the show) of those is the main one.
- *       Good under 1,000 ft · Fair to 2,500 ft · Limited above.
- *   - How old positions are (the feed's seen_pos), the middle value. Good under 2 s · Fair under 5 s · Limited.
- *   - How often planes drop out: missed for at least a whole check (and 10+ s) while well inside the circle, then
- *     came back.
- *       Good under 5% · Fair to 20% · Limited above.
- * The grade is the worst of the three, and says which. No grade until 10 planes have appeared near the show.
+ *   - Planes: each plane that was inside your limits that day.
+ *   - Late: first seen already inside, well in from the edge (further in than it could fly in 30 s, so one that just
+ *     flew in doesn't count), in the air at 1,500 ft or more above the show (or half the altitude limit, if that's
+ *     lower), and not a fresh takeoff (climbing, and at its climb rate it left the ground under 45 s ago). ADS-B has
+ *     to transmit while taxiing, so a receiver near the airport hears a departure on the ground, and even fast jets
+ *     climb only a few hundred feet in the first seconds: a plane first heard that high came in unheard.
+ *   - Lost: while inside, not seen for longer than a check and a half (and at least 10 s). Not when last seen near
+ *     the edge or the altitude limit (leaving), or low (under 500 ft above the show: landing, or behind trees).
  *
- * Kept per source, per day, 7 days; on the SD card (it has to outlive a reboot), written at most once an hour and
- * only when it changed: a small file, not a log of planes.
+ * Score per day (days with 3 or more planes): 100 x (planes - late - half the lost) / planes. Late counts double: a
+ * lost plane is held anyway (the lost-plane hold), a late one was never seen coming. The grade is the middle of the
+ * daily scores, so one bad day can't sink a week (with fewer than 3 such days: the week's planes pooled, once there
+ * are 10). Good 90 and up, Fair 70 to 89, Limited under 70; only the grade and the week's counts are shown.
+ * Outages don't count: nothing is judged when a service doesn't answer. Change a limit and it starts over.
+ *
+ * Kept on the SD card (it has to outlive a reboot), written at most once an hour and when the loop stops, only when
+ * it changed. A small file: counts, no planes.
  */
 
 require_once(__DIR__ . '/airdefender_files.php');   // airdefender_write_atomic
 
 const AIRDEFENDER_COVERAGE_DAYS = 7;
-const AIRDEFENDER_COVERAGE_MIN_POPUPS = 10;
+const AIRDEFENDER_COVERAGE_MIN_PLANES = 10;       // pooled, before there are 3 scored days
+const AIRDEFENDER_COVERAGE_DAY_PLANES = 3;        // planes a day needs to be scored on its own
+const AIRDEFENDER_COVERAGE_GRADED_DAYS = 3;       // scored days needed to grade on the middle day
 const AIRDEFENDER_COVERAGE_GAP_SEC = 10;
 const AIRDEFENDER_COVERAGE_SAVE_SEC = 3600;
-const AIRDEFENDER_COVERAGE_POPUPS_PER_DAY = 300;
-// Position age bins (s): under 1, 1-2, 2-5, 5-10, 10 and over.
-const AIRDEFENDER_COVERAGE_AGE_BINS = [1, 2, 5, 10];
-// How far a plane could have come unseen: this long at its speed (half a mile spare, at least a mile).
-const AIRDEFENDER_COVERAGE_ENTRY_SEC = 30;
-// The file's layout; figures from an older one (1.20.0 counted high jets) are dropped.
-const AIRDEFENDER_COVERAGE_VERSION = 2;
+const AIRDEFENDER_COVERAGE_ENTRY_SEC = 30;        // how far a plane could have come unseen: this long at its speed
+const AIRDEFENDER_COVERAGE_LATE_FT = 1500;        // first seen this high (above the show) or more: late
+const AIRDEFENDER_COVERAGE_TAKEOFF_SEC = 45;      // left the ground this recently (at its climb rate): a takeoff
+const AIRDEFENDER_COVERAGE_CLIMB_FPM = 300;       // climbing at least this to count as climbing
+const AIRDEFENDER_COVERAGE_LOW_FT = 500;          // lost under this: landing or behind something, not counted
+const AIRDEFENDER_COVERAGE_VERSION = 3;           // older files (1.20's heights and ages) are dropped
 
 class AirDefenderCoverage
 {
     private $file;
-    private $data = ['sources' => []];   // template => ['label', 'days' => [Y-m-d => [pop[], age[5], tracked, gapped]]]
+    private $data = ['sources' => []];   // template => ['label', 'days' => [Y-m-d => [planes, late, lost]]]
     private $seen = [];                  // hex => [lastAt, lastDist, gapped, day counted]
     private $last = null;                // [time, template] of the last check that answered
     private $dirty = false;
@@ -65,8 +69,8 @@ class AirDefenderCoverage
     }
 
     /*
-     * One check that answered: $planes as parsed (lat, lon, altFt above sea level, onGround, ageSec, info.hex,
-     * info.gs), from $template ($label to show), inside $ringNm of the show and at or below $maxFt above it
+     * One check that answered: $planes as parsed (lat, lon, altFt above sea level, onGround, info.hex, info.gs,
+     * info.vs), from $template ($label to show). Inside: within $ringNm of the show and at or below $maxFt above it
      * ($elevationFt above sea level). $limits says which limits these are; when it changes, the figures start over
      * (returns true then, for the log).
      */
@@ -82,20 +86,22 @@ class AirDefenderCoverage
             $this->summary = null;
             $this->dirty = true;
         }
-        // Only a plane new since the last check, from the same source and not long ago, can count as appearing:
-        // after a gap, a restart or a change of source, everything in view is "new".
+        // Only a plane new since the last check, from the same source and not long ago, can be late: after a gap, a
+        // restart or a change of source, everything in view is "new".
         $prevOk = $this->last !== null && $this->last[1] === $template && $now - $this->last[0] <= max(30, 3 * $intervalSec);
         if (!$prevOk) {
             $this->seen = [];
         }
         $day = date('Y-m-d', $now);
-        // Dropped out: not seen for longer than a check and a half (and at least 10 s). With checks every 10 to 15 s
-        // (an online service) every plane goes that long between looks, so the gap has to be more than one check.
+        $lateFt = min(AIRDEFENDER_COVERAGE_LATE_FT, $maxFt / 2);
+        // Lost: not seen for longer than a check and a half (and at least 10 s). With checks every 10 to 15 s (an
+        // online service) every plane goes that long between looks, so the gap has to be more than one check.
         $gapSec = max(AIRDEFENDER_COVERAGE_GAP_SEC, (int) ceil($intervalSec * 1.5) + 1);
         $src = &$this->data['sources'][$template];
         $src['label'] = $label;
         $d = &$src['days'][$day];
-        $d = ($d ?? []) + ['pop' => [], 'age' => [0, 0, 0, 0, 0], 'tracked' => 0, 'gapped' => 0];
+        $d = ($d ?? []) + ['planes' => 0, 'late' => 0, 'lost' => 0];
+        $here = [];
         foreach ($planes as $p) {
             $hex = (string) ($p['info']['hex'] ?? '');
             if ($hex === '' || !isset($p['lat'], $p['lon'])) {
@@ -105,44 +111,49 @@ class AirDefenderCoverage
             if ($dist > $ringNm) {
                 continue;   // a receiver hears far beyond: judge every source on the same circle
             }
-            // Height above the show (0 on the ground); a plane over the altitude limit doesn't matter to it.
-            $alt = !empty($p['onGround']) ? 0 : (isset($p['altFt']) && is_numeric($p['altFt']) ? max(0, (int) round($p['altFt'] - $elevationFt)) : null);
-            if ($alt === null || $alt > $maxFt) {
+            $ground = !empty($p['onGround']);
+            $alt = $ground ? 0 : (isset($p['altFt']) && is_numeric($p['altFt']) ? max(0, (int) round($p['altFt'] - $elevationFt)) : null);
+            if ($alt === null) {
                 continue;
             }
-            $s = $this->seen[$hex] ?? null;
-            if ($s === null) {
-                // Well inside the edge: further in than it could have come since the last check (half a mile spare).
+            $inside = $alt <= $maxFt;
+            $s = $this->seen[$hex] ?? [0, false, true, false, '', false];   // last seen, inside, safe gap, lost, day, known
+            if (!$s[5]) {
+                // First seen: late if already inside, well in from the edge, high, and not a fresh takeoff.
                 $gs = (float) ($p['info']['gs'] ?? 0);
                 $margin = max(1.0, $gs * max(AIRDEFENDER_COVERAGE_ENTRY_SEC, $intervalSec * 1.5) / 3600 + 0.5);
-                if ($prevOk && $dist < $ringNm - $margin && count($d['pop']) < AIRDEFENDER_COVERAGE_POPUPS_PER_DAY) {
-                    $d['pop'][] = $alt;
+                $vs = isset($p['info']['vs']) && is_numeric($p['info']['vs']) ? (float) $p['info']['vs'] : 0.0;
+                $takeoff = $vs >= AIRDEFENDER_COVERAGE_CLIMB_FPM && $alt / $vs * 60 <= AIRDEFENDER_COVERAGE_TAKEOFF_SEC;
+                if ($prevOk && $inside && !$ground && $dist < $ringNm - $margin && $alt >= $lateFt && !$takeoff) {
+                    $d['late']++;
                 }
-                $s = [0, $dist, false, ''];
-            } elseif (!$s[2] && $now - $s[0] >= $gapSec && $s[1] < $ringNm - 1) {
-                $d['gapped']++;   // dropped out well inside the circle and came back
-                $s[2] = true;
+                $s[5] = true;
+            } elseif ($s[1] && !$s[2] && !$s[3] && $now - $s[0] >= $gapSec) {
+                $d['lost']++;   // went missing well inside, and is back
+                $s[3] = true;
             }
-            if ($s[3] !== $day) {
-                $d['tracked']++;
-                $s[3] = $day;
+            if ($inside && $s[4] !== $day) {
+                $d['planes']++;
+                $s[4] = $day;
             }
-            $age = (float) ($p['ageSec'] ?? 0);
-            $bin = 0;
-            while ($bin < count(AIRDEFENDER_COVERAGE_AGE_BINS) && $age >= AIRDEFENDER_COVERAGE_AGE_BINS[$bin]) {
-                $bin++;
-            }
-            $d['age'][$bin]++;
+            // Where it was last seen; near an edge or low, a gap after this isn't "lost" (leaving, landing).
             $s[0] = $now;
-            $s[1] = $dist;
+            $s[1] = $inside;
+            $s[2] = $ground || $alt < AIRDEFENDER_COVERAGE_LOW_FT || $dist > $ringNm - 1.0 || $alt > $maxFt - 300;
             $this->seen[$hex] = $s;
+            $here[$hex] = true;
         }
-        unset($d, $src);
+        // Missing and not back: lost once the gap is long enough (it may never come back).
         foreach ($this->seen as $hex => $s) {
+            if (!isset($here[$hex]) && $s[1] && !$s[2] && !$s[3] && $now - $s[0] >= $gapSec) {
+                $d['lost']++;
+                $this->seen[$hex][3] = true;
+            }
             if ($now - $s[0] > 600) {
                 unset($this->seen[$hex]);   // long gone
             }
         }
+        unset($d, $src);
         $this->last = [$now, $template];
         $this->dirty = true;
         $this->trim($now);
@@ -213,61 +224,39 @@ function airdefender_coverage_median(array $v): float
     return $n === 0 ? 0.0 : ($n % 2 ? (float) $v[intdiv($n, 2)] : ($v[$n / 2 - 1] + $v[$n / 2]) / 2);
 }
 
+/* 0 to 100: the share of planes tracked cleanly, late counting in full and lost by half. */
+function airdefender_coverage_score(int $planes, int $late, int $lost): int
+{
+    return $planes > 0 ? (int) round(max(0, min(100, 100 * ($planes - $late - 0.5 * $lost) / $planes))) : 0;
+}
+
 /*
- * One source's grade from its days: ['key', 'label', 'grade' (good|fair|limited|null), 'by' (what decided it),
- * 'popFt', 'planes' (that appeared near), 'need', 'age' (under2|2to5|over5), 'dropPct', 'days', 'lastDay'].
+ * One source's grade from its days: ['key', 'label', 'grade' (good|fair|limited|null), 'score', 'planes', 'late',
+ * 'lost' (the week's), 'need', 'days', 'lastDay']. The score isn't shown; it's kept for the log and tests.
  */
 function airdefender_coverage_grade(string $key, string $label, array $days): array
 {
-    $pop = [];
-    $age = [0, 0, 0, 0, 0];
-    $tracked = 0;
-    $gapped = 0;
+    $planes = $late = $lost = 0;
+    $scores = [];
     foreach ($days as $d) {
-        $pop = array_merge($pop, $d['pop'] ?? []);
-        foreach ($age as $i => $n) {
-            $age[$i] += (int) ($d['age'][$i] ?? 0);
+        $n = (int) ($d['planes'] ?? 0);
+        $planes += $n;
+        $late += (int) ($d['late'] ?? 0);
+        $lost += (int) ($d['lost'] ?? 0);
+        if ($n >= AIRDEFENDER_COVERAGE_DAY_PLANES) {
+            $scores[] = airdefender_coverage_score($n, (int) ($d['late'] ?? 0), (int) ($d['lost'] ?? 0));
         }
-        $tracked += (int) ($d['tracked'] ?? 0);
-        $gapped += (int) ($d['gapped'] ?? 0);
     }
-    $ranks = ['good' => 0, 'fair' => 1, 'limited' => 2];
-    $out = ['key' => $key, 'label' => $label, 'grade' => null, 'by' => null, 'popFt' => null, 'planes' => count($pop),
-        'need' => AIRDEFENDER_COVERAGE_MIN_POPUPS, 'age' => null, 'dropPct' => null, 'days' => count($days),
+    $out = ['key' => $key, 'label' => $label, 'grade' => null, 'score' => null, 'planes' => $planes, 'late' => $late,
+        'lost' => $lost, 'need' => AIRDEFENDER_COVERAGE_MIN_PLANES, 'days' => count($days),
         'lastDay' => $days ? max(array_keys($days)) : ''];
-    // Position age: the bin holding the middle sample.
-    $total = array_sum($age);
-    if ($total > 0) {
-        $run = 0;
-        foreach ($age as $i => $n) {
-            $run += $n;
-            if ($run * 2 >= $total) {
-                $out['age'] = $i <= 1 ? 'under2' : ($i === 2 ? '2to5' : 'over5');
-                break;
-            }
-        }
+    if (count($scores) >= AIRDEFENDER_COVERAGE_GRADED_DAYS) {
+        $out['score'] = (int) round(airdefender_coverage_median($scores));   // one bad day can't sink the week
+    } elseif ($planes >= AIRDEFENDER_COVERAGE_MIN_PLANES) {
+        $out['score'] = airdefender_coverage_score($planes, $late, $lost);
+    } else {
+        return $out;   // not enough planes yet
     }
-    if ($tracked >= 10) {
-        $out['dropPct'] = (int) round(100 * $gapped / $tracked);
-    }
-    if (count($pop) < AIRDEFENDER_COVERAGE_MIN_POPUPS) {
-        return $out;   // not enough planes yet to judge
-    }
-    $out['popFt'] = (int) (round(airdefender_coverage_median($pop) / 100) * 100);
-    $grades = ['height' => $out['popFt'] < 1000 ? 'good' : ($out['popFt'] <= 2500 ? 'fair' : 'limited')];
-    if ($out['age'] !== null) {
-        $grades['age'] = ['under2' => 'good', '2to5' => 'fair', 'over5' => 'limited'][$out['age']];
-    }
-    if ($out['dropPct'] !== null) {
-        $grades['dropouts'] = $out['dropPct'] < 5 ? 'good' : ($out['dropPct'] <= 20 ? 'fair' : 'limited');
-    }
-    $worst = 'height';
-    foreach ($grades as $what => $g) {
-        if ($ranks[$g] > $ranks[$grades[$worst]]) {
-            $worst = $what;
-        }
-    }
-    $out['grade'] = $grades[$worst];
-    $out['by'] = $worst;
+    $out['grade'] = $out['score'] >= 90 ? 'good' : ($out['score'] >= 70 ? 'fair' : 'limited');
     return $out;
 }
