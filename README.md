@@ -339,16 +339,6 @@ arrows), then press the lock again to save it.
     open). The banner counts down ("back to normal in 2:41"), with **Open heads** and **Keep closed** (cancels the
     timer). The end time survives a reboot, and if it passed while the FPP was off, the heads go back to normal at
     startup. The log records the start, any change and the end.
-- **Coverage near you** (on a Player): the flight data line shows how well the source in use has heard planes near
-  you (Coverage: Good, Fair or Limited); the signal button beside it opens every source used in the last 7 days, the
-  one in use marked *now*, with the week's counts (for example *38 planes · 1 late · 2 lost*). Only planes inside
-  your limits count (the area Air Defender watches, at or below your altitude limit). **Late**: first seen already well
-  inside, 1,500 ft or more above the show (or half the altitude limit), and not taking off; ADS-B has to transmit while
-  taxiing, so a receiver near the airport hears takeoffs from the ground. **Lost**: dropped out while inside (not near
-  an edge, not landing). Each day is scored (late counts in full, lost by half) and the grade is the middle day of the
-  week, so one bad day can't sink it: Good 90+, Fair 70 to 89, Limited under 70. It needs 10 planes first ("Not enough
-  planes yet"). Limited means a plane near you may be missed: your own receiver fixes it. Change a limit and it starts
-  over. A small file in plugindata/AirDefender, written at most once an hour.
 - **Heads** (the tab beside Test) shows every head live: the shutter, dimmer, pan and tilt values FPP is sending it,
   and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a show. Press
   **Start manual control** and tick the heads to work (MH1, MH2 ... by their number in Settings; **All** ticks every one), and each button works all the ticked heads, while nothing is playing: shutter, dimmer, pan and tilt, **Centre**, and **Lamp on** /

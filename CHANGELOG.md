@@ -2,6 +2,11 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.20.4 (2026-12-09)
+
+- **Coverage near you is paused** while it's reworked: low planes (takeoffs, landings, planes behind hills) made the
+  grade jump about. Nothing is counted or written, and the signal button is hidden. It'll be back in a later update.
+
 ## 1.20.3 (2026-12-09)
 
 - **A plane that's gone quiet says so.** A receiver (and the online services) keeps listing a plane for up to a minute
