@@ -115,7 +115,8 @@ with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> comm
 <p>The flight data line shows how well the source in use has heard planes near you (Coverage: Good, Fair or
 Limited). The <i class="fas fa-signal"></i> button beside it opens every source used in the last 7 days, the one in use
 marked <b>now</b>. Each is judged only on what it
-reported, inside the area Air Defender asks every source about:</p>
+reported, and only on planes inside your limits (the area Air Defender watches, at or below your altitude limit):
+high jets passing over don't count. Change a limit and it starts over.</p>
 <ul>
     <li><b>How high planes are when first seen</b> inside your area, not flying in from the edge (takeoffs, low
         flyers): under 1,000 ft is Good, up to 2,500 ft Fair, higher Limited. This is the main one.</li>

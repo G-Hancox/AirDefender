@@ -90,6 +90,40 @@ $s = $c4->summary('fi', $t + 200)[0];
 check('every 10 s, one check missed: a drop-out (10%)', $s['dropPct'] === 10);
 @unlink($file . '4');
 
+// Only planes inside the limits count: a 3,000 ft limit, the show at 500 ft above sea level.
+$c5 = new AirDefenderCoverage($file . '5', $t0);
+$t = $t0;
+$lim = '3 NM|3000 ft|10 NM|500 ft|35,-80';
+$c5->check('rx', 'R', [], $lat, $lon, 10, $t, 1, 3000, 500, $lim);
+for ($i = 0; $i < 10; $i++) {   // ten high jets "appearing" mid-circle (patchy positions overhead): ignored
+    $t++; $c5->check('rx', 'R', [$plane('j' . $i, 3, 27000, 450)], $lat, $lon, 10, $t, 1, 3000, 500, $lim);
+}
+$s = $c5->summary('rx', $t + 61)[0];
+check('high jets over the altitude limit are left out', $s['planes'] === 0 && $s['grade'] === null);
+for ($i = 0; $i < 10; $i++) {   // ten takeoffs at 800-1,250 ft above sea level: 300-750 ft above the show
+    $t++; $c5->check('rx', 'R', [$plane('t' . $i, 3, 800 + 50 * $i)], $lat, $lon, 10, $t, 1, 3000, 500, $lim);
+}
+$s = $c5->summary('rx', $t + 200)[0];
+check('takeoffs inside the limits count, height above the show (~500 ft): Good', $s['planes'] === 10 && $s['popFt'] === 500 && $s['grade'] === 'good');
+$t++;
+$restarted = $c5->check('rx', 'R', [], $lat, $lon, 10, $t, 1, 2000, 500, '3 NM|2000 ft|10 NM|500 ft|35,-80');
+$s = $c5->summary('rx', $t + 400);
+check('a changed limit starts the figures over (and says so)', $restarted && count($s) === 1 && $s[0]['planes'] === 0);
+// A plane at 200 kt first seen 6 NM inside a 10 NM circle: further in than 30 s of flight (1.7 NM) + spare: counts.
+// One first seen 9 NM out at 200 kt (only 1 NM in): could have just come in, doesn't.
+$c6 = new AirDefenderCoverage($file . '6', $t0);
+$t = $t0;
+$c6->check('rx', 'R', [], $lat, $lon, 10, $t, 1);
+$t++; $c6->check('rx', 'R', [$plane('m1', 4, 1500, 200)], $lat, $lon, 10, $t, 1);
+$t++; $c6->check('rx', 'R', [$plane('m2', 9, 1500, 200)], $lat, $lon, 10, $t, 1);
+$s = $c6->summary('rx', $t + 61)[0];
+check('30 s entry margin: deep inside counts, near the edge does not', $s['planes'] === 1);
+// A file from 1.20.0 (no version) is dropped.
+file_put_contents($file . '7', json_encode(['sources' => ['rx' => ['label' => 'R', 'days' => [date('Y-m-d', $t0) => ['pop' => [27000], 'age' => [1, 0, 0, 0, 0], 'tracked' => 1, 'gapped' => 0]]]]]));
+$c7 = new AirDefenderCoverage($file . '7', $t0);
+check('the old figures (counting high jets) are dropped', count($c7->summary(null, $t0)) === 0);
+foreach (['5', '6', '7'] as $n) { @unlink($file . $n); }
+
 // Saved: only when asked to (or an hour on), and read back.
 $c->save($t, true);
 $c3 = new AirDefenderCoverage($file, $t);

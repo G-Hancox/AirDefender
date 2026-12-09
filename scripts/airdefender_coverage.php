@@ -5,12 +5,16 @@
  *
  * Coverage near you: how well each flight data source has been hearing planes near the show over the last 7 days,
  * so a dark area (no receivers near enough to hear low planes) shows up before anyone has to ask why a plane was
- * seen late. Each source is judged only on what it answered, inside the circle Air Defender asks every source about
- * (airdefender_feed_radius_nm), so they're compared on the same area.
+ * seen late. Each source is judged only on what it answered, and only on planes that matter to the show: inside
+ * the circle Air Defender asks every source about (airdefender_feed_radius_nm: the distance limit, plus Predictive
+ * tracking's watch) and at or below the altitude limit. High jets passing over say nothing about hearing low
+ * traffic, and a receiver hears their positions patchily (many antennas are deaf straight up), so they're left out.
+ * Change a limit and the figures start over: they'd be about a different area.
  *
  * Three measurements, from the checks the loop already makes (nothing extra is asked of any service):
- *   - How high planes appear: a plane first seen well inside the circle (not just crossing its edge since the last
- *     check) was there all along unheard: takeoffs nearby, low flyers. The middle height of those is the main one.
+ *   - How high planes appear: a plane first seen well inside the circle (further in than it could have flown in
+ *     30 s, so patchy positions near the edge don't count) was there all along unheard: takeoffs nearby, low
+ *     flyers. The middle height (above the show) of those is the main one.
  *       Good under 1,000 ft · Fair to 2,500 ft · Limited above.
  *   - How old positions are (the feed's seen_pos), the middle value. Good under 2 s · Fair under 5 s · Limited.
  *   - How often planes drop out: missed for at least a whole check (and 10+ s) while well inside the circle, then
@@ -31,6 +35,10 @@ const AIRDEFENDER_COVERAGE_SAVE_SEC = 3600;
 const AIRDEFENDER_COVERAGE_POPUPS_PER_DAY = 300;
 // Position age bins (s): under 1, 1-2, 2-5, 5-10, 10 and over.
 const AIRDEFENDER_COVERAGE_AGE_BINS = [1, 2, 5, 10];
+// How far a plane could have come unseen: this long at its speed (half a mile spare, at least a mile).
+const AIRDEFENDER_COVERAGE_ENTRY_SEC = 30;
+// The file's layout; figures from an older one (1.20.0 counted high jets) are dropped.
+const AIRDEFENDER_COVERAGE_VERSION = 2;
 
 class AirDefenderCoverage
 {
@@ -48,18 +56,32 @@ class AirDefenderCoverage
         $this->file = $file;
         $this->savedAt = $now ?? time();
         $d = json_decode((string) @file_get_contents($file), true);
-        if (is_array($d) && is_array($d['sources'] ?? null)) {
+        if (is_array($d) && is_array($d['sources'] ?? null) && (int) ($d['v'] ?? 1) === AIRDEFENDER_COVERAGE_VERSION) {
             $this->data = $d;
+        } else {
+            $this->dirty = is_array($d);   // an older file: replaced at the next save
         }
+        $this->data['v'] = AIRDEFENDER_COVERAGE_VERSION;
     }
 
     /*
-     * One check that answered: $planes as parsed (lat, lon, altFt, onGround, ageSec, info.hex, info.gs), from
-     * $template ($label to show), inside $ringNm of the show.
+     * One check that answered: $planes as parsed (lat, lon, altFt above sea level, onGround, ageSec, info.hex,
+     * info.gs), from $template ($label to show), inside $ringNm of the show and at or below $maxFt above it
+     * ($elevationFt above sea level). $limits says which limits these are; when it changes, the figures start over
+     * (returns true then, for the log).
      */
     public function check(string $template, string $label, array $planes, float $lat, float $lon, float $ringNm,
-        int $now, int $intervalSec): void
+        int $now, int $intervalSec, float $maxFt = 1e9, float $elevationFt = 0.0, string $limits = ''): bool
     {
+        $restarted = false;
+        if (($this->data['limits'] ?? '') !== $limits) {
+            $restarted = !empty($this->data['sources']);
+            $this->data = ['v' => AIRDEFENDER_COVERAGE_VERSION, 'limits' => $limits, 'sources' => []];
+            $this->seen = [];
+            $this->last = null;
+            $this->summary = null;
+            $this->dirty = true;
+        }
         // Only a plane new since the last check, from the same source and not long ago, can count as appearing:
         // after a gap, a restart or a change of source, everything in view is "new".
         $prevOk = $this->last !== null && $this->last[1] === $template && $now - $this->last[0] <= max(30, 3 * $intervalSec);
@@ -83,13 +105,17 @@ class AirDefenderCoverage
             if ($dist > $ringNm) {
                 continue;   // a receiver hears far beyond: judge every source on the same circle
             }
-            $alt = !empty($p['onGround']) ? 0 : (isset($p['altFt']) && is_numeric($p['altFt']) ? (int) $p['altFt'] : null);
+            // Height above the show (0 on the ground); a plane over the altitude limit doesn't matter to it.
+            $alt = !empty($p['onGround']) ? 0 : (isset($p['altFt']) && is_numeric($p['altFt']) ? max(0, (int) round($p['altFt'] - $elevationFt)) : null);
+            if ($alt === null || $alt > $maxFt) {
+                continue;
+            }
             $s = $this->seen[$hex] ?? null;
             if ($s === null) {
                 // Well inside the edge: further in than it could have come since the last check (half a mile spare).
                 $gs = (float) ($p['info']['gs'] ?? 0);
-                $margin = max(1.0, $gs * $intervalSec * 1.5 / 3600 + 0.5);
-                if ($prevOk && $alt !== null && $dist < $ringNm - $margin && count($d['pop']) < AIRDEFENDER_COVERAGE_POPUPS_PER_DAY) {
+                $margin = max(1.0, $gs * max(AIRDEFENDER_COVERAGE_ENTRY_SEC, $intervalSec * 1.5) / 3600 + 0.5);
+                if ($prevOk && $dist < $ringNm - $margin && count($d['pop']) < AIRDEFENDER_COVERAGE_POPUPS_PER_DAY) {
                     $d['pop'][] = $alt;
                 }
                 $s = [0, $dist, false, ''];
@@ -121,6 +147,7 @@ class AirDefenderCoverage
         $this->dirty = true;
         $this->trim($now);
         $this->save($now);
+        return $restarted;
     }
 
     /* Drop days older than the window, and sources with none left. */

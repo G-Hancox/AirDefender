@@ -345,7 +345,8 @@ arrows), then press the lock again to save it.
   1,000 ft Good, up to 2,500 Fair, above that Limited), and also how old positions are (under 2 s / under 5 s) and how
   often planes drop out (under 5% / up to 20%); the grade is the worst of the three. It needs 10 such planes first
   ("Not enough planes yet"). Limited means a low plane nearby may be seen late: your own receiver fixes it. Each source
-  is judged only on what it reported, inside the area every source is asked about. A small file in
+  is judged only on what it reported, and only on planes inside your limits (the area Air Defender watches, at or
+  below your altitude limit), so high jets passing over don't count; change a limit and it starts over. A small file in
   plugindata/AirDefender, written at most once an hour.
 - **Heads** (the tab beside Test) shows every head live: the shutter, dimmer, pan and tilt values FPP is sending it,
   and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a show. Press

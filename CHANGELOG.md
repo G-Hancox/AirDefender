@@ -2,6 +2,14 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## Unreleased (dev)
+
+- **Coverage near you only counts planes inside your limits.** 1.20.0 counted every plane in the area, so a good
+  receiver could read Limited from high jets passing over (their positions come in patchily, especially straight
+  overhead). Now only planes at or below your altitude limit count, a plane must show up further in than it could
+  have flown in 30 seconds, heights are above the show, and the figures start over when you change a limit. The
+  1.20.0 figures are cleared.
+
 ## 1.20.0 (2026-12-08)
 
 - **Lamp on / Lamp off hold the value 15 seconds by default** (was 5), which some discharge-lamp heads need before
