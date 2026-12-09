@@ -49,6 +49,8 @@ class AirDefenderCoverage
     private $file;
     private $data = ['sources' => []];   // template => ['label', 'days' => [Y-m-d => [planes, late, lost]]]
     private $seen = [];                  // hex => [lastAt, lastDist, gapped, day counted]
+    private $counted = [];               // template => [hex => true]: planes counted today, kept across outages
+    private $countedDay = '';
     private $last = null;                // [time, template] of the last check that answered
     private $dirty = false;
     private $savedAt;
@@ -82,21 +84,26 @@ class AirDefenderCoverage
             $restarted = !empty($this->data['sources']);
             $this->data = ['v' => AIRDEFENDER_COVERAGE_VERSION, 'limits' => $limits, 'sources' => []];
             $this->seen = [];
+            $this->counted = [];
             $this->last = null;
             $this->summary = null;
             $this->dirty = true;
         }
-        // Only a plane new since the last check, from the same source and not long ago, can be late: after a gap, a
-        // restart or a change of source, everything in view is "new".
-        $prevOk = $this->last !== null && $this->last[1] === $template && $now - $this->last[0] <= max(30, 3 * $intervalSec);
+        // Lost: not seen for longer than a check and a half (and at least 10 s). With checks every 10 to 15 s (an
+        // online service) every plane goes that long between looks, so the gap has to be more than one check.
+        $gapSec = max(AIRDEFENDER_COVERAGE_GAP_SEC, (int) ceil($intervalSec * 1.5) + 1);
+        // Only carried on from the last check if that was the same source and no check failed in between: after an
+        // outage, a restart or a change of source, planes weren't lost (nobody was asked) and none are late.
+        $prevOk = $this->last !== null && $this->last[1] === $template && $now - $this->last[0] < $gapSec;
         if (!$prevOk) {
             $this->seen = [];
         }
         $day = date('Y-m-d', $now);
+        if ($day !== $this->countedDay) {
+            $this->counted = [];
+            $this->countedDay = $day;
+        }
         $lateFt = min(AIRDEFENDER_COVERAGE_LATE_FT, $maxFt / 2);
-        // Lost: not seen for longer than a check and a half (and at least 10 s). With checks every 10 to 15 s (an
-        // online service) every plane goes that long between looks, so the gap has to be more than one check.
-        $gapSec = max(AIRDEFENDER_COVERAGE_GAP_SEC, (int) ceil($intervalSec * 1.5) + 1);
         $src = &$this->data['sources'][$template];
         $src['label'] = $label;
         $d = &$src['days'][$day];
@@ -107,6 +114,7 @@ class AirDefenderCoverage
             if ($hex === '' || !isset($p['lat'], $p['lon'])) {
                 continue;
             }
+            $here[$hex] = true;   // heard, even if not judged this time: not missing
             $dist = airdefender_coverage_nm($lat, $lon, (float) $p['lat'], (float) $p['lon']);
             if ($dist > $ringNm) {
                 continue;   // a receiver hears far beyond: judge every source on the same circle
@@ -116,11 +124,11 @@ class AirDefenderCoverage
             if ($alt === null) {
                 continue;
             }
+            $gs = (float) ($p['info']['gs'] ?? 0);
             $inside = $alt <= $maxFt;
-            $s = $this->seen[$hex] ?? [0, false, true, false, '', false];   // last seen, inside, safe gap, lost, day, known
+            $s = $this->seen[$hex] ?? [0, false, true, false, '', false];   // last seen, inside, safe gap, lost, (unused), known
             if (!$s[5]) {
                 // First seen: late if already inside, well in from the edge, high, and not a fresh takeoff.
-                $gs = (float) ($p['info']['gs'] ?? 0);
                 $margin = max(1.0, $gs * max(AIRDEFENDER_COVERAGE_ENTRY_SEC, $intervalSec * 1.5) / 3600 + 0.5);
                 $vs = isset($p['info']['vs']) && is_numeric($p['info']['vs']) ? (float) $p['info']['vs'] : 0.0;
                 $takeoff = $vs >= AIRDEFENDER_COVERAGE_CLIMB_FPM && $alt / $vs * 60 <= AIRDEFENDER_COVERAGE_TAKEOFF_SEC;
@@ -132,16 +140,17 @@ class AirDefenderCoverage
                 $d['lost']++;   // went missing well inside, and is back
                 $s[3] = true;
             }
-            if ($inside && $s[4] !== $day) {
+            if ($inside && !$ground && !isset($this->counted[$template][$hex])) {   // parked or taxiing: not until airborne
                 $d['planes']++;
-                $s[4] = $day;
+                $this->counted[$template][$hex] = true;
             }
-            // Where it was last seen; near an edge or low, a gap after this isn't "lost" (leaving, landing).
+            // Where it was last seen; near an edge or low, a gap after this isn't "lost" (leaving, landing). Near the
+            // edge: within a mile, or as far as it flies before it would count as missing.
+            $edgeNm = max(1.0, $gs * $gapSec / 3600 + 0.5);
             $s[0] = $now;
-            $s[1] = $inside;
-            $s[2] = $ground || $alt < AIRDEFENDER_COVERAGE_LOW_FT || $dist > $ringNm - 1.0 || $alt > $maxFt - 300;
+            $s[1] = $inside && !$ground;
+            $s[2] = $ground || $alt < AIRDEFENDER_COVERAGE_LOW_FT || $dist > $ringNm - $edgeNm || $alt > $maxFt - 300;
             $this->seen[$hex] = $s;
-            $here[$hex] = true;
         }
         // Missing and not back: lost once the gap is long enough (it may never come back).
         foreach ($this->seen as $hex => $s) {

@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.20.1 (2026-12-09)
 
 - **Coverage near you is reworked to count what matters: planes missed.** 1.20.0 graded mostly on how high planes
   were when first seen, so a good receiver could read Limited from high jets passing over. Now only planes inside your
@@ -10,7 +10,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   inside, 1,500 ft or more up, and not a takeoff) or **lost** (dropped out while inside, not leaving or landing). Each
   day is scored and the grade is the middle day of the week, so one bad day can't sink it. The box shows the grade
   and the week's counts, like *38 planes · 1 late · 2 lost*. Change a limit and it starts over; the 1.20.0 figures
-  are cleared.
+  are cleared. Planes parked or taxiing don't count until they're airborne, a few seconds without flight data
+  (an outage) doesn't mark anything lost, and a fast plane leaving the area between checks isn't counted as lost.
 
 ## 1.20.0 (2026-12-08)
 

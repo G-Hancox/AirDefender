@@ -46,12 +46,14 @@ $s = $run([[$plane('l1', 3, 3000)]]);
 check('first seen deep inside at 3,000 ft: late', $s['late'] === 1);
 $s = $run([[$plane('t1', 3, 400, 140, 2000)]]);
 check('first seen at 400 ft: not late (under 1,500)', $s['late'] === 0 && $s['planes'] === 1);
+$s = $run([[$plane('p1', 3, 0, 0, 0, true)], [$plane('p1', 3, 0, 0, 0, true)]]);
+check('parked on the ground: not counted as a plane', $s['planes'] === 0);
 $s = $run([[$plane('j1', 3, 1600, 180, 4500)]]);
 check('fast jet first seen at 1,600 ft climbing 4,500 fpm (21 s up): a takeoff, not late', $s['late'] === 0);
 $s = $run([[$plane('j2', 3, 1800, 120, 600)]]);
 check('1,800 ft climbing 600 fpm (3 min up): late', $s['late'] === 1);
 $s = $run([[$plane('g1', 3, 0, 10, 0, true)]]);
-check('on the ground: not late', $s['late'] === 0 && $s['planes'] === 1);
+check('on the ground: not late', $s['late'] === 0);
 $s = $run([[$plane('e1', 9.5, 3000, 200)]]);
 check('first seen near the edge (could have just flown in): not late', $s['late'] === 0);
 $s = $run([[$plane('h1', 3, 30000, 450)]]);
@@ -84,6 +86,19 @@ $s = $run([[$plane('o1', 3, 2000)], [$plane('o1', 3, 2000)], [$plane('o1', 3, 20
 check('every 10 s, seen each time: not lost', $s['lost'] === 0);
 $s = $run([[$plane('o2', 3, 2000)], [], [$plane('o2', 3, 2000)]], 5000, 10);
 check('every 10 s, one check missed (20 s): lost', $s['lost'] === 1);
+
+$s = $run(array_merge([[$plane('f1', 8.6, 2000, 450)]], $gone), 5000, 10);
+check('every 10 s, a fast plane last seen 1.4 NM from the edge (leaving): not lost', $s['lost'] === 0);
+$s = $run(array_merge([[$plane('n1', 3, 2000)]], [[['lat' => $lat + 0.05, 'lon' => $lon, 'altFt' => null, 'info' => ['hex' => 'n1']]]], $gone));
+check('heard without a height for a moment: not missing then', $s['lost'] === 1);
+// An outage (no check answered for 20 s): planes missing across it weren't lost, and none come back late.
+@unlink($file);
+$c = new AirDefenderCoverage($file, $t0);
+$c->check('rx', 'R', [], $lat, $lon, 10, $t0, 1, 5000, 0.0, $L);
+$c->check('rx', 'R', [$plane('u1', 3, 1000)], $lat, $lon, 10, $t0 + 1, 1, 5000, 0.0, $L);
+$c->check('rx', 'R', [$plane('u1', 3, 1000), $plane('u2', 3, 3000)], $lat, $lon, 10, $t0 + 21, 1, 5000, 0.0, $L);
+$s = $c->summary('rx', $t0 + 21)[0];
+check('after a 20 s outage: nothing lost, nothing late', $s['lost'] === 0 && $s['late'] === 0 && $s['planes'] === 2);
 
 // Scores and grades.
 check('score: 10 planes, 1 late, 2 lost = 80', airdefender_coverage_score(10, 1, 2) === 80);
