@@ -122,7 +122,9 @@ background noise, and its messages for each hour of the day) and tells you when 
         clears.</li>
     <li><b>Weak</b>: far fewer messages than usual for this time of day. Check the antenna cable and dongle.</li>
 </ul>
-<p>It learns for about 30 minutes before it judges, and takes a few days to learn each hour's usual messages. Press
+<p>It learns for about 30 minutes before it judges. With auto gain it learns each gain the receiver uses over a day
+or two; until then a gain far from any it knows says <i>learning this gain</i>, and lamps striking (a sudden jump in
+noise) still count. It takes a few days to learn each hour's usual messages. Press
 <b>Reset</b> after changing the antenna or dongle. FPP shows a warning while it's drowned out or weak (FPPMon passes
 it on); untick it on the Warnings tab if you don't want it.</p>
 

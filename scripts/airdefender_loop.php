@@ -867,7 +867,7 @@ while (true) {
                 if ($rs === null) {
                     $rxHealth->skip($now);
                 } else {
-                    $rxHealth->reading($rs[0], $rs[1], $now);
+                    $rxHealth->reading($rs[0], $rs[1], $rs[2], $now);
                 }
             }
             // Judged only while your receiver is the one answering: a backup standing in says nothing about its noise.

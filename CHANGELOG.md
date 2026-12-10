@@ -2,6 +2,16 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.21.3 (2026-12-10)
+
+- **Receiver health copes with auto gain properly.** Auto gain moves the dongle's gain through the day, and the noise
+  figure moves with it, but not one for one (1.21.1's fix assumed it did, and read 12 dB "above usual" when daytime
+  traffic pushed the gain down to 28 dB). It now learns a quiet level for each gain the receiver uses, estimates a gain
+  it hasn't seen from the ones either side, and doesn't judge one far from anything it knows (the box says "learning
+  this gain"). As a backup, noise jumping 8 dB or more from one minute to the next at the same gain (lamps striking)
+  counts whatever the estimate says. It learns again for 30 minutes after the update, and fills in the gains over a
+  day or two. A receiver with a fixed gain works as before.
+
 ## 1.21.2 (2026-12-10)
 
 - **A plane that drops out while on the ground holds the heads only 20 seconds, not 3 minutes.** With Count aircraft

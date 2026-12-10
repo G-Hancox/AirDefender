@@ -344,7 +344,9 @@ arrows), then press the lock again to save it.
   well above usual: interference, such as moving head lamps) or **Weak** (far fewer messages than usual). While it's
   drowned out, the backup service (if ticked) fills in the planes it misses. Shown on the flight data line when
   something's wrong, and in the signal button's box with a **Reset** button (after changing the antenna or dongle).
-  Learning takes about 30 minutes. A small file in plugindata/AirDefender, written at most once an hour.
+  Learning takes about 30 minutes; with auto gain it learns each gain the receiver uses over a day or two (a sudden
+  jump in noise at a steady gain counts meanwhile). A small file in plugindata/AirDefender, written at most once an
+  hour.
 - **Heads** (the tab beside Test) shows every head live: the shutter, dimmer, pan and tilt values FPP is sending it,
   and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a show. Press
   **Start manual control** and tick the heads to work (MH1, MH2 ... by their number in Settings; **All** ticks every one), and each button works all the ticked heads, while nothing is playing: shutter, dimmer, pan and tilt, **Centre**, and **Lamp on** /
