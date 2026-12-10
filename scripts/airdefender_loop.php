@@ -48,7 +48,6 @@ require_once(__DIR__ . "/airdefender_statefile.php");
 require_once(__DIR__ . "/airdefender_deadzones.php");
 require_once(__DIR__ . "/airdefender_aim.php");
 require_once(__DIR__ . "/airdefender_heads.php");
-require_once(__DIR__ . "/airdefender_coverage.php");
 require_once(__DIR__ . "/airdefender_rxhealth.php");
 
 const AIRDEFENDER_PLUGIN = "AirDefender";
@@ -454,8 +453,8 @@ $primaryLast = [];           // the chosen service's last checks (true: answered
 $primaryGood = 0;            // while staying on the backup, its answers in a row
 $probeAt = 0;                // and when to ask it next
 $feedUsed = null;            // the service that gave the last good answer
-// Coverage near you: how well each source has been hearing planes near the show (scripts/airdefender_coverage.php).
-$coverage = new AirDefenderCoverage(airdefender_plugindata_dir() . '/coverage.json');
+// Coverage near you was taken out (1.21): its file goes once.
+@unlink(airdefender_plugindata_dir() . '/coverage.json');
 // Receiver health: is your own receiver hearing as well as it usually does (scripts/airdefender_rxhealth.php).
 $rxHealth = new AirDefenderRxHealth(airdefender_plugindata_dir() . '/rxhealth.json');
 $rxHelper = null;            // while your receiver is drowned out: the online service filling in [template, planes, at]
@@ -465,8 +464,7 @@ $rxWasDrowned = false;
 if (function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {
     pcntl_async_signals(true);
     foreach ([SIGTERM, SIGINT, SIGHUP] as $adSig) {
-        pcntl_signal($adSig, function () use ($coverage, $rxHealth) {
-            $coverage->save(time(), true);
+        pcntl_signal($adSig, function () use ($rxHealth) {
             $rxHealth->save(time(), true);
             exit(0);
         });
@@ -902,12 +900,6 @@ while (true) {
                 }
             }
             $aircraftCount = count($planes);
-            // Coverage near you, on the planes inside the limits; new limits, new figures.
-            if ($coverage->check((string) $feedUsed, airdefender_is_receiver_feed((string) $feedUsed) ? 'Your receiver'
-                : airdefender_feed_label((string) $feedUsed), $planes, $lat, $lon, $feedNm, $now, $fetchInterval,
-                $maxFt, $elevationFt, "{$maxNm} NM|{$maxFt} ft|{$feedNm} NM|{$elevationFt} ft|{$lat},{$lon}", (float) $maxNm)) {
-                airdefender_log("Coverage near you starts over: the limits changed.");
-            }
             $planes = airdefender_above_show($planes, $elevationFt);
             if ($countGround) {
                 $planes = airdefender_count_ground($planes);
@@ -1198,7 +1190,6 @@ while (true) {
         'aircraftCount' => $aircraftCount,
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
         'feedOnBackup' => $onBackup,
-        'coverage' => $coverage->summary($feedUsed, $now),
         'rxHealth' => ($rxSum = $rxHealth->summary($now)) === null ? null
             : $rxSum + ['helper' => $rxWasDrowned && $rxHelper !== null ? airdefender_feed_label($rxHelper[0]) : null],
         'feedDebugUntil' => $debugOn ? $debugUntil : 0,

@@ -59,7 +59,7 @@ $airdefenderPage = array(
     .ad-hd-val { min-width: 2.2rem; text-align: right; }
     #adHdPick .form-check-label { margin-left: .4rem; }   /* FPP's tick boxes are bigger than Bootstrap's */
     .ad-hd-count { font-variant-numeric: tabular-nums; }   /* the header's own size; digits that don't jiggle */
-    #adCovDlg .modal-dialog { width: min(30rem, calc(100% - 2rem)); }   /* the coverage box: no wider than it needs */
+    #adRxDlg .modal-dialog { width: min(30rem, calc(100% - 2rem)); }   /* the receiver box: no wider than it needs */
     /* The bottom row's boxes keep one height; what doesn't fit scrolls inside its box, like Moving heads. */
     .airdefender-detailed .ad-bottom-scroll { max-height: 9.5rem; overflow-y: auto; }
     /* FPP's "?" help icon, as a button so a tap shows it too (not hover only). */
@@ -196,7 +196,7 @@ $airdefenderPage = array(
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
                     <span class="fw-bold">Sky</span>
-                    <small class="text-body-secondary text-end flex-grow-1" id="adFeed"></small><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-cov-open aria-label="Coverage near you: details"><i class="fas fa-fw fa-signal"></i></button>
+                    <small class="text-body-secondary text-end flex-grow-1" id="adFeed"></small><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-rx-open aria-label="Your receiver: details"><i class="fas fa-fw fa-signal"></i></button>
                     <button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1" id="adTurn"
                         title="Rotate the radar to set your north: click to unlock, then drag" aria-pressed="false"
                         aria-label="Rotate the radar to set your north"><i class="fas fa-fw fa-lock" id="adTurnIcon"></i></button>
@@ -244,7 +244,7 @@ $airdefenderPage = array(
         <div class="col-md-6 col-xl-4 order-xl-3" id="adHeadsCol">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="fw-bold">Moving heads</span><small class="text-body-secondary text-end" id="adFeedLite" data-lite></small><span data-lite><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-cov-open aria-label="Coverage near you: details"><i class="fas fa-fw fa-signal"></i></button></span>
+                    <span class="fw-bold">Moving heads</span><small class="text-body-secondary text-end" id="adFeedLite" data-lite></small><span data-lite><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-rx-open aria-label="Your receiver: details"><i class="fas fa-fw fa-signal"></i></button></span>
                 </div>
                 <div class="card-body airdefender-heads-body"><div class="airdefender-heads-scroll">
                     <div class="text-truncate" id="adHeadsSummary" data-lite></div>
@@ -462,26 +462,21 @@ $airdefenderPage = array(
     </div>
     </div>
 
-    <!-- Coverage near you: the button beside the flight data line opens it. Each source's grade over the last 7 days,
-         the one in use marked now (scripts/airdefender_coverage.php). Built like FPP's own dialogs. -->
-    <div class="modal fade" id="adCovDlg" tabindex="-1" aria-labelledby="adCovTitle" aria-hidden="true">
+    <!-- Receiver health: the button beside the flight data line opens it (your own receiver against its usual,
+         scripts/airdefender_rxhealth.php). Built like FPP's own dialogs. -->
+    <div class="modal fade" id="adRxDlg" tabindex="-1" aria-labelledby="adRxTitle" aria-hidden="true">
         <div class="modal-dialog airdefender-popup">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h3 class="modal-title fs-5" id="adCovTitle">Coverage near you <button type="button" class="ad-q" data-ad-tip="Last 7 days, planes inside your limits only (starts over if you change them). Late: first seen already well inside, not taking off. Lost: dropped out while inside. Limited means a plane near you may be missed; your own ADS-B receiver fixes that." aria-label="Help: Last 7 days, planes inside your limits only (starts over if you change them). Late: first seen already well inside, not taking off. Lost: dropped out while inside. Limited means a plane near you may be missed; your own ADS-B receiver fixes that."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
+                    <h3 class="modal-title fs-5" id="adRxTitle">Your receiver <button type="button" class="ad-q" data-ad-tip="Learns your receiver's usual background noise, and its usual messages for each hour. Drowned out: noise well above usual (interference, such as moving head lamps); with Use a backup service ticked, that service fills in meanwhile. Weak: far fewer messages than usual. Reset after changing the antenna or dongle." aria-label="Help: Learns your receiver's usual background noise, and its usual messages for each hour. Drowned out: noise well above usual (interference, such as moving head lamps); with Use a backup service ticked, that service fills in meanwhile. Weak: far fewer messages than usual. Reset after changing the antenna or dongle."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <!-- Receiver health: your own receiver against its usual (scripts/airdefender_rxhealth.php). -->
-                    <div id="adRx" class="d-none mb-3">
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="fw-bold">Your receiver</span><button type="button" class="ad-q" data-ad-tip="Learns your receiver's usual background noise, and its usual messages for each hour. Drowned out: noise well above usual (interference, such as moving head lamps); with Use a backup service ticked, that service fills in meanwhile. Weak: far fewer messages than usual. Reset after changing the antenna or dongle." aria-label="Help: Learns your receiver's usual background noise, and its usual messages for each hour. Drowned out: noise well above usual (interference, such as moving head lamps); with Use a backup service ticked, that service fills in meanwhile. Weak: far fewer messages than usual. Reset after changing the antenna or dongle."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button>
-                            <span class="fw-bold ms-auto" id="adRxWord"></span>
-                            <button type="button" class="buttons" id="adRxReset">Reset</button>
-                        </div>
-                        <small class="text-body-secondary" id="adRxDetail"></small>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold" id="adRxWord"></span>
+                        <button type="button" class="buttons ms-auto" id="adRxReset">Reset</button>
                     </div>
-                    <table class="table table-sm align-middle mb-0" id="adCovTable"><tbody id="adCov"></tbody></table>
+                    <small class="text-body-secondary" id="adRxDetail"></small>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="buttons" data-bs-dismiss="modal">Close</button>
@@ -895,40 +890,29 @@ $airdefenderPage = array(
         var label = (f.used || FEED_LABEL) + (f.onBackup ? ' (backup: ' + (f.chosen || 'your chosen service') + ' not answering)' : '');
         // Detailed feed logging (Settings, Warnings & logs) is never on without it showing here.
         var dbg = f.debugUntil > 0 ? ' · detailed logging' : '';
-        // The grade of the source answering now (Coverage near you).
-        var cn = covNow(), cg = cn && cn.grade ? ' \u00b7 Coverage: ' + COV_WORD[cn.grade] : '';
         // Receiver health, only when something's wrong.
-        var rx = live.rxHealth;
+        var rx = live.rxHealth, cg = '';
         if (rx && (rx.status === 'drowned' || rx.status === 'weak')) { cg += ' \u00b7 Receiver: ' + RX_WORD[rx.status]; }
         return (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + ' · answering' + cg : 'not checked yet') + dbg;
     }
-    // Coverage near you: one row per source (scripts/airdefender_coverage.php), filled with textContent.
-    var COV_WORD = { good: 'Good', fair: 'Fair', limited: 'Limited' };
-    var COV_CLASS = { good: 'text-success', fair: 'text-warning-emphasis', limited: 'text-danger' };
-    function covNow() {
-        var c = (live && live.coverage) || [];
-        return c.filter(function (x) { return x.now; })[0] || null;
-    }
-    var covDlg = null;
-    root.querySelectorAll('[data-cov-open]').forEach(function (b) {
+    var rxDlg = null;
+    root.querySelectorAll('[data-rx-open]').forEach(function (b) {
         b.addEventListener('click', function () {
             if (!window.bootstrap) { return; }
-            renderCoverage();
             renderRx();
-            covDlg = covDlg || new bootstrap.Modal($id('adCovDlg'));
-            covDlg.show();
+            rxDlg = rxDlg || new bootstrap.Modal($id('adRxDlg'));
+            rxDlg.show();
         });
     });
-    // Receiver health: a line above the coverage table, filled with textContent.
+    // Receiver health: its word and figures, filled with textContent.
     var RX_WORD = { learning: 'Learning', normal: 'Normal', drowned: 'Drowned out', weak: 'Weak' };
     var RX_CLASS = { learning: 'text-body-secondary', normal: 'text-success', drowned: 'text-danger', weak: 'text-warning-emphasis' };
     function renderRx() {
         var x = live && live.rxHealth;
-        hide($id('adRx'), !x);
         if (!x) { return; }
         var w = $id('adRxWord');
         w.textContent = RX_WORD[x.status] || x.status;
-        w.className = 'fw-bold ms-auto ' + (RX_CLASS[x.status] || '');
+        w.className = 'fw-bold ' + (RX_CLASS[x.status] || '');
         var noise = 'Noise ' + x.noise + ' dB' + (x.quiet !== null && x.status !== 'learning' ? ' (usual ' + x.quiet + ')' : '');
         var rate = x.rate + ' messages/s' + (x.usual !== null ? ' (usual ' + x.usual + ')' : '');
         $id('adRxDetail').textContent = noise + ' \u00b7 ' + rate
@@ -940,31 +924,6 @@ $airdefenderPage = array(
             .then(function () { toast('Receiver health is learning again.'); setTimeout(poll, 1500); })
             .catch(function (e) { toast('Could not reset: ' + e.message, false); }));
     });
-    function renderCoverage() {
-        var tb = $id('adCov'), c = (live && live.coverage) || [];
-        tb.textContent = '';
-        if (!c.length) {
-            var r0 = tb.insertRow(), c0 = r0.insertCell();
-            c0.className = 'text-body-secondary'; c0.textContent = 'Starts with the first flight data.';
-            return;
-        }
-        c.forEach(function (x) {
-            var tr = tb.insertRow(), th = document.createElement('th');
-            th.scope = 'row'; th.className = 'fw-normal'; th.textContent = x.label;
-            if (x.now) {
-                var b = document.createElement('span'); b.className = 'badge text-bg-secondary ms-1'; b.textContent = 'now'; th.appendChild(b);
-            }
-            tr.appendChild(th);
-            if (!x.grade) {
-                var w = tr.insertCell(); w.colSpan = 2; w.className = 'text-body-secondary';
-                w.textContent = 'Not enough planes yet (' + x.planes + ' of ' + x.need + ')';
-                return;
-            }
-            var g = tr.insertCell(); g.className = 'fw-bold ' + COV_CLASS[x.grade]; g.textContent = COV_WORD[x.grade];
-            var d = tr.insertCell(); d.className = 'text-body-secondary';
-            d.textContent = x.planes + ' planes \u00b7 ' + x.late + ' late \u00b7 ' + x.lost + ' lost';
-        });
-    }
     // The sweep's speed and timing: one turn per "Check every", lined up with the last check. A check quicker than 4 s
     // (your own receiver) turns once every few checks instead, so it never spins frantically. Only moved when the checks
     // drift from it (by more than a second and a half, or less for a quick check), so the reports don't make it twitch.
@@ -1421,12 +1380,10 @@ $airdefenderPage = array(
         var st = live && live.predictStats, show = !!st && view === 'detailed' && !isRemote();
         hide($id('adStatsCol'), !show);
         $id('adLastCol').className = show ? 'col-md-6 col-xl-8' : 'col-12';
-        // Coverage near you: the button beside the flight data line, once there's something to show (a Player).
-        var covHas = !isRemote() && live && live.coverage && live.coverage.length > 0,
-            rxHas = !isRemote() && live && !!live.rxHealth, covAny = covHas || rxHas;
-        root.querySelectorAll('[data-cov-open]').forEach(function (b) { hide(b, !covAny); });
-        hide($id('adCovTable'), !covHas);
-        if (covAny && $id('adCovDlg').classList.contains('show')) { renderCoverage(); renderRx(); }
+        // Receiver health: the button beside the flight data line, with your own receiver (a Player).
+        var rxHas = !isRemote() && live && !!live.rxHealth;
+        root.querySelectorAll('[data-rx-open]').forEach(function (b) { hide(b, !rxHas); });
+        if (rxHas && $id('adRxDlg').classList.contains('show')) { renderRx(); }
         root.classList.toggle('airdefender-detailed', view === 'detailed' && !isRemote());
         if (!show) { return; }
         // The show night's date, from FPP's clock (it starts again at midnight).

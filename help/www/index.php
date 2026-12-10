@@ -113,8 +113,8 @@ with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> comm
 
 <h3>Receiver health</h3>
 <p>Only with your own ADS-B receiver. Like a trip computer, Air Defender learns what's normal for your receiver (its
-background noise, and its messages for each hour of the day) and tells you when it's off. Open it with the signal
-button beside the flight data line.</p>
+background noise, and its messages for each hour of the day) and tells you when it's off. Open it with the
+<i class="fas fa-signal"></i> button beside the flight data line.</p>
 <ul>
     <li><b>Drowned out</b>: noise well above its usual. Something nearby is giving off radio interference: the lamps
         of moving heads are a common one. Your receiver still hears close planes, but misses ones further out. With
@@ -125,29 +125,6 @@ button beside the flight data line.</p>
 <p>It learns for about 30 minutes before it judges, and takes a few days to learn each hour's usual messages. Press
 <b>Reset</b> after changing the antenna or dongle. FPP shows a warning while it's drowned out or weak (FPPMon passes
 it on); untick it on the Warnings tab if you don't want it.</p>
-
-<h3>Coverage near you</h3>
-<p>The flight data line shows how well the source in use has heard planes near you (Coverage: Good, Fair or
-Limited). The <i class="fas fa-signal"></i> button beside it opens every source used in the last 7 days, the one in use
-marked <b>now</b>. Each is judged only on what it
-reported, and only on planes inside your limits (the area Air Defender watches, at or below your altitude limit):
-high jets passing over don't count. Change a limit and it starts over.</p>
-<p>Each plane inside your limits counts once a day, and is one of:</p>
-<ul>
-    <li><b>Clean</b>: seen coming in, tracked the whole way.</li>
-    <li><b>Late</b>: first seen already well inside your area, 1,500 ft or more above the show (or half your altitude
-        limit, if that's lower), and not taking off. Planes have to send ADS-B while taxiing, and even fast jets climb
-        only a few hundred feet in the first seconds, so a receiver near the airport hears a takeoff from the ground.
-        A plane first heard that high came in unheard.</li>
-    <li><b>Lost</b>: dropped out for longer than a check and a half (10 seconds at least) while inside. Not counted
-        when it was last seen near the edge or the altitude limit (leaving), under 500 ft, or coming down under
-        1,500 ft (landing).</li>
-</ul>
-<p>Each day gets a score: late counts in full, lost by half (a lost plane is held anyway). The grade is the middle
-day of the week, so one bad day can't sink it: <b>Good</b> 90 and up, <b>Fair</b> 70 to 89, <b>Limited</b> under
-70. Only the grade and the week's counts show (for example <i>38 planes · 1 late · 2 lost</i>). It needs 10 planes
-first; until then it says <i>Not enough planes yet</i>. <b>Limited</b> means a plane near you may be missed: your own
-ADS-B receiver is the fix. Kept in a small file, written at most once an hour.</p>
 
 <h3>Heads</h3>
 <p>The <b>Heads</b> tab, beside <b>Test</b>, shows every head live: the shutter, dimmer, pan and tilt values FPP is
