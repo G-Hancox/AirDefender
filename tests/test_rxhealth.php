@@ -72,12 +72,18 @@ check('nothing to say once readings are 5 minutes old', $rx2->summary($t + 4 * 3
 // A receiver's stats.json (readsb), and dump1090-fa's (messages, no messages_valid); others: null.
 check('stats.json beside aircraft.json', airdefender_rx_stats_url('http://192.168.50.40:8080/data/aircraft.json') === 'http://192.168.50.40:8080/data/stats.json');
 check('not an aircraft.json: no stats', airdefender_rx_stats_url('http://192.168.50.40:30047/') === null);
-$readsb = '{"now":1,"last1min":{"start":100,"end":160,"local":{"noise":-17.3},"messages_valid":960,"messages":1000}}';
+$readsb = '{"now":1,"gain_db":32.8,"last1min":{"start":100,"end":160,"local":{"noise":-17.3},"messages_valid":960,"messages":1000}}';
 $r = airdefender_rx_parse_stats($readsb);
-check('readsb: noise and messages a second', $r !== null && $r[0] == -17.3 && $r[1] == 16.0);
+check('readsb: noise net of the gain, and messages a second', $r !== null && abs($r[0] + 50.1) < 0.01 && $r[1] == 16.0);
+// Real readings from a receiver with auto gain: lamps off at two gains stay close; lamps on stands well clear.
+$off1 = airdefender_rx_parse_stats('{"gain_db":37.2,"last1min":{"start":0,"end":60,"local":{"noise":-31.4},"messages_valid":16500}}')[0];
+$off2 = airdefender_rx_parse_stats('{"gain_db":44.5,"last1min":{"start":0,"end":60,"local":{"noise":-28.2},"messages_valid":18700}}')[0];
+$on = airdefender_rx_parse_stats('{"gain_db":29.7,"last1min":{"start":0,"end":60,"local":{"noise":-18.2},"messages_valid":600}}')[0];
+check('auto gain from 37 to 44 dB: under 5 dB apart once the gain is taken out', abs($off1 - $off2) < 5);
+check('lamps lit: 15 dB or more above lamps off', $on - max($off1, $off2) >= 15);
 $fa = '{"last1min":{"start":0,"end":60,"local":{"noise":-30.1},"messages":600}}';
 $r = airdefender_rx_parse_stats($fa);
-check('dump1090-fa: messages', $r !== null && $r[1] == 10.0);
+check('no gain figure: the raw noise; dump1090-fa: messages', $r !== null && $r[0] == -30.1 && $r[1] == 10.0);
 check('no noise figure: null', airdefender_rx_parse_stats('{"last1min":{"messages":5}}') === null && airdefender_rx_parse_stats('nope') === null);
 
 // Filling in: your receiver's copy wins, only the missing ones are added (marked).

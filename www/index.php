@@ -913,10 +913,10 @@ $airdefenderPage = array(
         var w = $id('adRxWord');
         w.textContent = RX_WORD[x.status] || x.status;
         w.className = 'fw-bold ' + (RX_CLASS[x.status] || '');
-        var noise = 'Noise ' + x.noise + ' dB' + (x.quiet !== null && x.status !== 'learning' ? ' (usual ' + x.quiet + ')' : '');
+        // Noise is net of the receiver's gain, so only how far above its usual means anything to read.
+        var noise = x.status === 'learning' ? 'Learning, about ' + x.learnLeft + ' min left' : (x.over >= 3 ? 'Noise ' + x.over + ' dB above usual' : 'Noise: usual');
         var rate = x.rate + ' messages/s' + (x.usual !== null ? ' (usual ' + x.usual + ')' : '');
         $id('adRxDetail').textContent = noise + ' \u00b7 ' + rate
-            + (x.status === 'learning' ? ' \u00b7 learning, about ' + x.learnLeft + ' min left' : '')
             + (x.helper ? ' \u00b7 ' + x.helper + ' filling in' : '');
     }
     $id('adRxReset').addEventListener('click', function () {

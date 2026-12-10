@@ -7,7 +7,9 @@
  * what's normal for your receiver and compares against it; Reset starts the learning over (after moving the antenna,
  * a new dongle, ...). Read from the receiver's own stats.json (readsb, dump1090-fa), once a minute, two gauges:
  *
- *   - Noise against its quiet level. Noise barely depends on how many planes are about, so it isn't fooled by the
+ *   - Noise against its quiet level, net of the receiver's gain (auto gain turns the dongle up and down over the day,
+ *     and the noise figure moves with it: noise minus gain stays put unless something nearby is making noise).
+ *     Noise barely depends on how many planes are about, so it isn't fooled by the
  *     time of day, and a show's lights can't teach it that being drowned out is normal: the quiet level is learned
  *     only from readings near it. Noise 8 dB or more above it for 2 minutes: Drowned out (interference: the lamps of
  *     moving heads, a noisy power supply), cleared once under 5 dB above for 2 minutes.
@@ -22,7 +24,7 @@
 
 require_once(__DIR__ . '/airdefender_files.php');   // airdefender_write_atomic
 
-const AIRDEFENDER_RX_VERSION = 1;
+const AIRDEFENDER_RX_VERSION = 2;           // 1 judged raw noise, which moves with the receiver's auto gain
 const AIRDEFENDER_RX_EVERY_SEC = 60;         // a reading a minute (the receiver's stats are per minute)
 const AIRDEFENDER_RX_LEARN = 30;             // readings near the quiet level before noise is judged
 const AIRDEFENDER_RX_DROWNED_DB = 8.0;       // this far above the quiet level: drowned out
@@ -172,8 +174,9 @@ class AirDefenderRxHealth
 }
 
 /*
- * The receiver's stats.json beside its aircraft.json: [noise dBFS, messages a second] over the last minute, or null
- * (not a readsb or dump1090-fa receiver, or no noise figure).
+ * The receiver's stats.json beside its aircraft.json: [noise net of the gain (dB), messages a second] over the last
+ * minute, or null (not a readsb or dump1090-fa receiver, or no noise figure). Noise minus gain: auto gain moves the
+ * raw noise figure with it; without a gain figure, the raw noise.
  */
 function airdefender_rx_stats_url(string $aircraftUrl): ?string
 {
@@ -192,7 +195,8 @@ function airdefender_rx_parse_stats(string $body): ?array
     if (!is_numeric($msgs)) {
         return null;
     }
-    return [(float) $m['local']['noise'], (float) $msgs / $secs];
+    $gain = is_numeric($s['gain_db'] ?? null) ? (float) $s['gain_db'] : 0.0;
+    return [(float) $m['local']['noise'] - $gain, (float) $msgs / $secs];
 }
 
 /*

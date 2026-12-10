@@ -2,6 +2,14 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.21.1 (2026-12-10)
+
+- **Receiver health no longer mistakes the receiver's auto gain for interference.** Auto gain turns the dongle up and
+  down over the day, and the noise figure rises and falls with it: overnight it crept up far enough to read Drowned
+  out while the receiver was hearing 470 messages a second. Noise is now judged net of the gain, which stays put
+  unless something nearby is making noise (moving head lamps still read about 20 dB up). The box says how far above
+  usual the noise is, not the raw figure. It learns again for 30 minutes after the update.
+
 ## 1.21.0 (2026-12-09)
 
 - **Receiver health** (your own ADS-B receiver only). Like a trip computer, it learns your receiver's usual background
