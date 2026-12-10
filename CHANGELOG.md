@@ -5,6 +5,15 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 ## Unreleased (dev)
 
 - **Coverage near you is back on (dev only)** for the rework.
+- **Receiver health** (your own ADS-B receiver only). Like a trip computer, it learns your receiver's usual background
+  noise, and its usual messages for each hour of the day, and says when it's off: **Drowned out** (noise 8 dB or more
+  above its usual: interference, such as the lamps of moving heads) or **Weak** (under a quarter of the usual
+  messages for 10 minutes: a loose cable, a failing dongle). While it's drowned out, and Use a backup service is
+  ticked, that service fills in the planes your receiver can't hear (your receiver's own copy of a plane wins). The
+  flight data line says so, the signal button's box shows the figures with a **Reset** button (after a new antenna or
+  dongle), the log notes each change, and FPP shows a warning (FPPMon passes it on): **Your receiver is drowned out or
+  weak** on the Warnings tab, on by default. Found by testing a show whose moving head lamps took a receiver from
+  about 275 messages a second to 16 while they were lit.
 
 ## 1.20.4 (2026-12-09)
 

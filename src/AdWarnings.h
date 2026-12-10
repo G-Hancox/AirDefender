@@ -3,7 +3,8 @@
  *
  * Which FPP warnings Air Defender should be showing right now. FPP shows its
  * warnings on its Status page, and apps that watch FPP (such as FPPMon)
- * can pass them on to a phone. Each is a tick on the Warnings tab. Three mean
+ * can pass them on to a phone. Each is a tick on the Warnings tab. Receiver
+ * health (your own receiver drowned out or weak) is on by default too. Three mean
  * the heads aren't being protected (on by default); no flight data warning
  * outside show times (detection stopped, or DeadZones off, count at any time:
  * nothing is watching). The fourth, an aircraft holding the heads closed, is
@@ -30,6 +31,7 @@ struct AdWarnInput {
     bool warnLoop = true;
     bool warnDz = true;
     bool warnAircraft = false;
+    bool warnReceiver = true;
     bool adEnabled = false;      // the "Enable Air Defender" setting
     long long loadedAt = 0;      // when the plugin started (the loop gets time to start)
     bool stateFound = false;     // the loop's status file exists
@@ -42,6 +44,8 @@ struct AdWarnInput {
     bool dzOn = false;           // DeadZones turned on in the settings
     bool dzFailed = false;       // DeadZones switched itself off after an error
     bool aircraftHold = false;   // the Player's heads are closed for an aircraft (near, holding, or feed down while one was near)
+    std::string rxStatus;        // Receiver health (state.json rxHealth.status): "drowned", "weak", ... ("" not in use)
+    bool rxHelper = false;       // an online service is filling in meanwhile
 };
 
 /* The loop's reasons (state.json "reason") that mean an aircraft has the heads closed. */
@@ -55,6 +59,7 @@ struct AdWarnSettings {
     bool warnLoop = true;
     bool warnDz = true;
     bool warnAircraft = false;
+    bool warnReceiver = true;
     bool adEnabled = false;
     bool dzOn = false;
 };
@@ -75,6 +80,7 @@ inline AdWarnSettings adParseSettings(std::istream& f) {
         else if (key == "warnLoopStopped") { out.warnLoop = on; }
         else if (key == "warnDeadZones") { out.warnDz = on; }
         else if (key == "warnAircraft") { out.warnAircraft = on; }
+        else if (key == "warnReceiver") { out.warnReceiver = on; }
         else if (key == "enabled") { out.adEnabled = on; }
         else if (key == "deadZonesEnabled") { out.dzOn = on; }
     }
@@ -109,6 +115,21 @@ public:
         static const std::string s = "Air Defender: an aircraft is near, so the moving heads are closed until the all clear.";
         return s;
     }
+    static const std::string& rxDrowned() {
+        static const std::string s = "Air Defender: your ADS-B receiver is drowned out by interference, so it misses "
+                                     "planes further out.";
+        return s;
+    }
+    static const std::string& rxDrownedHelped() {
+        static const std::string s = "Air Defender: your ADS-B receiver is drowned out by interference. An online "
+                                     "service is filling in the planes it misses.";
+        return s;
+    }
+    static const std::string& rxWeak() {
+        static const std::string s = "Air Defender: your ADS-B receiver is hearing far fewer planes than usual. Check "
+                                     "its antenna cable and dongle.";
+        return s;
+    }
     static const std::string& dzFailed() {
         static const std::string s = "Air Defender: DeadZones turned itself off after an error (see the DeadZones tab).";
         return s;
@@ -137,6 +158,14 @@ public:
         // can still say "aircraft" for the few seconds until the loop writes a new one.
         if (in.warnAircraft && !in.remote && in.aircraftHold && in.stateTime >= in.loadedAt) {
             out.push_back(aircraftClosed());
+        }
+        // Receiver health: only while checking, and when the flight data is answering (no data says so already).
+        if (in.warnReceiver && !in.remote && in.checking && !in.feedError) {
+            if (in.rxStatus == "drowned") {
+                out.push_back(in.rxHelper ? rxDrownedHelped() : rxDrowned());
+            } else if (in.rxStatus == "weak") {
+                out.push_back(rxWeak());
+            }
         }
         bool problem = in.checking && (in.remote ? in.playerLost : in.feedError);
         if (!problem) {

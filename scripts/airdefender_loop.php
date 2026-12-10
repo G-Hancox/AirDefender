@@ -49,6 +49,7 @@ require_once(__DIR__ . "/airdefender_deadzones.php");
 require_once(__DIR__ . "/airdefender_aim.php");
 require_once(__DIR__ . "/airdefender_heads.php");
 require_once(__DIR__ . "/airdefender_coverage.php");
+require_once(__DIR__ . "/airdefender_rxhealth.php");
 
 const AIRDEFENDER_PLUGIN = "AirDefender";
 const AIRDEFENDER_DEFAULT_CLEAR_DELAY = 30;
@@ -455,12 +456,18 @@ $probeAt = 0;                // and when to ask it next
 $feedUsed = null;            // the service that gave the last good answer
 // Coverage near you: how well each source has been hearing planes near the show (scripts/airdefender_coverage.php).
 $coverage = new AirDefenderCoverage(airdefender_plugindata_dir() . '/coverage.json');
-// Stopped (FPPD stopping, a reboot): keep the hour's coverage figures that haven't been written yet.
+// Receiver health: is your own receiver hearing as well as it usually does (scripts/airdefender_rxhealth.php).
+$rxHealth = new AirDefenderRxHealth(airdefender_plugindata_dir() . '/rxhealth.json');
+$rxHelper = null;            // while your receiver is drowned out: the online service filling in [template, planes, at]
+$rxHelperAt = 0;             // when to ask it next
+$rxWasDrowned = false;
+// Stopped (FPPD stopping, a reboot): keep the hour's figures that haven't been written yet.
 if (function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {
     pcntl_async_signals(true);
     foreach ([SIGTERM, SIGINT, SIGHUP] as $adSig) {
-        pcntl_signal($adSig, function () use ($coverage) {
+        pcntl_signal($adSig, function () use ($coverage, $rxHealth) {
             $coverage->save(time(), true);
+            $rxHealth->save(time(), true);
             exit(0);
         });
     }
@@ -671,6 +678,15 @@ while (true) {
         $primaryLast = [];
     }
 
+    // Receiver health's Reset button (the page leaves a file in memory for it).
+    if (@file_exists(AIRDEFENDER_STATE_MEM_DIR . '/rxreset')) {
+        @unlink(AIRDEFENDER_STATE_MEM_DIR . '/rxreset');
+        $rxHealth->reset($now);
+        $rxHelper = null;
+        $rxWasDrowned = false;
+        airdefender_log("Receiver health starts learning again (Reset).");
+    }
+
     /* --- feed --- */
     if ($detecting && $now >= $nextFetchAt) {
         $nextFetchAt = $now + $fetchInterval;
@@ -840,6 +856,51 @@ while (true) {
                 $feedWasDown = false;
             }
             $lastFetchOkAt = $now;
+            // Receiver health: your own receiver's noise and messages, a reading a minute; while it's drowned out,
+            // an online service (the backups, if ticked) fills in the planes it can't hear.
+            $rxOwn = $feedUsed === AIRDEFENDER_FEED_RECEIVER || airdefender_is_receiver_feed((string) $feedUsed);
+            if ($rxOwn && $rxHealth->due($now)) {
+                $su = airdefender_rx_stats_url((string) $url);
+                $rs = null;
+                if ($su !== null) {
+                    [$code, $body] = airdefender_http($su, ['timeout' => 3]);
+                    $rs = $code === 200 ? airdefender_rx_parse_stats((string) $body) : null;
+                }
+                if ($rs === null) {
+                    $rxHealth->skip($now);
+                } else {
+                    $rxHealth->reading($rs[0], $rs[1], $now);
+                }
+            }
+            $rxDrowned = $rxOwn && $rxHealth->drowned();
+            if ($rxDrowned !== $rxWasDrowned) {
+                $rxWasDrowned = $rxDrowned;
+                $sum = $rxHealth->summary($now);
+                if ($rxDrowned) {
+                    airdefender_log("Your receiver is drowned out by interference (noise " . ($sum['over'] ?? '?')
+                        . " dB above its usual)" . ($backupTemplates !== [] ? ', so Air Defender is also using '
+                        . airdefender_feed_label($backupTemplates[0]) . " to fill in the planes it can't hear."
+                        : '. Tick Use a backup service (Settings) to fill in with an online service meanwhile.'));
+                } else {
+                    $rxHelper = null;
+                    airdefender_log("Your receiver's noise is back to normal" . ($backupTemplates !== [] ? '; back to it alone.' : '.'));
+                }
+            }
+            if ($rxDrowned && $backupTemplates !== []) {
+                if ($now >= $rxHelperAt) {
+                    $rxHelperAt = $now + AIRDEFENDER_BACKUP_CHECK_SEC;
+                    foreach ($backupTemplates as $t) {
+                        [$got] = $fetchOne($t);
+                        if ($got !== null) {
+                            $rxHelper = [$t, $got, $now];
+                            break;
+                        }
+                    }
+                }
+                if ($rxHelper !== null && $now - $rxHelper[2] <= 3 * AIRDEFENDER_BACKUP_CHECK_SEC) {
+                    $planes = airdefender_rx_merge($planes, $rxHelper[1]);
+                }
+            }
             $aircraftCount = count($planes);
             // Coverage near you, on the planes inside the limits; new limits, new figures.
             if ($coverage->check((string) $feedUsed, airdefender_is_receiver_feed((string) $feedUsed) ? 'Your receiver'
@@ -1138,6 +1199,8 @@ while (true) {
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
         'feedOnBackup' => $onBackup,
         'coverage' => $coverage->summary($feedUsed, $now),
+        'rxHealth' => ($rxSum = $rxHealth->summary($now)) === null ? null
+            : $rxSum + ['helper' => $rxWasDrowned && $rxHelper !== null ? airdefender_feed_label($rxHelper[0]) : null],
         'feedDebugUntil' => $debugOn ? $debugUntil : 0,
         'feedChosen' => airdefender_feed_label($feedTemplate),
         'nearby' => $role === 'master' && $detecting ? $nearby : [],

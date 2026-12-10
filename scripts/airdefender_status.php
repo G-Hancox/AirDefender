@@ -98,6 +98,8 @@ function airdefender_live_status(bool $detailed = false): array
         ],
         // Coverage near you: each source's grade over the last 7 days, the one in use first (scripts/airdefender_coverage.php).
         'coverage' => is_array($state['coverage'] ?? null) ? array_values($state['coverage']) : [],
+        // Receiver health: your own receiver against its usual (scripts/airdefender_rxhealth.php); null when not in use.
+        'rxHealth' => is_array($state['rxHealth'] ?? null) ? $state['rxHealth'] : null,
         'master' => $master ? [
             'address' => $master['address'] ?? null,
             'connected' => !empty($master['connected']),

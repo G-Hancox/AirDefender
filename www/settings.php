@@ -390,7 +390,7 @@ HTML
             <?php airdefender_print_group('Predictive tracking', array('predictiveTracking', 'predictWatchNm', 'predictShowLines')); ?>
         </div>
         <div class="tab-pane fade" id="ad-notify" role="tabpanel" aria-labelledby="ad-notify-tab">
-            <?php airdefender_print_group('FPP warnings', array('warnFeedDown', 'warnLoopStopped', 'warnDeadZones', 'warnAircraft')); ?>
+            <?php airdefender_print_group('FPP warnings', array('warnFeedDown', 'warnLoopStopped', 'warnDeadZones', 'warnReceiver', 'warnAircraft')); ?>
             <div class="ad-player-only"><?php airdefender_print_group('Debug logging', array('feedDebug',
                 airdefender_row('adDebugRow', '', "<span class='form-text' id='adDebugNote'></span>"))); ?></div>
         </div>

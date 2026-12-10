@@ -339,6 +339,12 @@ arrows), then press the lock again to save it.
     open). The banner counts down ("back to normal in 2:41"), with **Open heads** and **Keep closed** (cancels the
     timer). The end time survives a reboot, and if it passed while the FPP was off, the heads go back to normal at
     startup. The log records the start, any change and the end.
+- **Receiver health** (on a Player, with your own receiver): learns your receiver's usual background noise, and its
+  usual messages for each hour, from its own stats (readsb, dump1090-fa), and says when it's **Drowned out** (noise
+  well above usual: interference, such as moving head lamps) or **Weak** (far fewer messages than usual). While it's
+  drowned out, the backup service (if ticked) fills in the planes it misses. Shown on the flight data line when
+  something's wrong, and in the signal button's box with a **Reset** button (after changing the antenna or dongle).
+  Learning takes about 30 minutes. A small file in plugindata/AirDefender, written at most once an hour.
 - **Coverage near you** (on a Player): the flight data line shows how well the source in use has heard planes near
   you (Coverage: Good, Fair or Limited); the signal button beside it opens every source used in the last 7 days, the
   one in use marked *now*, with the week's counts (for example *38 planes · 1 late · 2 lost*). Only planes inside
@@ -370,6 +376,8 @@ Tick the ones you want on the **Warnings & logs** tab. On by default, because th
   whether the heads are closed for it (**Close heads if the feed is down**).
 - **Aircraft detection has stopped** (no check-in for 90 seconds).
 - **DeadZones turned itself off** after an error, if you use it.
+- **Your receiver is drowned out or weak** (your own receiver only, see Receiver health), saying whether an online
+  service is filling in.
 
 Off by default:
 

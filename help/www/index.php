@@ -111,6 +111,21 @@ open the page somewhere else, and <b>Stop Test</b> ends it early. A test started
 the heads on every Remote. You can also start and stop a test from a playlist, schedule or command preset
 with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> commands.</p>
 
+<h3>Receiver health</h3>
+<p>Only with your own ADS-B receiver. Like a trip computer, Air Defender learns what's normal for your receiver (its
+background noise, and its messages for each hour of the day) and tells you when it's off. Open it with the signal
+button beside the flight data line.</p>
+<ul>
+    <li><b>Drowned out</b>: noise well above its usual. Something nearby is giving off radio interference: the lamps
+        of moving heads are a common one. Your receiver still hears close planes, but misses ones further out. With
+        <b>Use a backup service</b> ticked, that service fills in the planes your receiver can't hear until it
+        clears.</li>
+    <li><b>Weak</b>: far fewer messages than usual for this time of day. Check the antenna cable and dongle.</li>
+</ul>
+<p>It learns for about 30 minutes before it judges, and takes a few days to learn each hour's usual messages. Press
+<b>Reset</b> after changing the antenna or dongle. FPP shows a warning while it's drowned out or weak (FPPMon passes
+it on); untick it on the Warnings tab if you don't want it.</p>
+
 <h3>Coverage near you</h3>
 <p>The flight data line shows how well the source in use has heard planes near you (Coverage: Good, Fair or
 Limited). The <i class="fas fa-signal"></i> button beside it opens every source used in the last 7 days, the one in use

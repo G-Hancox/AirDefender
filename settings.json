@@ -27,7 +27,8 @@
                 "warnFeedDown",
                 "warnLoopStopped",
                 "warnDeadZones",
-                "warnAircraft"
+                "warnAircraft",
+                "warnReceiver"
             ]
         },
         "airdefenderWhen": {
@@ -309,6 +310,12 @@
         "warnDeadZones": {
             "description": "DeadZones turned itself off",
             "tip": "DeadZones hit an error and switched itself off (only if you use DeadZones). Plane safety still works. Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
+            "type": "checkbox",
+            "default": "1"
+        },
+        "warnReceiver": {
+            "description": "Your receiver is drowned out or weak",
+            "tip": "Only with your own ADS-B receiver. Its background noise is well above its usual (interference, such as moving head lamps), or it's hearing far fewer planes than usual for this time of day (a loose cable, a failing dongle). While it's drowned out, Air Defender also uses the backup service, if Use a backup service is ticked. Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
             "type": "checkbox",
             "default": "1"
         },
