@@ -2,6 +2,13 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.21.2 (2026-12-10)
+
+- **A plane that drops out while on the ground holds the heads only 20 seconds, not 3 minutes.** With Count aircraft
+  on the ground ticked, a jet that landed, taxied in and shut down (or rolled out of the receiver's view) was treated
+  like one lost in the air, and the heads stayed closed for the full 3 minutes. A plane last seen on the ground can't
+  be hiding overhead; if it takes off, it's heard again climbing out. The log says "on the ground" for it.
+
 ## 1.21.1 (2026-12-10)
 
 - **Receiver health no longer mistakes the receiver's auto gain for interference.** Auto gain turns the dongle up and

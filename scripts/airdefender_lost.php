@@ -13,6 +13,10 @@
  * was coming down holds only until it would be on the ground (its height above the show over its descent rate, as
  * the airport is usually near the show's height) plus AIRDEFENDER_LOST_LAND_MARGIN_SEC. Without the show's height
  * set, heights are above sea level, so it just holds longer.
+ *
+ * One last seen on the ground (counted with "Count aircraft on the ground") that drops out isn't hiding overhead: it
+ * parked and shut down, or rolled out of the receiver's view. It holds only AIRDEFENDER_LOST_LAND_MARGIN_SEC; if it
+ * takes off, it's heard again climbing out and handled as usual.
  */
 
 const AIRDEFENDER_LOST_MAX_SEC = 180;   // longest it holds for one lost aircraft
@@ -24,6 +28,12 @@ const AIRDEFENDER_LOST_LAND_MARGIN_SEC = 20;   // extra after it would be on the
 function airdefender_lost_landing(array $p): bool
 {
     return ($p['info']['vs'] ?? 0) <= -AIRDEFENDER_LOST_LAND_FPM && $p['altFt'] !== null;
+}
+
+/* Was it on the ground when it dropped out (counted as at ground level by airdefender_count_ground)? */
+function airdefender_lost_on_ground(array $p): bool
+{
+    return !empty($p['ground']) || !empty($p['onGround']);
 }
 
 /* The key an aircraft is matched by from one check to the next. */
@@ -55,6 +65,9 @@ function airdefender_lost_missing(array $was, array $planes): bool
  */
 function airdefender_lost_exit_sec(array $p, float $lat, float $lon, float $maxNm, float $maxFt): int
 {
+    if (airdefender_lost_on_ground($p)) {
+        return AIRDEFENDER_LOST_LAND_MARGIN_SEC;   // on the ground: parked, or out of view; not overhead
+    }
     $gs = $p['info']['gs'] ?? null;
     $trk = $p['track'] ?? null;
     $exit = (float) AIRDEFENDER_LOST_MAX_SEC;

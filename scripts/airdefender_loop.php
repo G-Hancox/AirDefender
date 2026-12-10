@@ -937,10 +937,12 @@ while (true) {
                     $lostUntil = $lastTriggerAt + $exitSec;
                     if ($lostUntil > $now) {
                         $landing = airdefender_lost_landing($lostPlane);
+                        $onGround = airdefender_lost_on_ground($lostPlane);
                         airdefender_log("Aircraft {$lostPlane['id']} dropped out of the flight data while inside your limits "
-                            . "({$lostPlane['distanceNm']} NM, " . round($lostPlane['altFt']) . " ft"
-                            . ($landing ? ", coming down " . abs((int) $lostPlane['info']['vs']) . " ft/min" : "")
-                            . "): keeping the heads closed until it would be " . ($landing ? "on the ground (landing)" : "outside")
+                            . "({$lostPlane['distanceNm']} NM, " . ($onGround ? 'on the ground' : round($lostPlane['altFt']) . " ft")
+                            . (!$onGround && $landing ? ", coming down " . abs((int) $lostPlane['info']['vs']) . " ft/min" : "")
+                            . "): keeping the heads closed " . ($onGround ? "a moment (parked, or out of view)"
+                                : "until it would be " . ($landing ? "on the ground (landing)" : "outside"))
                             . ", about " . max(0, $lostUntil - $now) . " s.");
                     }
                 } elseif ($lostPlane !== null && !airdefender_lost_missing($lostPlane, $planes)) {
@@ -1089,7 +1091,8 @@ while (true) {
         $safe = true;
         $reason = 'hold';
         $event = "Aircraft {$lostPlane['id']} dropped out of the flight data inside your limits: holding until it would be "
-            . (airdefender_lost_landing($lostPlane) ? "on the ground (landing)" : "outside");
+            . (airdefender_lost_on_ground($lostPlane) ? "clear (it was on the ground)"
+                : (airdefender_lost_landing($lostPlane) ? "on the ground (landing)" : "outside"));
     } elseif ($lastTriggerAt > 0 && $now - $holdFrom < $clearDelay) {
         $safe = true;
         $reason = 'hold';

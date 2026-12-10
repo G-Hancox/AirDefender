@@ -54,5 +54,15 @@ check("below the show's height, coming down: just the margin ($t)", $t === AIRDE
 $t = airdefender_lost_exit_sec($plane(2, 0, 3000, 120, 0, -300), $lat, $lon, 8, 9000);   // high and slow descent, flying away
 check("high and coming down slowly, flying out: whichever is sooner ($t)", $t <= 180 && $t >= 140);
 
+// On the ground (counted at ground level, as airdefender_count_ground marks it): parked or out of view, not overhead.
+$taxi = $plane(2, 0, 0, 12, 90); $taxi['ground'] = true;
+$t = airdefender_lost_exit_sec($taxi, $lat, $lon, 8, 3000);
+check("taxiing at 12 kt, drops out on the ground: just the margin ($t)", $t === AIRDEFENDER_LOST_LAND_MARGIN_SEC && airdefender_lost_on_ground($taxi));
+$parked = $plane(2, 0, 0, null, null); $parked['ground'] = true;
+$t = airdefender_lost_exit_sec($parked, $lat, $lon, 8, 3000);
+check("parked, no speed: just the margin, not the full hold ($t)", $t === AIRDEFENDER_LOST_LAND_MARGIN_SEC);
+$t = airdefender_lost_exit_sec($plane(2, 0, 0, 12, 90), $lat, $lon, 8, 3000);
+check("in the air at 0 ft above the show, slow, not marked on the ground: the full hold as before ($t)", $t === AIRDEFENDER_LOST_MAX_SEC);
+
 echo $fail ? "$fail failed\n" : "all passed\n";
 exit($fail ? 1 : 0);
