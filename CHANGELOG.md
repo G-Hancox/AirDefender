@@ -2,11 +2,8 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## Unreleased (dev)
+## 1.21.0 (2026-12-09)
 
-- **Coverage near you is gone.** Grading the online services on how they heard planes near you kept tripping over
-  low traffic (takeoffs, landings, planes behind hills), and there's nothing you can do about an online service
-  anyway. Receiver health (below) takes its place, for your own receiver. Its file on the SD card is deleted once.
 - **Receiver health** (your own ADS-B receiver only). Like a trip computer, it learns your receiver's usual background
   noise, and its usual messages for each hour of the day, and says when it's off: **Drowned out** (noise 8 dB or more
   above its usual: interference, such as the lamps of moving heads) or **Weak** (under a quarter of the usual
@@ -16,6 +13,9 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   dongle), the log notes each change, and FPP shows a warning (FPPMon passes it on): **Your receiver is drowned out or
   weak** on the Warnings tab, on by default. Found by testing a show whose moving head lamps took a receiver from
   about 275 messages a second to 16 while they were lit.
+- **Coverage near you is gone.** Grading the online services on how they heard planes near you kept tripping over
+  low traffic (takeoffs, landings, planes behind hills), and there's nothing you can do about an online service
+  anyway. Receiver health (above) takes its place, for your own receiver. Its file on the SD card is deleted once.
 
 ## 1.20.4 (2026-12-09)
 

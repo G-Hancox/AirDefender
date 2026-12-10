@@ -870,8 +870,9 @@ while (true) {
                     $rxHealth->reading($rs[0], $rs[1], $now);
                 }
             }
-            $rxDrowned = $rxOwn && $rxHealth->drowned();
-            if ($rxDrowned !== $rxWasDrowned) {
+            // Judged only while your receiver is the one answering: a backup standing in says nothing about its noise.
+            $rxDrowned = $rxOwn ? $rxHealth->drowned() : $rxWasDrowned;
+            if ($rxOwn && $rxDrowned !== $rxWasDrowned) {
                 $rxWasDrowned = $rxDrowned;
                 $sum = $rxHealth->summary($now);
                 if ($rxDrowned) {
@@ -884,7 +885,7 @@ while (true) {
                     airdefender_log("Your receiver's noise is back to normal" . ($backupTemplates !== [] ? '; back to it alone.' : '.'));
                 }
             }
-            if ($rxDrowned && $backupTemplates !== []) {
+            if ($rxOwn && $rxDrowned && $backupTemplates !== []) {
                 if ($now >= $rxHelperAt) {
                     $rxHelperAt = $now + AIRDEFENDER_BACKUP_CHECK_SEC;
                     foreach ($backupTemplates as $t) {
