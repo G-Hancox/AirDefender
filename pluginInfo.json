@@ -40,19 +40,19 @@
             {
                 "to": "api.adsb.lol",
                 "what": "your show's location, rounded to about 1 km, and search radius",
-                "why": "aircraft near your show, if you choose it, or as a backup (if on) when your service doesn't answer",
+                "why": "aircraft near you, if chosen; or as a backup, and to cross-check your own receiver, if on",
                 "alwaysOn": false
             },
             {
                 "to": "api.airplanes.live",
                 "what": "your show's location, rounded to about 1 km, and search radius",
-                "why": "aircraft near your show, if you choose it, or as a backup (if on) when your service doesn't answer",
+                "why": "aircraft near you, if chosen; or as a backup, and to cross-check your own receiver, if on",
                 "alwaysOn": false
             },
             {
                 "to": "opendata.adsb.fi",
                 "what": "your show's location, rounded to about 1 km, and search radius",
-                "why": "to get aircraft near your show (default service, or a backup you turn on), only while checking",
+                "why": "aircraft near you while checking (default; or a backup and receiver cross-check, if on)",
                 "alwaysOn": false
             },
             {
@@ -88,13 +88,6 @@
                 "keptDays": null,
                 "canDelete": true,
                 "where": "plugins/AirDefender/last_event.json: deleted by Clear log, and with the plugin folder on uninstall"
-            },
-            {
-              "what": "your own receiver's usual background noise and messages for each hour (Receiver health), no aircraft",
-              "about": "operator",
-              "keptDays": 0,
-              "canDelete": true,
-              "where": "plugindata/AirDefender/rxhealth.json: Reset in the signal box starts it over; uninstall deletes it"
             },
             {
                 "what": "aircraft near the show right now, for the dashboard's radar",

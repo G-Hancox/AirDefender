@@ -16,7 +16,6 @@
  *                                           unless expect names the real log file
  *   POST action=override&minutes=<n>     -> check for aircraft now, for n minutes
  *   POST action=override_off             -> end that early
- *   POST action=rx_reset                 -> Receiver health starts learning again
  *   POST action=elevation&lat=&lon=        -> ground elevation there, in feet (Settings'
  *                                           Look it up), from api.open-meteo.com
  *   POST action=feed_test&url=&lat=&lon=&nm=&ft=&elev=&receiver=&ground=1|0
@@ -176,16 +175,6 @@ switch ($action) {
         break;
     case 'override_off':
         airdefender_override_stop();
-        $status = airdefender_test_status();
-        break;
-    case 'rx_reset':
-        // The loop owns the figures: it picks this up within a second (scripts/airdefender_loop.php).
-        @mkdir(AIRDEFENDER_STATE_MEM_DIR, 0775, true);
-        if (@file_put_contents(AIRDEFENDER_STATE_MEM_DIR . '/rxreset', '1') === false) {
-            http_response_code(500);
-            echo json_encode(['error' => 'Could not reset Receiver health.']);
-            exit;
-        }
         $status = airdefender_test_status();
         break;
     case 'elevation':

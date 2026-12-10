@@ -196,7 +196,7 @@ $airdefenderPage = array(
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
                     <span class="fw-bold">Sky</span>
-                    <small class="text-body-secondary text-end flex-grow-1" id="adFeed"></small><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-rx-open aria-label="Your receiver: details"><i class="fas fa-fw fa-signal"></i></button>
+                    <small class="text-body-secondary text-end flex-grow-1" id="adFeed"></small><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-rx-open aria-label="Your receiver: details"><i class="fas fa-fw fa-satellite-dish"></i></button>
                     <button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1" id="adTurn"
                         title="Rotate the radar to set your north: click to unlock, then drag" aria-pressed="false"
                         aria-label="Rotate the radar to set your north"><i class="fas fa-fw fa-lock" id="adTurnIcon"></i></button>
@@ -244,7 +244,7 @@ $airdefenderPage = array(
         <div class="col-md-6 col-xl-4 order-xl-3" id="adHeadsCol">
             <div class="card h-100">
                 <div class="card-header d-flex justify-content-between align-items-baseline gap-2">
-                    <span class="fw-bold">Moving heads</span><small class="text-body-secondary text-end" id="adFeedLite" data-lite></small><span data-lite><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-rx-open aria-label="Your receiver: details"><i class="fas fa-fw fa-signal"></i></button></span>
+                    <span class="fw-bold">Moving heads</span><small class="text-body-secondary text-end" id="adFeedLite" data-lite></small><span data-lite><button type="button" class="btn btn-sm btn-outline-secondary text-body py-0 px-1 ms-1 d-none" data-rx-open aria-label="Your receiver: details"><i class="fas fa-fw fa-satellite-dish"></i></button></span>
                 </div>
                 <div class="card-body airdefender-heads-body"><div class="airdefender-heads-scroll">
                     <div class="text-truncate" id="adHeadsSummary" data-lite></div>
@@ -462,20 +462,17 @@ $airdefenderPage = array(
     </div>
     </div>
 
-    <!-- Receiver health: the button beside the flight data line opens it (your own receiver against its usual,
-         scripts/airdefender_rxhealth.php). Built like FPP's own dialogs. -->
+    <!-- Cross-check with online: the dish beside the flight data line opens it (your own receiver against the backup
+         service, scripts/airdefender_crosscheck.php). Built like FPP's own dialogs. -->
     <div class="modal fade" id="adRxDlg" tabindex="-1" aria-labelledby="adRxTitle" aria-hidden="true">
         <div class="modal-dialog airdefender-popup">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h3 class="modal-title fs-5" id="adRxTitle">Your receiver <button type="button" class="ad-q" data-ad-tip="Learns your receiver's usual background noise, and its usual messages for each hour. Drowned out: noise well above usual (interference, such as moving head lamps); with Use a backup service ticked, that service fills in meanwhile. Weak: far fewer messages than usual. Reset after changing the antenna or dongle." aria-label="Help: Learns your receiver's usual background noise, and its usual messages for each hour. Drowned out: noise well above usual (interference, such as moving head lamps); with Use a backup service ticked, that service fills in meanwhile. Weak: far fewer messages than usual. Reset after changing the antenna or dongle."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
+                    <h3 class="modal-title fs-5" id="adRxTitle">Your receiver <button type="button" class="ad-q" data-ad-tip="Once a minute, compares the planes your receiver hears near you (inside your limits, plus Predictive tracking's watch and 1,000 ft) with the backup service. Missing many: the backup fills in, and FPP warns you. Settings: Cross-check with online." aria-label="Help: Once a minute, compares the planes your receiver hears near you (inside your limits, plus Predictive tracking's watch and 1,000 ft) with the backup service. Missing many: the backup fills in, and FPP warns you. Settings: Cross-check with online."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="fw-bold" id="adRxWord"></span>
-                        <button type="button" class="buttons ms-auto" id="adRxReset">Reset</button>
-                    </div>
+                    <div class="fw-bold" id="adRxWord"></div>
                     <small class="text-body-secondary" id="adRxDetail"></small>
                 </div>
                 <div class="modal-footer">
@@ -890,9 +887,8 @@ $airdefenderPage = array(
         var label = (f.used || FEED_LABEL) + (f.onBackup ? ' (backup: ' + (f.chosen || 'your chosen service') + ' not answering)' : '');
         // Detailed feed logging (Settings, Warnings & logs) is never on without it showing here.
         var dbg = f.debugUntil > 0 ? ' · detailed logging' : '';
-        // Receiver health, only when something's wrong.
-        var rx = live.rxHealth, cg = '';
-        if (rx && (rx.status === 'drowned' || rx.status === 'weak')) { cg += ' \u00b7 Receiver: ' + RX_WORD[rx.status]; }
+        // Cross-check with online: words only when it's missing many (missing some just turns the dish amber).
+        var xc = live.xcheck, cg = xc && xc.status === 'many' ? ' \u00b7 Receiver: missing planes' : '';
         return (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + ' · answering' + cg : 'not checked yet') + dbg;
     }
     var rxDlg = null;
@@ -904,27 +900,19 @@ $airdefenderPage = array(
             rxDlg.show();
         });
     });
-    // Receiver health: its word and figures, filled with textContent.
-    var RX_WORD = { learning: 'Learning', normal: 'Normal', drowned: 'Drowned out', weak: 'Weak' };
-    var RX_CLASS = { learning: 'text-body-secondary', normal: 'text-success', drowned: 'text-danger', weak: 'text-warning-emphasis' };
+    // Cross-check with online: its word and counts, filled with textContent.
+    var XC_WORD = { good: 'Catching nearly all', some: 'Missing some', many: 'Missing many', few: 'Too few planes to tell' };
+    var XC_CLASS = { good: 'text-success', some: 'text-warning-emphasis', many: 'text-danger', few: 'text-body-secondary' };
     function renderRx() {
-        var x = live && live.rxHealth;
+        var x = live && live.xcheck;
         if (!x) { return; }
         var w = $id('adRxWord');
-        w.textContent = RX_WORD[x.status] || x.status;
-        w.className = 'fw-bold ' + (RX_CLASS[x.status] || '');
-        // Noise is net of the receiver's gain, so only how far above its usual means anything to read.
-        var noise = x.status === 'learning' ? 'Learning, about ' + x.learnLeft + ' min left'
-            : (x.over === null ? 'Noise: learning this gain' : (x.over >= 3 ? 'Noise ' + x.over + ' dB above usual' : 'Noise: usual'));
-        var rate = x.rate + ' messages/s' + (x.usual !== null ? ' (usual ' + x.usual + ')' : '');
-        $id('adRxDetail').textContent = noise + ' \u00b7 ' + rate
-            + (x.helper ? ' \u00b7 ' + x.helper + ' filling in' : '');
+        w.textContent = XC_WORD[x.status] || x.status;
+        w.className = 'fw-bold ' + (XC_CLASS[x.status] || '');
+        $id('adRxDetail').textContent = (x.starting ? 'Just started: ' : '') + x.caught + ' of ' + x.total + ' planes near you'
+            + (x.service ? ', against ' + x.service + (x.filling ? ' (filling in)' : '') : '')
+            + (x.pct !== null && !x.starting ? ' \u00b7 ' + x.pct + '% over 5 min' : '');
     }
-    $id('adRxReset').addEventListener('click', function () {
-        busy(this, call('POST', 'action=rx_reset')
-            .then(function () { toast('Receiver health is learning again.'); setTimeout(poll, 1500); })
-            .catch(function (e) { toast('Could not reset: ' + e.message, false); }));
-    });
     // The sweep's speed and timing: one turn per "Check every", lined up with the last check. A check quicker than 4 s
     // (your own receiver) turns once every few checks instead, so it never spins frantically. Only moved when the checks
     // drift from it (by more than a second and a half, or less for a quick check), so the reports don't make it twitch.
@@ -1381,9 +1369,15 @@ $airdefenderPage = array(
         var st = live && live.predictStats, show = !!st && view === 'detailed' && !isRemote();
         hide($id('adStatsCol'), !show);
         $id('adLastCol').className = show ? 'col-md-6 col-xl-8' : 'col-12';
-        // Receiver health: the button beside the flight data line, with your own receiver (a Player).
-        var rxHas = !isRemote() && live && !!live.rxHealth;
-        root.querySelectorAll('[data-rx-open]').forEach(function (b) { hide(b, !rxHas); });
+        // Cross-check with online: the dish beside the flight data line, with your own receiver (a Player).
+        // The dish: plain, amber for missing some, red for missing many (FPP's theme colours).
+        var rxHas = !isRemote() && live && !!live.xcheck, xs = rxHas ? live.xcheck.status : '';
+        root.querySelectorAll('[data-rx-open]').forEach(function (b) {
+            hide(b, !rxHas);
+            b.classList.toggle('text-body', xs !== 'some' && xs !== 'many');
+            b.classList.toggle('text-warning-emphasis', xs === 'some');
+            b.classList.toggle('text-danger', xs === 'many');
+        });
         if (rxHas && $id('adRxDlg').classList.contains('show')) { renderRx(); }
         root.classList.toggle('airdefender-detailed', view === 'detailed' && !isRemote());
         if (!show) { return; }

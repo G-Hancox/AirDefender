@@ -28,7 +28,9 @@
                 "warnLoopStopped",
                 "warnDeadZones",
                 "warnAircraft",
-                "warnReceiver"
+                "warnMissing",
+                "warnMissingMany",
+                "warnMissingSome"
             ]
         },
         "airdefenderWhen": {
@@ -76,6 +78,7 @@
                 "adsbSourceUrl",
                 "receiverAddress",
                 "feedFallback",
+                "crossCheck",
                 "feedDownSafe",
                 "fetchInterval"
             ]
@@ -261,13 +264,16 @@
             "children": {
                 "receiver": [
                     "receiverAddress",
-                    "feedFallback"
+                    "feedFallback",
+                    "crossCheck"
                 ],
                 "http://localhost/tar1090/data/aircraft.json": [
-                    "feedFallback"
+                    "feedFallback",
+                    "crossCheck"
                 ],
                 "http://localhost:8080/data/aircraft.json": [
-                    "feedFallback"
+                    "feedFallback",
+                    "crossCheck"
                 ],
                 "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}": [
                     "feedFallback"
@@ -295,6 +301,12 @@
             "type": "checkbox",
             "default": "0"
         },
+        "crossCheck": {
+            "description": "Cross-check with online",
+            "tip": "Needs Use a backup service. Once a minute, compares the planes your receiver hears near you (inside your limits, plus Predictive tracking's watch and 1,000 ft) with the backup service. If your receiver is missing many (interference such as moving head lamps, a loose cable), the backup fills in and FPP warns you. One request a minute, nothing saved.",
+            "type": "checkbox",
+            "default": "1"
+        },
         "warnFeedDown": {
             "description": "No flight data for 2 minutes",
             "tip": "During a show, the flight data service hasn't answered for 2 minutes (on a Remote: it can't reach the Player), so heads aren't protected. It says whether Close heads if the feed is down has closed them. Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
@@ -313,11 +325,29 @@
             "type": "checkbox",
             "default": "1"
         },
-        "warnReceiver": {
-            "description": "Your receiver is drowned out or weak",
-            "tip": "Only with your own ADS-B receiver. Its background noise is well above its usual (interference, such as moving head lamps), or it's hearing far fewer planes than usual for this time of day (a loose cable, a failing dongle). While it's drowned out, Air Defender also uses the backup service, if Use a backup service is ticked. Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
+        "warnMissing": {
+            "description": "Your receiver is missing planes",
+            "tip": "Needs Cross-check with online. Warns when your own receiver is catching fewer of the planes near you than the backup service sees: tick which below (either or both). Shows on FPP's Status page, and in apps like FPPMon, until it clears by itself.",
+            "type": "checkbox",
+            "default": "1",
+            "children": {
+                "1": [
+                    "warnMissingMany",
+                    "warnMissingSome"
+                ]
+            }
+        },
+        "warnMissingMany": {
+            "description": "Missing many",
+            "tip": "Fewer than half of the planes near you. The online service fills in meanwhile.",
             "type": "checkbox",
             "default": "1"
+        },
+        "warnMissingSome": {
+            "description": "Missing some",
+            "tip": "Fewer than about 85% of the planes near you. A plane or two hidden by hills can do that.",
+            "type": "checkbox",
+            "default": "0"
         },
         "warnAircraft": {
             "description": "Aircraft closed the heads",

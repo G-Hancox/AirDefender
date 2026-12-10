@@ -260,7 +260,9 @@ private:
         in.warnLoop = setWarn.warnLoop;
         in.warnDz = setWarn.warnDz;
         in.warnAircraft = setWarn.warnAircraft;
-        in.warnReceiver = setWarn.warnReceiver;
+        in.warnMissing = setWarn.warnMissing;
+        in.warnMissingMany = setWarn.warnMissingMany;
+        in.warnMissingSome = setWarn.warnMissingSome;
         in.adEnabled = setEnabled;
         in.loadedAt = warnLoadedAt;
         in.dzOn = setDzOn;
@@ -289,10 +291,9 @@ private:
             in.playerLost = s.isMember("master") && s["master"].isObject() && !s["master"].get("connected", true).asBool();
             in.closedForFeed = s.get("reason", "").asString() == "feed-down";
             in.aircraftHold = adAircraftReason(s.get("reason", "").asString());
-            const Json::Value& rx = s["rxHealth"];
-            if (rx.isObject()) {
-                in.rxStatus = rx.get("status", "").asString();
-                in.rxHelper = rx.isMember("helper") && rx["helper"].isString();
+            const Json::Value& xc = s["xcheck"];
+            if (xc.isObject()) {
+                in.xcStatus = xc.get("status", "").asString();
             }
         }
         std::vector<std::string> want = warnings.update(in);

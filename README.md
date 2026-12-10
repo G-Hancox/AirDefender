@@ -339,14 +339,12 @@ arrows), then press the lock again to save it.
     open). The banner counts down ("back to normal in 2:41"), with **Open heads** and **Keep closed** (cancels the
     timer). The end time survives a reboot, and if it passed while the FPP was off, the heads go back to normal at
     startup. The log records the start, any change and the end.
-- **Receiver health** (on a Player, with your own receiver): learns your receiver's usual background noise, and its
-  usual messages for each hour, from its own stats (readsb, dump1090-fa), and says when it's **Drowned out** (noise
-  well above usual: interference, such as moving head lamps) or **Weak** (far fewer messages than usual). While it's
-  drowned out, the backup service (if ticked) fills in the planes it misses. Shown on the flight data line when
-  something's wrong, and in the signal button's box with a **Reset** button (after changing the antenna or dongle).
-  Learning takes about 30 minutes; with auto gain it learns each gain the receiver uses over a day or two (a sudden
-  jump in noise at a steady gain counts meanwhile). A small file in plugindata/AirDefender, written at most once an
-  hour.
+- **Cross-check with online** (on a Player, with your own receiver and Use a backup service ticked; on by default):
+  once a minute, the backup service's planes near you (your distance limit plus Predictive tracking's watch, your
+  altitude limit plus 1,000 ft, in the air, broadcasting their own position) against your receiver's, matched by ICAO address. **Catching nearly all** (85%+
+  over 5 minutes), **Missing some** (50 to 84%), **Missing many** (under half: the backup fills in the missing ones
+  and FPP warns), or **Too few planes to tell**. Works from the first minute, whatever the traffic; the satellite
+  dish beside the flight data line shows it (amber, red) and opens the counts. Nothing is saved.
 - **Heads** (the tab beside Test) shows every head live: the shutter, dimmer, pan and tilt values FPP is sending it,
   and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a show. Press
   **Start manual control** and tick the heads to work (MH1, MH2 ... by their number in Settings; **All** ticks every one), and each button works all the ticked heads, while nothing is playing: shutter, dimmer, pan and tilt, **Centre**, and **Lamp on** /
@@ -368,8 +366,8 @@ Tick the ones you want on the **Warnings & logs** tab. On by default, because th
   whether the heads are closed for it (**Close heads if the feed is down**).
 - **Aircraft detection has stopped** (no check-in for 90 seconds).
 - **DeadZones turned itself off** after an error, if you use it.
-- **Your receiver is drowned out or weak** (your own receiver only, see Receiver health), saying whether an online
-  service is filling in.
+- **Your receiver is missing planes** (with Cross-check with online), with a tick for each: **Missing many** (on by
+  default) and **Missing some** (off), either or both.
 
 Off by default:
 

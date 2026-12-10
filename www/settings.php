@@ -382,7 +382,7 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-feed" role="tabpanel" aria-labelledby="ad-feed-tab">
-            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'fetchInterval', 'feedFallback', 'feedDownSafe', $airdefenderFeedRows),
+            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'fetchInterval', 'feedFallback', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
@@ -390,7 +390,7 @@ HTML
             <?php airdefender_print_group('Predictive tracking', array('predictiveTracking', 'predictWatchNm', 'predictShowLines')); ?>
         </div>
         <div class="tab-pane fade" id="ad-notify" role="tabpanel" aria-labelledby="ad-notify-tab">
-            <?php airdefender_print_group('FPP warnings', array('warnFeedDown', 'warnLoopStopped', 'warnDeadZones', 'warnReceiver', 'warnAircraft')); ?>
+            <?php airdefender_print_group('FPP warnings', array('warnFeedDown', 'warnLoopStopped', 'warnDeadZones', 'warnMissing', 'warnMissingMany', 'warnMissingSome', 'warnAircraft')); ?>
             <div class="ad-player-only"><?php airdefender_print_group('Debug logging', array('feedDebug',
                 airdefender_row('adDebugRow', '', "<span class='form-text' id='adDebugNote'></span>"))); ?></div>
         </div>
@@ -645,6 +645,8 @@ HTML
 </div>
 
 <style>
+    /* Choices that drop down under their tick (FPP shows them when it's ticked): set in from the parent. */
+    #warnMissingManyRow .description, #warnMissingSomeRow .description { padding-left: 1.75rem; }
     /* A long list scrolls in its own box, about as tall as the picture beside it; a short one doesn't. */
     .airdefender-zonelist { max-height: 20rem; overflow-y: auto; }
     .airdefender-zonemap { aspect-ratio: 1; display: block; background: var(--bs-body-bg); }
@@ -1319,7 +1321,33 @@ HTML
         }).catch(function (e) { toast(e.message, false); });
     });
 
-    function refresh() { updateRole(); updateLocation(); updateLimits(); updateIgnore(); }
+    // Cross-check with online needs the backup service, and the missing-planes warning needs the cross-check: each is
+    // greyed with a short note saying what to turn on (the setting itself is kept).
+    function needs(id, ok, text) {
+        var f = $id(id), row = $id(id + 'Row');
+        if (!f || !row) { return; }
+        f.disabled = !ok;
+        var note = row.querySelector('.ad-needs');
+        if (!note) {
+            note = document.createElement('small');
+            note.className = 'ad-needs text-body-secondary ms-2';
+            f.insertAdjacentElement('afterend', note);
+        }
+        note.textContent = ok ? '' : text;
+        note.classList.toggle('d-none', ok || !text);   // no gap before the ? when there's nothing to say
+    }
+    function updateCrossCheck() {
+        var src = $id('adsbSourceUrl') ? $id('adsbSourceUrl').value : '';
+        var own = src === 'receiver' || /localhost/.test(src);
+        var backup = !!($id('feedFallback') && $id('feedFallback').checked);
+        needs('crossCheck', backup, 'Needs Use a backup service');
+        var on = own && backup && !!($id('crossCheck') && $id('crossCheck').checked);
+        needs('warnMissing', on, 'Needs Cross-check with online');
+        var ticked = on && !!($id('warnMissing') && $id('warnMissing').checked);
+        needs('warnMissingMany', ticked, '');
+        needs('warnMissingSome', ticked, '');
+    }
+    function refresh() { updateRole(); updateLocation(); updateLimits(); updateIgnore(); updateCrossCheck(); }
 
     // Come back to the tab you were on.
     try {
@@ -1335,6 +1363,9 @@ HTML
     });
     if ($id('useFPPLocation')) { $id('useFPPLocation').addEventListener('change', refresh); }
     if ($id('nodeRole')) { $id('nodeRole').addEventListener('change', refresh); }
+    ['adsbSourceUrl', 'feedFallback', 'crossCheck', 'warnMissing'].forEach(function (id) {
+        if ($id(id)) { $id(id).addEventListener('change', updateCrossCheck); }
+    });
     // Distance is 1 to 15 NM: likewise.
     (function () {
         var f = $id('distanceNM');

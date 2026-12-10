@@ -111,22 +111,23 @@ open the page somewhere else, and <b>Stop Test</b> ends it early. A test started
 the heads on every Remote. You can also start and stop a test from a playlist, schedule or command preset
 with the <b>Air Defender: Start Test</b> and <b>Air Defender: Stop Test</b> commands.</p>
 
-<h3>Receiver health</h3>
-<p>Only with your own ADS-B receiver. Like a trip computer, Air Defender learns what's normal for your receiver (its
-background noise, and its messages for each hour of the day) and tells you when it's off. Open it with the
-<i class="fas fa-signal"></i> button beside the flight data line.</p>
+<h3>Cross-check with online</h3>
+<p>Only with your own ADS-B receiver, and <b>Use a backup service</b> ticked (Settings, Flight data). Once a minute
+Air Defender asks the backup service which planes it sees near you (your distance limit plus Predictive tracking's
+watch, and your altitude limit plus 1,000 ft: the planes that matter to the show) and counts how many of them your receiver has too. It works from the first minute, with nothing to learn,
+and doesn't mind how busy the sky is: 3 of 3 at 2 AM is as good as 95 of 100 in the afternoon. Open it with the
+<i class="fas fa-satellite-dish"></i> button beside the flight data line, which turns amber or red to match:</p>
 <ul>
-    <li><b>Drowned out</b>: noise well above its usual. Something nearby is giving off radio interference: the lamps
-        of moving heads are a common one. Your receiver still hears close planes, but misses ones further out. With
-        <b>Use a backup service</b> ticked, that service fills in the planes your receiver can't hear until it
-        clears.</li>
-    <li><b>Weak</b>: far fewer messages than usual for this time of day. Check the antenna cable and dongle.</li>
+    <li><b>Catching nearly all</b>: 85% or more over the last 5 minutes.</li>
+    <li><b>Missing some</b>: 50 to 84%. A plane or two hidden by hills can do that.</li>
+    <li><b>Missing many</b>: under half. Something is stopping your receiver hearing them: interference (the lamps of
+        moving heads are a common one), a loose cable, a failing dongle. The backup service fills in the planes your
+        receiver is missing until it's catching them again, and FPP warns you.</li>
+    <li><b>Too few planes to tell</b>: fewer than 3 near you.</li>
 </ul>
-<p>It learns for about 30 minutes before it judges. With auto gain it learns each gain the receiver uses over a day
-or two; until then a gain far from any it knows says <i>learning this gain</i>, and lamps striking (a sudden jump in
-noise) still count. It takes a few days to learn each hour's usual messages. Press
-<b>Reset</b> after changing the antenna or dongle. FPP shows a warning while it's drowned out or weak (FPPMon passes
-it on); untick it on the Warnings tab if you don't want it.</p>
+<p>Only planes in the air that broadcast their own position count (the services place some others by combining
+several receivers, which no single receiver can do). It's one request a minute, every 10 seconds while it's missing
+many, and nothing is saved.</p>
 
 <h3>Heads</h3>
 <p>The <b>Heads</b> tab, beside <b>Test</b>, shows every head live: the shutter, dimmer, pan and tilt values FPP is

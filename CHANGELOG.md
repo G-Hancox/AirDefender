@@ -2,6 +2,20 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.22.0 (2026-12-10)
+
+- **Cross-check with online replaces Receiver health.** Instead of reading the receiver's noise (which auto gain kept
+  moving), Air Defender now asks the question that matters: is your receiver missing planes? Once a minute it asks
+  the backup service which planes it sees near you (inside your limits, plus Predictive tracking's watch and 1,000 ft
+  above the altitude limit) and counts how many your receiver has too: **Catching nearly
+  all**, **Missing some**, **Missing many** (the backup fills in, and FPP warns), or **Too few planes to tell**.
+  It works from the first minute with nothing to learn, whatever the traffic, and saves nothing (the old receiver
+  health file is deleted once). Settings, Flight data: **Cross-check with online**, on by default; it needs Use a
+  backup service and says so. The flight data line's button is now a satellite dish, amber for missing some and red
+  for missing many. Warnings tab: **Your receiver is missing planes**, with a tick each for **Missing many** (on) and
+  **Missing some** (off), either or both.
+- Planes keep how they were positioned (ADS-B, MLAT, TIS-B), so only planes a receiver can hear by itself are compared.
+
 ## 1.21.3 (2026-12-10)
 
 - **Receiver health copes with auto gain properly.** Auto gain moves the dongle's gain through the day, and the noise

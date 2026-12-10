@@ -96,8 +96,8 @@ function airdefender_live_status(bool $detailed = false): array
             'chosen' => $state['feedChosen'] ?? null,
             'debugUntil' => (int) ($state['feedDebugUntil'] ?? 0),   // Detailed feed logging is on until then
         ],
-        // Receiver health: your own receiver against its usual (scripts/airdefender_rxhealth.php); null when not in use.
-        'rxHealth' => is_array($state['rxHealth'] ?? null) ? $state['rxHealth'] : null,
+        // Cross-check with online: your own receiver against the backup service (scripts/airdefender_crosscheck.php).
+        'xcheck' => is_array($state['xcheck'] ?? null) ? $state['xcheck'] : null,
         'master' => $master ? [
             'address' => $master['address'] ?? null,
             'connected' => !empty($master['connected']),

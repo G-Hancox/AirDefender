@@ -175,6 +175,9 @@ function airdefender_parse_aircraft($data): array
                 'lon' => (float) $p['lon'],
                 'altFt' => $alt,
                 'onGround' => ($p['alt_baro'] ?? null) === 'ground',
+                // How it was positioned (adsb_icao, mlat, tisb_...): Cross-check with online counts only planes
+                // that broadcast their own position, the ones a receiver can hear by itself.
+                'src' => $text('type'),
                 // How old its position is, in seconds (for Predictive tracking): 0 when the feed doesn't say.
                 'ageSec' => min(60.0, max(0.0, (float) (is_numeric($p['seen_pos'] ?? null) ? $p['seen_pos']
                     : (is_numeric($p['seen'] ?? null) ? $p['seen'] : 0)))),

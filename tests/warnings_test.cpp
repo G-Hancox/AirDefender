@@ -137,6 +137,33 @@ int main() {
               && !adAircraftReason("feed-down") && !adAircraftReason("emergency") && !adAircraftReason("test") && !adAircraftReason("clear"));
     }
     {
+        // Your receiver missing planes (Cross-check with online).
+        AdWarnings w; AdWarnInput in = ok(1000);
+        in.xcStatus = "many";
+        CHECK("receiver missing many: warns, saying the online service fills in", has(w.update(in), AdWarnings::xcMany()));
+        in.xcStatus = "some";
+        CHECK("missing some: no warning by default", w.update(in).empty());
+        in.warnMissingSome = true;
+        CHECK("missing some, with Missing some ticked: warns", has(w.update(in), AdWarnings::xcSome()));
+        in.xcStatus = "many"; in.warnMissingMany = false;
+        CHECK("missing many with only Missing some ticked: none", w.update(in).empty());
+        in.warnMissingMany = true;
+        in.xcStatus = "good";
+        CHECK("catching nearly all: none", w.update(in).empty());
+        in.xcStatus = "many"; in.warnMissing = false;
+        CHECK("unticked: none", w.update(in).empty());
+        in.warnMissing = true; in.feedError = true;
+        CHECK("no flight data at all: that warning only (not missing planes)", !has(w.update(in), AdWarnings::xcMany()));
+        in.feedError = false; in.checking = false;
+        CHECK("not checking: none", !has(w.update(in), AdWarnings::xcMany()));
+        std::istringstream pk("warnMissing = \"1\"\nwarnMissingMany = \"0\"\nwarnMissingSome = \"1\"\n");
+        AdWarnSettings s = adParseSettings(pk);
+        CHECK("settings: the missing-planes tick and its two choices", s.warnMissing && !s.warnMissingMany && s.warnMissingSome);
+        std::istringstream pk2("");
+        AdWarnSettings s2 = adParseSettings(pk2);
+        CHECK("settings: by default on, for missing many only", s2.warnMissing && s2.warnMissingMany && !s2.warnMissingSome);
+    }
+    {
         // Picking: only the wanted ones show, but a feed problem keeps counting while unwanted.
         AdWarnings w; AdWarnInput in = ok(1000); in.feedError = true; in.warnFeed = false;
         w.update(in); in.now = 1200; in.stateTime = 1195;

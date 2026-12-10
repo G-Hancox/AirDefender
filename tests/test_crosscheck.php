@@ -1,0 +1,103 @@
+<?php
+/*
+ * Air Defender - Copyright (C) 2026 G Hancox. Licensed under the GNU GPL v2; see LICENSE.
+ *
+ * Cross-check with online: your receiver's planes against the online service's near you; what counts (near, in the
+ * air, ADS-B, fresh), the 5-minute window, too few to tell, missing many and back (no flicker), filling in.
+ *   php tests/test_crosscheck.php
+ */
+require dirname(__DIR__) . '/scripts/airdefender_crosscheck.php';
+$failures = 0;
+function check($what, $ok) { global $failures; if (!$ok) $failures++; echo ($ok ? "ok:   " : "FAIL: ") . "$what\n"; }
+
+$lat = 35.0; $lon = -80.0;
+// A plane $nm north of the show.
+$pl = function ($hex, $nm, $extra = []) use ($lat, $lon) {
+    return $extra + ['lat' => $lat + $nm / 60.0, 'lon' => $lon, 'altFt' => 3000, 'onGround' => false, 'ageSec' => 1,
+        'src' => 'adsb_icao', 'info' => ['hex' => $hex]];
+};
+$many = function ($n, $prefix = 'a') use ($pl) {
+    $out = [];
+    for ($i = 0; $i < $n; $i++) { $out[] = $pl($prefix . str_pad((string) $i, 5, '0', STR_PAD_LEFT), 2 + $i * 0.3); }
+    return $out;
+};
+$t = 1800000000;
+
+$xc = new AirDefenderCrossCheck();
+check('nothing to say before the first look', $xc->summary($t) === null && $xc->due($t));
+$online = $many(15);
+$own = array_slice($online, 0, 14);
+check('14 of 15: catching nearly all', $xc->look($own, $online, $lat, $lon, 10, $t) === 'good');
+$s = $xc->summary($t);
+check('says 14 of 15, just started', $s['caught'] === 14 && $s['total'] === 15 && $s['pct'] === 93 && $s['starting']);
+check('next look in a minute', !$xc->due($t + 59) && $xc->due($t + 60));
+check('no longer "just started" after 3 minutes', !$xc->summary($t + 181)['starting']);
+
+// What counts.
+$xc = new AirDefenderCrossCheck();
+$online = $many(5);
+$online[] = $pl('far001', 15);                                  // outside the 10 NM
+$online[] = $pl('mlat01', 3, ['src' => 'mlat']);                 // placed by MLAT
+$online[] = $pl('gnd001', 3, ['onGround' => true]);              // on the ground
+$online[] = $pl('old001', 3, ['ageSec' => 45]);                  // position 45 s old
+$online[] = $pl('tisb01', 3, ['src' => 'tisb_icao']);            // TIS-B
+$online[] = $pl('unk001', 3, ['src' => null]);                   // the service doesn't say: counted
+$online[] = $pl('high01', 3, ['altFt' => 35000]);                // a jet overhead, far above the limit
+$online[] = $pl('near01', 3, ['altFt' => 5900]);                 // just above a 5,000 ft limit (within 1,000)
+$online[] = $pl('noalt1', 3, ['altFt' => null]);                 // no height
+$xc->look($many(5), $online, $lat, $lon, 10, $t, 5000.0, 0.0);
+$s = $xc->summary($t);
+check('only near, below the limit + 1,000 ft, airborne, ADS-B (or unknown), fresh planes count: 5 of 7', $s['total'] === 7 && $s['caught'] === 5);
+$xc2 = new AirDefenderCrossCheck();
+$xc2->look($many(5), [$pl('hi1', 3, ['altFt' => 6800])], $lat, $lon, 10, $t, 5000.0, 1000.0);
+check('heights above the show: 6,800 ft at a 1,000 ft show is 5,800 above: counted', $xc2->summary($t)['total'] === 1);
+$staleOwn = $many(5); $staleOwn[0]['ageSec'] = 40;
+$xc->look($staleOwn, $many(5), $lat, $lon, 10, $t + 60);
+check('your receiver\'s own position 40 s old: not caught', $xc->summary($t + 60)['caught'] === 4);
+$mixed = $many(5); foreach ($mixed as &$m) { $m['info']['hex'] = strtoupper($m['info']['hex']); } unset($m);
+$xc->look($mixed, $many(5), $lat, $lon, 10, $t + 120);
+check('matched by ICAO address, any letter case', $xc->summary($t + 120)['caught'] === 5);
+
+// Too few to tell: 2 planes, 0 caught, isn't "missing many".
+$xc = new AirDefenderCrossCheck();
+check('0 of 2 planes: too few to tell', $xc->look([], $many(2), $lat, $lon, 10, $t) === 'few');
+check('0 of 0 at 2 AM: too few to tell', $xc->look([], [], $lat, $lon, 10, $t + 60) === 'few');
+$xc = new AirDefenderCrossCheck();
+check('3 of 3 late at night: catching nearly all', $xc->look($many(3), $many(3), $lat, $lon, 10, $t + 120) === 'good');
+
+// The lamps strike: 4 of 15. Missing many, looked at every 10 s while it lasts, and no flicker on the way back.
+$xc = new AirDefenderCrossCheck();
+$t = 1800000000;
+for ($i = 0; $i < 5; $i++) { $xc->look($many(15), $many(15), $lat, $lon, 10, $t += 60); }
+check('15 of 15 for 5 minutes: good', $xc->summary($t)['status'] === 'good' && !$xc->missingMany());
+$st = '';
+for ($i = 0; $i < 5; $i++) { $st = $xc->look($many(4), $many(15), $lat, $lon, 10, $t += 60); }
+check('lamps on, 4 of 15: missing many', $st === 'many' && $xc->missingMany());
+check('while missing many: looks every 10 s (to fill in)', !$xc->due($t + 9) && $xc->due($t + 10));
+$st = $xc->look($many(9), $many(15), $lat, $lon, 10, $t += 10);
+check('one look at 9 of 15 in a window of mostly 4s: still missing many', $st === 'many');
+$t += 300;
+$st = $xc->look($many(8), $many(15), $lat, $lon, 10, $t);
+check('a window of 8 of 15 (53%): still missing many (needs 60% to clear)', $st === 'many');
+$st = $xc->look($many(15), $many(15), $lat, $lon, 10, $t += 10);
+check('lamps off, 15 of 15: back (77% over the window: missing some)', $st === 'some');
+for ($i = 0; $i < 6; $i++) { $st = $xc->look($many(15), $many(15), $lat, $lon, 10, $t += 60); }
+check('and after 5 minutes: catching nearly all', $st === 'good');
+// Missing some: 12 of 15 (80%).
+for ($i = 0; $i < 6; $i++) { $st = $xc->look($many(12), $many(15), $lat, $lon, 10, $t += 60); }
+check('12 of 15: missing some', $st === 'some' && !$xc->missingMany());
+// The service doesn't answer: try again in 10 s; nothing changes.
+$xc->skip($t);
+check('no answer from the service: try again in 10 s', $xc->due($t + 10) && !$xc->due($t + 9));
+// A change of source or limits starts it over.
+$xc->clear();
+check('cleared: nothing to say', $xc->summary($t) === null && $xc->due($t));
+
+// Filling in: your receiver's copy wins, only the missing ones are added (marked).
+$own = [['id' => 'A', 'info' => ['hex' => 'abc123']]];
+$help = [['id' => 'A-online', 'info' => ['hex' => 'ABC123']], ['id' => 'B', 'info' => ['hex' => 'def456']]];
+$m = airdefender_xc_merge($own, $help);
+check('filled in: own copy kept, the missing one added', count($m) === 2 && $m[0]['id'] === 'A' && $m[1]['id'] === 'B' && !empty($m[1]['filled']));
+
+echo $failures ? "FAILED ($failures)\n" : "All passed\n";
+exit($failures ? 1 : 0);
