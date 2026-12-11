@@ -2,6 +2,13 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.22.1 (2026-12-10)
+
+- **Cross-check with online no longer flips on a single plane.** With one plane near you, it counted that plane in
+  each minute's look as if it were several planes, so missing it for one minute read **Missing many** and the next
+  **Catching again**, back and forth (and warned each time). It now judges only with at least 3 different planes near
+  you at once; fewer is **Too few planes to tell**.
+
 ## 1.22.0 (2026-12-10)
 
 - **Cross-check with online replaces Receiver health.** Instead of reading the receiver's noise (which auto gain kept

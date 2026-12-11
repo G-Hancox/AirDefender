@@ -65,6 +65,15 @@ check('0 of 0 at 2 AM: too few to tell', $xc->look([], [], $lat, $lon, 10, $t + 
 $xc = new AirDefenderCrossCheck();
 check('3 of 3 late at night: catching nearly all', $xc->look($many(3), $many(3), $lat, $lon, 10, $t + 120) === 'good');
 
+// One plane near you over several minutes, caught some minutes and not others: too few, not missing many.
+$xc = new AirDefenderCrossCheck();
+$one = $many(1); $tt = 1800000000; $st = '';
+foreach ([true, false, true, false, false, true] as $caughtIt) { $st = $xc->look($caughtIt ? $one : [], $one, $lat, $lon, 10, $tt += 60); }
+check('one plane, missed some minutes: too few to tell (no flip to missing many)', $st === 'few' && !$xc->missingMany());
+$two = $many(2); $st = '';
+for ($i = 0; $i < 6; $i++) { $st = $xc->look([], $two, $lat, $lon, 10, $tt += 60); }
+check('two planes, both missed for 6 minutes: still too few to tell', $st === 'few');
+
 // The lamps strike: 4 of 15. Missing many, looked at every 10 s while it lasts, and no flicker on the way back.
 $xc = new AirDefenderCrossCheck();
 $t = 1800000000;

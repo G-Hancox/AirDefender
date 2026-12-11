@@ -17,7 +17,8 @@
  *   - Only planes in the air that broadcast their own position (ADS-B). The services also place some planes by
  *     comparing several receivers (MLAT), which no single receiver can do.
  *   - Positions heard in the last 30 seconds, on both sides.
- *   - Over the last 5 minutes, so one odd minute doesn't flip it. Fewer than 3 planes in that time: too few to tell.
+ *   - Over the last 5 minutes, so one odd minute doesn't flip it. Fewer than 3 different planes near you at once
+ *     (in any look in that time): too few to tell.
  *
  * Catching nearly all: 85% or more. Missing some: 50 to 84%. Missing many: under 50% (and it stays Missing many until
  * 60% or more, so it doesn't flicker). While it's missing many, the loop asks the online service every 10 s and fills
@@ -98,8 +99,10 @@ class AirDefenderCrossCheck
         }
         // Planes in the window: the most seen in one look (a plane is counted in every look it's in).
         $most = max(array_map(function ($s) { return $s[2]; }, $this->samples));
-        if ($most < AIRDEFENDER_XC_MIN_PLANES && $t < AIRDEFENDER_XC_MIN_PLANES) {
-            $this->status = $this->status === 'many' && $t > 0 && $c / $t < AIRDEFENDER_XC_MANY_CLEAR ? 'many' : 'few';
+        if ($most < AIRDEFENDER_XC_MIN_PLANES) {
+            // Fewer than 3 different planes near you at once: one plane seen over several minutes isn't several
+            // planes, and one missed minute of it isn't "missing many".
+            $this->status = 'few';
         } else {
             $share = $t > 0 ? $c / $t : 1.0;
             if ($share < AIRDEFENDER_XC_MANY || ($this->status === 'many' && $share < AIRDEFENDER_XC_MANY_CLEAR)) {
