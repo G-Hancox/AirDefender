@@ -468,7 +468,7 @@ $airdefenderPage = array(
         <div class="modal-dialog airdefender-popup">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h3 class="modal-title fs-5" id="adRxTitle">Your receiver <button type="button" class="ad-q" data-ad-tip="Once a minute, compares the planes your receiver hears near you (inside your limits, plus Predictive tracking's watch and 1,000 ft) with the backup service. Missing many: the backup fills in, and FPP warns you. Settings: Cross-check with online." aria-label="Help: Once a minute, compares the planes your receiver hears near you (inside your limits, plus Predictive tracking's watch and 1,000 ft) with the backup service. Missing many: the backup fills in, and FPP warns you. Settings: Cross-check with online."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
+                    <h3 class="modal-title fs-5" id="adRxTitle">Your receiver <button type="button" class="ad-q" data-ad-tip="Once a minute, compares the planes your receiver hears with the backup service: inside your limits (plus Predictive tracking's watch and 1,000 ft), and out to 25 NM where the further out a plane is, the higher it must be to count (about 1,000 ft per 10 NM, so hills don't count against it). Missing many: the backup fills in, and FPP warns you. Settings: Cross-check with online." aria-label="Help: Once a minute, compares the planes your receiver hears with the backup service: inside your limits (plus Predictive tracking's watch and 1,000 ft), and out to 25 NM where the further out a plane is, the higher it must be to count (about 1,000 ft per 10 NM, so hills don't count against it). Missing many: the backup fills in, and FPP warns you. Settings: Cross-check with online."><img src="images/redesign/help-icon.svg" class="icon-help" alt=""></button></h3>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -909,7 +909,7 @@ $airdefenderPage = array(
         var w = $id('adRxWord');
         w.textContent = XC_WORD[x.status] || x.status;
         w.className = 'fw-bold ' + (XC_CLASS[x.status] || '');
-        $id('adRxDetail').textContent = (x.starting ? 'Just started: ' : '') + x.caught + ' of ' + x.total + ' planes near you'
+        $id('adRxDetail').textContent = (x.starting ? 'Just started: ' : '') + x.caught + ' of ' + x.total + ' planes around you'
             + (x.service ? ', against ' + x.service + (x.filling ? ' (filling in)' : '') : '')
             + (x.pct !== null && !x.starting ? ' \u00b7 ' + x.pct + '% over 5 min' : '');
     }

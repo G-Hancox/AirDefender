@@ -10,10 +10,14 @@
  * matter (3 of 3 at 2 AM is as good as 95 of 100 in the afternoon).
  *
  * Counted fairly:
- *   - Near you only: your distance limit plus Predictive tracking's watch, and your altitude limit plus 1,000 ft
- *     (above the show). The planes that matter to the show; far-off ones behind hills aren't your receiver's job,
- *     and high jets overhead are the easiest of all to hear, so counting them would hide the planes being missed.
- *     Fewer planes to compare, so late at night it says "too few to tell" more often: honest, and little to miss.
+ *   - Inside your limits (your distance limit plus Predictive tracking's watch): up to your altitude limit plus
+ *     1,000 ft above the show. High jets right overhead are the easiest of all to hear, so counting them would hide
+ *     the planes being missed.
+ *   - Past your limits, out to 25 NM: an upside-down cone. The further out, the higher a plane must be to count,
+ *     100 ft per NM above the show (2,500 ft at 25 NM), so one low behind hills or the curve of the earth doesn't
+ *     count against your receiver. Your limits alone are a small patch of sky that rarely holds 3 planes; a
+ *     receiver drowned out (moving head lamps) misses planes out here too, and a healthy one hears far past 25 NM,
+ *     so this ring only adds planes it should catch. Filling in still only adds planes inside your limits' area.
  *   - Only planes in the air that broadcast their own position (ADS-B). The services also place some planes by
  *     comparing several receivers (MLAT), which no single receiver can do.
  *   - Positions heard in the last 30 seconds, on both sides.
@@ -36,6 +40,8 @@ const AIRDEFENDER_XC_MANY = 0.50;          // missing many under this
 const AIRDEFENDER_XC_MANY_CLEAR = 0.60;    // and until back to this
 const AIRDEFENDER_XC_STARTING_SEC = 180;   // the first few minutes: "just started"
 const AIRDEFENDER_XC_ABOVE_FT = 1000;      // counted up to this far above the altitude limit (could come down into it)
+const AIRDEFENDER_XC_RING_NM = 25;         // past your limits, planes out to here count too (the cone)
+const AIRDEFENDER_XC_CONE_FT_PER_NM = 100; // out there, at least this high above the show per NM away
 
 class AirDefenderCrossCheck
 {
@@ -58,9 +64,9 @@ class AirDefenderCrossCheck
     }
 
     /*
-     * One look: $own (your receiver's planes) against $online (the service's), within $nearNm of the show and up to
-     * $maxFt above it (heights as the services give them, above sea level: $elevationFt is the show's). Returns the
-     * status.
+     * One look: $own (your receiver's planes) against $online (the service's): within $nearNm of the show up to
+     * $maxFt (+ 1,000) above it, and past that out to 25 NM in the cone (heights as the services give them, above
+     * sea level: $elevationFt is the show's). Returns the status.
      */
     public function look(array $own, array $online, float $lat, float $lon, float $nearNm, int $now,
         float $maxFt = 1e9, float $elevationFt = 0.0): ?string
@@ -78,8 +84,9 @@ class AirDefenderCrossCheck
             $hex = strtolower((string) ($p['info']['hex'] ?? ''));
             if ($hex === '' || !isset($p['lat'], $p['lon']) || !empty($p['onGround']) || !empty($p['ground'])
                 || ($p['ageSec'] ?? 0) > AIRDEFENDER_XC_FRESH_SEC || !airdefender_xc_broadcasts($p)
-                || !is_numeric($p['altFt'] ?? null) || (float) $p['altFt'] - $elevationFt > $maxFt + AIRDEFENDER_XC_ABOVE_FT
-                || airdefender_xc_nm($lat, $lon, (float) $p['lat'], (float) $p['lon']) > $nearNm) {
+                || !is_numeric($p['altFt'] ?? null) || !airdefender_xc_counts(
+                    airdefender_xc_nm($lat, $lon, (float) $p['lat'], (float) $p['lon']),
+                    (float) $p['altFt'] - $elevationFt, $nearNm, $maxFt)) {
                 continue;
             }
             $total++;
@@ -151,6 +158,24 @@ class AirDefenderCrossCheck
     }
 }
 
+/*
+ * Does a plane $nm away and $aboveFt above the show count? Inside your limits ($nearNm): up to the altitude limit
+ * plus 1,000 ft. Past them, out to 25 NM: in the cone, at least 100 ft above the show per NM away.
+ */
+function airdefender_xc_counts(float $nm, float $aboveFt, float $nearNm, float $maxFt): bool
+{
+    if ($nm <= $nearNm) {
+        return $aboveFt <= $maxFt + AIRDEFENDER_XC_ABOVE_FT;
+    }
+    return $nm <= AIRDEFENDER_XC_RING_NM && $aboveFt >= $nm * AIRDEFENDER_XC_CONE_FT_PER_NM;
+}
+
+/* How far round the show to ask the online service for the cross-check: the ring, or more if the feed asks more. */
+function airdefender_xc_ask_nm(float $feedNm): float
+{
+    return max($feedNm, (float) AIRDEFENDER_XC_RING_NM);
+}
+
 /* Does it broadcast its own position (ADS-B), so a receiver can hear it by itself? Unknown: counted. */
 function airdefender_xc_broadcasts(array $p): bool
 {
@@ -169,10 +194,17 @@ function airdefender_xc_nm(float $lat1, float $lon1, float $lat2, float $lon2): 
 
 /*
  * Your receiver's planes, with the ones only the online service has added (each plane by its ICAO address; your
- * receiver's copy wins: it's newer). Marked 'filled'.
+ * receiver's copy wins: it's newer). Marked 'filled'. Only those within $maxNm of the show are added (the cross-check
+ * asks wider than the feed does; the rest are only for judging).
  */
-function airdefender_xc_merge(array $own, array $online): array
+function airdefender_xc_merge(array $own, array $online, float $lat = 0.0, float $lon = 0.0, float $maxNm = INF): array
 {
+    if (is_finite($maxNm)) {
+        $online = array_filter($online, function ($p) use ($lat, $lon, $maxNm) {
+            return isset($p['lat'], $p['lon'])
+                && airdefender_xc_nm($lat, $lon, (float) $p['lat'], (float) $p['lon']) <= $maxNm;
+        });
+    }
     $have = [];
     foreach ($own as $p) {
         $have[strtolower((string) ($p['info']['hex'] ?? ''))] = true;

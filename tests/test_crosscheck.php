@@ -36,7 +36,9 @@ check('no longer "just started" after 3 minutes', !$xc->summary($t + 181)['start
 // What counts.
 $xc = new AirDefenderCrossCheck();
 $online = $many(5);
-$online[] = $pl('far001', 15);                                  // outside the 10 NM
+$online[] = $pl('low015', 15, ['altFt' => 1200]);                // past the 10 NM, under the cone (1,500 ft at 15 NM)
+$online[] = $pl('cone15', 15);                                   // past the 10 NM, 3,000 ft: in the cone, counted
+$online[] = $pl('far030', 30, ['altFt' => 35000]);               // past 25 NM: never
 $online[] = $pl('mlat01', 3, ['src' => 'mlat']);                 // placed by MLAT
 $online[] = $pl('gnd001', 3, ['onGround' => true]);              // on the ground
 $online[] = $pl('old001', 3, ['ageSec' => 45]);                  // position 45 s old
@@ -47,7 +49,7 @@ $online[] = $pl('near01', 3, ['altFt' => 5900]);                 // just above a
 $online[] = $pl('noalt1', 3, ['altFt' => null]);                 // no height
 $xc->look($many(5), $online, $lat, $lon, 10, $t, 5000.0, 0.0);
 $s = $xc->summary($t);
-check('only near, below the limit + 1,000 ft, airborne, ADS-B (or unknown), fresh planes count: 5 of 7', $s['total'] === 7 && $s['caught'] === 5);
+check('near below the limit + 1,000 ft, or in the cone; airborne, ADS-B (or unknown), fresh: 5 of 8', $s['total'] === 8 && $s['caught'] === 5);
 $xc2 = new AirDefenderCrossCheck();
 $xc2->look($many(5), [$pl('hi1', 3, ['altFt' => 6800])], $lat, $lon, 10, $t, 5000.0, 1000.0);
 check('heights above the show: 6,800 ft at a 1,000 ft show is 5,800 above: counted', $xc2->summary($t)['total'] === 1);
@@ -57,6 +59,32 @@ check('your receiver\'s own position 40 s old: not caught', $xc->summary($t + 60
 $mixed = $many(5); foreach ($mixed as &$m) { $m['info']['hex'] = strtoupper($m['info']['hex']); } unset($m);
 $xc->look($mixed, $many(5), $lat, $lon, 10, $t + 120);
 check('matched by ICAO address, any letter case', $xc->summary($t + 120)['caught'] === 5);
+
+// The cone past your limits: 100 ft per NM above the show, out to 25 NM.
+check('cone: inside the limits, up to the limit + 1,000 ft', airdefender_xc_counts(5, 5900, 8, 5000) && !airdefender_xc_counts(5, 6100, 8, 5000));
+check('cone: 20 NM needs 2,000 ft', airdefender_xc_counts(20, 2000, 8, 5000) && !airdefender_xc_counts(20, 1900, 8, 5000));
+check('cone: a jet at 25 NM counts, past 25 NM nothing does', airdefender_xc_counts(25, 35000, 8, 5000) && !airdefender_xc_counts(25.5, 35000, 8, 5000));
+check('cone: limits wider than 25 NM keep their own rule', airdefender_xc_counts(30, 3000, 30, 5000));
+check('asks the service out to 25 NM, or the feed\'s radius if wider', airdefender_xc_ask_nm(10) == 25 && airdefender_xc_ask_nm(40) == 40);
+
+// The real numbers from a drowned-out evening: with the lamps off the receiver heard 86 planes, with them lit 22. A sky
+// like that within 25 NM (most of it past an 8 NM limit): lamps off it catches nearly
+// all; lit, it hears only the nearest and loudest quarter, and that has to read Missing many.
+$sky = [];
+for ($i = 0; $i < 24; $i++) {
+    $nm = 1 + $i;   // 1 to 24 NM
+    $sky[] = $pl('s' . str_pad((string) $i, 5, '0', STR_PAD_LEFT), $nm, ['altFt' => 3000 + $nm * 400]);
+}
+$xcOff = new AirDefenderCrossCheck(); $xcLit = new AirDefenderCrossCheck(); $tt = $t;
+$heard = array_slice($sky, 0, 22);   // lamps off: all but the two furthest
+$lit = array_slice($sky, 0, 6);      // lamps lit: the nearest quarter
+for ($i = 0; $i < 5; $i++) { $tt += 60; $off = $xcOff->look($heard, $sky, $lat, $lon, 8, $tt, 5000.0, 856.0); $on = $xcLit->look($lit, $sky, $lat, $lon, 8, $tt, 5000.0, 856.0); }
+check("lamps off: catching nearly all ({$xcOff->summary($tt)['pct']}%)", $off === 'good');
+check("lamps lit: missing many ({$xcLit->summary($tt)['pct']}%)", $on === 'many');
+// With only the limits (no ring) the same evening would have had nothing to judge.
+$xcOld = new AirDefenderCrossCheck();
+$inside = array_values(array_filter($sky, function ($p) use ($lat) { return ($p['lat'] - $lat) * 60 <= 8; }));
+check('the ring gives it planes to judge: ' . count($sky) . ' in the cone against ' . count($inside) . ' inside 8 NM', count($sky) > count($inside));
 
 // Too few to tell: 2 planes, 0 caught, isn't "missing many".
 $xc = new AirDefenderCrossCheck();
@@ -107,6 +135,9 @@ $own = [['id' => 'A', 'info' => ['hex' => 'abc123']]];
 $help = [['id' => 'A-online', 'info' => ['hex' => 'ABC123']], ['id' => 'B', 'info' => ['hex' => 'def456']]];
 $m = airdefender_xc_merge($own, $help);
 check('filled in: own copy kept, the missing one added', count($m) === 2 && $m[0]['id'] === 'A' && $m[1]['id'] === 'B' && !empty($m[1]['filled']));
+$help2 = [$pl('near99', 5), $pl('far099', 20)];
+$m = airdefender_xc_merge([], $help2, $lat, $lon, 11);
+check('filled in only inside the feed\'s own area: the 20 NM one is only for judging', count($m) === 1 && $m[0]['info']['hex'] === 'near99');
 
 echo $failures ? "FAILED ($failures)\n" : "All passed\n";
 exit($failures ? 1 : 0);

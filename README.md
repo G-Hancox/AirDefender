@@ -340,8 +340,11 @@ arrows), then press the lock again to save it.
     timer). The end time survives a reboot, and if it passed while the FPP was off, the heads go back to normal at
     startup. The log records the start, any change and the end.
 - **Cross-check with online** (on a Player, with your own receiver and Use a backup service ticked; on by default):
-  once a minute, the backup service's planes near you (your distance limit plus Predictive tracking's watch, your
-  altitude limit plus 1,000 ft, in the air, broadcasting their own position) against your receiver's, matched by ICAO address. **Catching nearly all** (85%+
+  once a minute, the backup service's planes against your receiver's, matched by ICAO address: inside your limits
+  (your distance limit plus Predictive tracking's watch, your altitude limit plus 1,000 ft), and out to 25 NM in an
+  upside-down cone (the further out, the higher a plane must be to count: 100 ft per NM above the show, so 2,500 ft
+  at 25 NM, and ones low behind hills don't count against you). Your limits alone rarely hold enough planes to judge;
+  filling in still only adds planes inside your limits' area. In the air and broadcasting their own position only. **Catching nearly all** (85%+
   over 5 minutes), **Missing some** (50 to 84%), **Missing many** (under half: the backup fills in the missing ones
   and FPP warns), or **Too few planes to tell**. Works from the first minute, whatever the traffic; the satellite
   dish beside the flight data line shows it (amber, red) and opens the counts. Nothing is saved.

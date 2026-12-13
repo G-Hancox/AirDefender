@@ -2,6 +2,16 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.23.0 (2026-12-12)
+
+- **Cross-check with online looks wider, so it can actually judge.** Inside your limits there are rarely 3 planes at
+  once, so most of the time it said **Too few planes to tell**. It now also counts planes out to 25 NM in an
+  upside-down cone: the further out a plane is, the higher it must be to count (100 ft per NM above the show, so
+  2,500 ft at 25 NM), so planes low behind hills or the curve of the earth don't count against your receiver. A
+  healthy receiver hears far past 25 NM, and one drowned out by moving head lamps misses planes out there too. Inside
+  your limits nothing changed, and filling in still only adds planes inside your limits' area; the online service is
+  asked out to 25 NM for the once-a-minute check.
+
 ## 1.22.1 (2026-12-10)
 
 - **Cross-check with online no longer flips on a single plane.** With one plane near you, it counted that plane in

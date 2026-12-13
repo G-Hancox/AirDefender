@@ -673,7 +673,7 @@ while (true) {
     if ($detecting && $now >= $nextFetchAt) {
         $nextFetchAt = $now + $fetchInterval;
 
-        $fetchOneRaw = function (string $template) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm): array {
+        $fetchOneRaw = function (string $template, ?float $nm = null) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm): array {
             if ($template === AIRDEFENDER_FEED_RECEIVER) {
                 $before = $receiverUrl;
                 [$got, $err] = airdefender_fetch_receiver($receiverAddress, $receiverUrl);
@@ -682,7 +682,7 @@ while (true) {
                 }
                 return [$got, $err, $receiverUrl ?? $receiverAddress];
             }
-            $u = airdefender_feed_url($template, $lat, $lon, $feedNm);
+            $u = airdefender_feed_url($template, $lat, $lon, $nm ?? $feedNm);
             // A receiver on this FPP: refuse data its decoder stopped writing.
             [$got, $err] = airdefender_is_receiver_feed($template)
                 ? airdefender_fetch_feed($u, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4)
@@ -692,12 +692,12 @@ while (true) {
         // Every miss is counted for the summary, and logged as it happens with Detailed feed logging on. A service that
         // refused (HTTP 401/403: it needs an account, or, for airplanes.live, a receiver feeding it) isn't asked again
         // for AIRDEFENDER_REFUSED_SKIP_SEC.
-        $fetchOne = function (string $template) use ($fetchOneRaw, &$feedMisses, &$refusedUntil, $debugUntil, $now): array {
+        $fetchOne = function (string $template, ?float $nm = null) use ($fetchOneRaw, &$feedMisses, &$refusedUntil, $debugUntil, $now): array {
             if (($refusedUntil[$template] ?? 0) > $now) {
                 return [null, 'ADS-B feed refused the request earlier (HTTP 403); not asked again yet', null];
             }
             $t0 = microtime(true);
-            $r = $fetchOneRaw($template);
+            $r = $fetchOneRaw($template, $nm);
             if ($r[0] === null) {
                 $label = airdefender_feed_label($template);
                 $why = airdefender_feed_reason((string) $r[1]);
@@ -855,7 +855,8 @@ while (true) {
             if ($xcOn && $xc->due($now)) {
                 $got = null;
                 foreach ($backupTemplates as $t) {
-                    [$got] = $fetchOne($t);
+                    // Out to 25 NM (the cone past your limits), not just the feed's own radius.
+                    [$got] = $fetchOne($t, airdefender_xc_ask_nm($feedNm));
                     if ($got !== null) {
                         $xcOnline = [$t, $got, $now];
                         break;
@@ -878,7 +879,7 @@ while (true) {
                 }
             }
             if ($xcOn && $xc->missingMany() && $xcOnline !== null && $now - $xcOnline[2] <= 3 * AIRDEFENDER_XC_FILL_SEC) {
-                $planes = airdefender_xc_merge($planes, $xcOnline[1]);
+                $planes = airdefender_xc_merge($planes, $xcOnline[1], (float) $lat, (float) $lon, $feedNm + 1);
             }
             $aircraftCount = count($planes);
             $planes = airdefender_above_show($planes, $elevationFt);
