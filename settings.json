@@ -303,7 +303,7 @@
         },
         "crossCheck": {
             "description": "Cross-check with online",
-            "tip": "Needs Use a backup service. Once a minute, compares the planes your receiver hears with the backup service: inside your limits (plus Predictive tracking's watch and 1,000 ft), and out to 25 NM where the further out a plane is, the higher it must be to count (about 1,000 ft per 10 NM, so hills don't count against it). If your receiver is missing many (interference such as moving head lamps, a loose cable), the backup fills in and FPP warns you. One request a minute, nothing saved.",
+            "tip": "Needs Use a backup service. Once a minute, compares the planes your receiver hears with the backup service, inside your limits and out to 25 NM (further out, a plane must be higher to count, so hills don't count against you). If your receiver is missing many (interference such as moving head lamps, a loose cable), the backup fills in and FPP warns you. One request a minute, nothing saved.",
             "type": "checkbox",
             "default": "1"
         },
