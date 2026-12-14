@@ -231,11 +231,15 @@ each aircraft's speed, direction and climb and how old its position is, whether 
 
 ### How often to check
 
-**Check every** (Flight data) is 1 to 15 seconds for **your own receiver** (on your network or on this FPP): it updates
-every second and has no limit on asking, so 1 to 3 seconds is fine (2 to 3 on an older Pi running a big show, since
-reading the receiver's list of everything it hears is the costly part). **Online services** are asked no more than
-every 5 seconds, whatever it's set to, since they limit how often they're asked; if your receiver stops answering and
-a backup service takes over, it slows to every 10 seconds (the default) until your receiver is back. The radar's status is written at most
+**Check every** (Flight data) lists each service you use (your service, and your backups if on), each with its own
+pace. **Automatic** goes as fast as that service allows: **your own receiver** every second (it updates every second
+and has no limit on asking), **adsb.fi** every 10 seconds (it allows more, but has had shaky moments), **OpenSky** every
+8 (4,000 a day is about 9 hours), **airplanes.live**, **FlyItalyADSB** and **adsb.lol with a key** every 5, and
+**adsb.lol without a key** every 30 (slow mode). Whichever is answering goes at its own pace, so a backup standing in
+for your receiver goes at the backup's, and it's back to every second as soon as your receiver answers. Set one slower
+if you like (2 to 3 seconds for your receiver on an older Pi running a big show, since reading its list of everything
+it hears is the costly part): never faster than the service allows, and no slower than 15 seconds, so a fast aircraft
+can't get too close between looks. A Check every set before 1.24 becomes the pace for your main service. The radar's status is written at most
 every 2 seconds while aircraft move about (every 10 where it can't be kept in memory), however quick the check, so a
 quick check adds no SD card wear.
 
@@ -406,7 +410,6 @@ Air Defender asks a free community ADS-B service for the aircraft near your show
 | **FlyItalyADSB** (free key) | Published: 30 a minute and 300,000 a month per key | Worldwide, started in Italy. Needs its free key (by email in seconds from [flyitalyadsb.com](https://flyitalyadsb.com/en/dati/api/)): tick **API keys** and enter it. Data from [FlyItalyADSB](https://flyitalyadsb.com) under CC BY-SA 4.0. |
 | **OpenSky** (free account) | Published: 4,000 credits a day (8,000 if you feed it); a show's area costs 1 | Best covered in Europe and North America. Needs a free account's API client: on your [OpenSky](https://opensky-network.org) Account page create one, then tick **API keys** and enter its client ID and secret. Over 11 hours checking every 10 s. Data from the OpenSky Network, for non-commercial use. |
 | **Your receiver on your network** | None | Your own ADS-B receiver on another Pi; nothing goes to the internet. See below. |
-| **Receiver on this FPP** (tar1090 / dump1090-fa) | None | A receiver running on the FPP itself (not recommended; see below). |
 
 **Compare services** (under Test connection) asks each service once from your FPP, with **Ping**, or all of them with
 **Ping all**: how long it took to answer, how far behind its positions are, and how many planes it sees around your
@@ -491,9 +494,9 @@ answered for 15 seconds, so one missed check doesn't flash them.
 | The receiver's data is N min old | Its decoder stopped, or its clock is wrong. Restart the receiver. |
 | Not on your home network | Use the receiver's local IP address (usually 192.168.x.x or 10.x.x.x). |
 
-The **Receiver on this FPP** choices read a receiver installed on the FPP itself. That works, but it isn't
-recommended: decoding takes CPU from the show, and receiver web pages usually want the port FPP's own web server
-uses.
+A receiver installed on the FPP itself isn't recommended: decoding takes CPU from the show, and the FPP's box is
+usually a noisy spot for an antenna. If you have one, pick **Your receiver on your network** and enter `localhost`
+(1.24 took out the separate Receiver on this FPP choices; one already saved is read that way by itself).
 
 ## Privacy
 
@@ -533,7 +536,7 @@ plugin-AirDefender.log**) explains every change.
 |---|---|
 | **Not running** | Restart FPPD (or reboot). If it keeps happening, the log shows why the loop stopped. |
 | **Can't check the sky** / "No answer from the ADS-B feed" | Check the FPP has internet access. Try **Test connection**, or the other service. |
-| "refused the request (HTTP 403)" or "(HTTP 429)" | The service is refusing or limiting requests. Turn on **backup**, raise **Check every**, or switch service. |
+| "refused the request (HTTP 403)" or "(HTTP 429)" | The service is refusing or limiting requests. Turn on **backup**, set a slower **Check every** for it, or switch service. |
 | "No show location" | Set the location in FPP's settings, or turn off **Use FPP's location** and enter one. |
 | Aircraft right overhead aren't counted, or the radar looks wrong | The show location is probably off. Press **Check it on a map**; see [Check your location](#check-your-location). |
 | A head's row is red: "Model not found" | The model was renamed or deleted in xLights. Pick it again; until then the last channel is still protected. |

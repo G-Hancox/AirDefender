@@ -4,6 +4,13 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## 1.24.0 (2026-12-14)
 
+- **Check every goes at each service's own pace.** It now lists each service you use (your service and your
+  backups), each **Automatic** by default: your receiver every second, adsb.fi every 10 s, OpenSky 8 s,
+  airplanes.live, FlyItalyADSB and adsb.lol with a key 5 s, adsb.lol without a key 30 s. Whichever is answering, a
+  backup too, goes at its own pace. Set any one slower if you like, never faster than it allows. A Check every you'd
+  set becomes the one for your main service.
+- **Receiver on this FPP taken out.** A receiver on the FPP itself isn't recommended; if you have one, pick Your
+  receiver on your network and enter `localhost`. One already saved keeps working, read that way by itself.
 - **Two more services: FlyItalyADSB and OpenSky.** Both worldwide and free with a key or account, for shows where
   they cover better. FlyItalyADSB: a free key by email in seconds (30 a minute, 300,000 a month). OpenSky: a free
   account's API client (4,000 a day, best in Europe and North America). Picking either says what it needs; without

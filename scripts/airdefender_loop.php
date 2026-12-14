@@ -75,22 +75,6 @@ function airdefender_state_moving_gap(): int
     return airdefender_state_write_path() === airdefender_state_disk_path() ? 10 : 2;
 }
 
-/*
- * Seconds between checks: as set (1 to 15) for a receiver on your network or on this FPP, at least 5 for an online
- * service ($template null: no answer, so at least 5 too, not hammering a receiver that's down), and at least 10 (the
- * default) while a backup service is standing in: a receiver checked every second mustn't mean a free service asked
- * every second, or even every 5, for as long as the receiver is down.
- */
-const AIRDEFENDER_BACKUP_CHECK_SEC = 10;
-function airdefender_check_seconds(int $setting, ?string $template, bool $backup = false): int
-{
-    if ($backup && $template !== null) {
-        return max(AIRDEFENDER_BACKUP_CHECK_SEC, $setting);
-    }
-    $receiver = $template !== null && ($template === AIRDEFENDER_FEED_RECEIVER || airdefender_is_receiver_feed($template));
-    return $receiver ? $setting : max(5, $setting);
-}
-
 /* The status file, in memory where possible (see airdefender_statefile.php). */
 function airdefender_write_state(array $state): void
 {
@@ -545,9 +529,6 @@ while (true) {
     $predictLines = airdefender_truthy(airdefender_setting($settings, 'predictShowLines', '1'));
     $feedNm = airdefender_feed_radius_nm($maxNm, (string) airdefender_setting($settings, 'radarShape', 'round'),
         $predictive ? $watchNm : 0.0);
-    // 1 to 15 seconds for a receiver on your network (no limit on asking it), at least 5 for an online service (they
-    // limit how often they're asked). No slower than 15: a fast aircraft could get too close between looks.
-    $fetchSetting = min(15, max(1, (int) airdefender_setting($settings, 'fetchInterval', 10)));
     $clearDelay = max(0, (int) airdefender_setting($settings, 'clearDelaySec', AIRDEFENDER_DEFAULT_CLEAR_DELAY));
     $feedDownSafe = airdefender_truthy(airdefender_setting($settings, 'feedDownSafe', '0'));
     $checkWhen = (string) airdefender_setting($settings, 'checkWhen', 'scheduled');
@@ -580,7 +561,8 @@ while (true) {
     }
     $debugWasOn = $debugOn;
     [$feedTemplate, $feedNote] = airdefender_effective_feed((string) airdefender_setting($settings, 'adsbSourceUrl', ''));
-    $receiverAddress = trim((string) ($settings['receiverAddress'] ?? ''));
+    // A Receiver on this FPP saved before 1.24 is read as your receiver at its own address.
+    $receiverAddress = airdefender_receiver_address((string) airdefender_setting($settings, 'adsbSourceUrl', ''), (string) ($settings['receiverAddress'] ?? ''));
     // API keys (ticked): each key goes only to its own service. Unticked, none is used.
     $svcKeys = airdefender_service_keys($settings);
     $lolKey = $svcKeys['lol'];
@@ -588,7 +570,9 @@ while (true) {
     $backupTemplates = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0'))
         ? airdefender_feed_backups($feedTemplate, [(string) ($settings['backupFirst'] ?? 'auto'), (string) ($settings['backupSecond'] ?? '')]) : [];
     airdefender_log_once('feed-choice', $feedNote);
-    $fetchInterval = airdefender_check_seconds($fetchSetting, $onBackup ? ($parkedOn ?? $backupTemplates[0] ?? $feedTemplate) : $feedTemplate, $onBackup);
+    // Check every: each service at its own pace (or the one set for it), so a backup standing in goes at its own.
+    $paceOverrides = airdefender_pace_overrides($settings, $feedTemplate);
+    $fetchInterval = airdefender_pace($onBackup ? ($parkedOn ?? $backupTemplates[0] ?? $feedTemplate) : $feedTemplate, $svcKeys, $paceOverrides);
     // adsb.lol without a key in use (as the service, or the backup standing in): slow mode, so its 500 last the night.
     $lolSlow = airdefender_lol_slow($onBackup ? ($parkedOn ?? $backupTemplates[0] ?? null) : $feedTemplate, $lolKey);
     if ($lolSlow) {
@@ -845,9 +829,10 @@ while (true) {
         }
         $onBackup = $planes !== null && $feedUsed !== $feedTemplate;
 
-        // The next check: as set for a receiver that answered; at least 5 s after an online service or no answer;
-        // at least 10 s while a backup stands in.
-        $fetchInterval = airdefender_check_seconds($fetchSetting, $planes !== null ? $feedUsed : null, $onBackup);
+        // The next check: at the pace of the service that answered; with no answer, at least 5 s (not hammering one
+        // that's down).
+        $fetchInterval = $planes !== null ? airdefender_pace((string) $feedUsed, $svcKeys, $paceOverrides)
+            : max(5, airdefender_pace($feedTemplate, $svcKeys, $paceOverrides));
         // adsb.lol without a key answered: slow mode (every 30 s, Predictive tracking on and watching 3 NM out).
         $lolSlow = $planes !== null && airdefender_lol_slow($feedUsed, $lolKey);
         if ($lolSlow) {

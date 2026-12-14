@@ -73,6 +73,76 @@ function airdefender_lol_count(array $used, int $now): array
     return ['day' => $day, 'n' => (($used['day'] ?? null) === $day ? (int) ($used['n'] ?? 0) : 0) + 1];
 }
 
+// "Receiver on this FPP" (tar1090 / dump1090-fa on the FPP itself) was taken out (1.24): one saved still works, as
+// Your receiver on your network reading that address (airdefender_effective_feed, airdefender_receiver_address).
+const AIRDEFENDER_FEED_LEGACY_LOCAL = ['http://localhost/tar1090/data/aircraft.json', 'http://localhost:8080/data/aircraft.json'];
+
+/* The receiver address to read: the one typed in Settings, or a saved Receiver on this FPP's own address. */
+function airdefender_receiver_address(string $savedFeed, string $address): string
+{
+    $address = trim($address);
+    return $address === '' && in_array(trim($savedFeed), AIRDEFENDER_FEED_LEGACY_LOCAL, true) ? trim($savedFeed) : $address;
+}
+
+/*
+ * How often each service is asked (Check every): its own pace, unless you set one for it. Your receiver: every second
+ * (no limit). adsb.fi: 10 s (it allows 1 a second, but has had shaky moments). airplanes.live, FlyItalyADSB, and
+ * adsb.lol with a key: 5 s. OpenSky: 8 s (4,000 a day is about 9 hours). adsb.lol without a key: 30 s (slow mode).
+ * A pace you set is kept between the service's fastest (1 s for a receiver, 5 s online, 30 s for adsb.lol without a
+ * key) and 15 s, so a fast aircraft can't get too close between looks.
+ */
+function airdefender_pace_default(string $template, array $keys): int
+{
+    if ($template === AIRDEFENDER_FEED_RECEIVER || in_array($template, AIRDEFENDER_FEED_LEGACY_LOCAL, true)) {
+        return 1;
+    }
+    switch ($template) {
+        case AIRDEFENDER_FEED_ADSBFI: return 10;
+        case AIRDEFENDER_FEED_ADSBLOL: return ($keys['lol'] ?? '') !== '' ? 5 : 30;
+        case AIRDEFENDER_FEED_OPENSKY: return 8;
+        case AIRDEFENDER_FEED_AIRPLANESLIVE:
+        case AIRDEFENDER_FEED_FLYITALY: return 5;
+    }
+    return 10;
+}
+
+/* [fastest, slowest] a pace can be set to for a service. */
+function airdefender_pace_range(string $template, array $keys): array
+{
+    if ($template === AIRDEFENDER_FEED_RECEIVER || in_array($template, AIRDEFENDER_FEED_LEGACY_LOCAL, true)) {
+        return [1, 15];
+    }
+    if ($template === AIRDEFENDER_FEED_ADSBLOL && ($keys['lol'] ?? '') === '') {
+        return [30, 30];   // slow mode: its 500 a day have to last the night
+    }
+    return [5, 15];
+}
+
+/* The pace set for each service. Settings saves them as "service:seconds,..." with each service's address
+   URL-encoded (no quotes or = in FPP's settings file). A Check every saved before 1.24 counts as your main service's. */
+function airdefender_pace_overrides(array $settings, string $main): array
+{
+    if (array_key_exists('paceOverrides', $settings)) {
+        $o = [];
+        foreach (explode(',', (string) $settings['paceOverrides']) as $part) {
+            $at = strrpos($part, ':');
+            if ($at !== false && is_numeric(substr($part, $at + 1))) {
+                $o[rawurldecode(substr($part, 0, $at))] = (int) substr($part, $at + 1);
+            }
+        }
+        return $o;
+    }
+    return isset($settings['fetchInterval']) && is_numeric($settings['fetchInterval']) ? [$main => (int) $settings['fetchInterval']] : [];
+}
+
+/* How often to ask $template: the pace set for it (kept in its range), or its own. */
+function airdefender_pace(string $template, array $keys, array $overrides): int
+{
+    [$lo, $hi] = airdefender_pace_range($template, $keys);
+    $o = $overrides[$template] ?? null;
+    return is_numeric($o) ? min($hi, max($lo, (int) $o)) : min($hi, max($lo, airdefender_pace_default($template, $keys)));
+}
+
 /* URL template => label, as offered in Settings. */
 function airdefender_feed_options(): array
 {
@@ -83,8 +153,6 @@ function airdefender_feed_options(): array
         AIRDEFENDER_FEED_FLYITALY => 'FlyItalyADSB (free key)',
         AIRDEFENDER_FEED_OPENSKY => 'OpenSky (free account)',
         AIRDEFENDER_FEED_RECEIVER => 'Your receiver on your network',
-        'http://localhost/tar1090/data/aircraft.json' => 'Receiver on this FPP (tar1090)',
-        'http://localhost:8080/data/aircraft.json' => 'Receiver on this FPP (dump1090-fa)',
     ];
 }
 
@@ -98,6 +166,9 @@ function airdefender_effective_feed(?string $saved): array
     $saved = trim((string) $saved);
     if ($saved === '') {
         return [AIRDEFENDER_DEFAULT_FEED, null];
+    }
+    if (in_array($saved, AIRDEFENDER_FEED_LEGACY_LOCAL, true)) {
+        return [AIRDEFENDER_FEED_RECEIVER, null];   // Receiver on this FPP (taken out): read as your receiver
     }
     if (!array_key_exists($saved, airdefender_feed_options())) {
         return [AIRDEFENDER_DEFAULT_FEED,

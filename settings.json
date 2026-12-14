@@ -80,7 +80,6 @@
                 "feedFallback",
                 "crossCheck",
                 "feedDownSafe",
-                "fetchInterval",
                 "apiKeys",
                 "adsbLolKey",
                 "flyItalyKey",
@@ -223,15 +222,6 @@
             "default": "30",
             "suffix": "s"
         },
-        "fetchInterval": {
-            "description": "Check every",
-            "tip": "How often to ask for aircraft while checking. <b>Your receiver on your network</b> (or on this FPP): 1 to 15 seconds; it updates every second and has no limit on asking, so 1 to 3 s is fine (on an older Pi running a big show, 2 to 3 s). <b>An online service</b>: 5 to 15 seconds (anything lower is asked every 5 s, since they limit how often they're asked); every 10 s is about 1,800 requests in a 5-hour show night. No slower than 15 s, so a fast aircraft can't get too close between looks.",
-            "type": "number",
-            "min": 1,
-            "max": 15,
-            "default": "10",
-            "suffix": "s"
-        },
         "predictiveTracking": {
             "description": "Enable predictive tracking",
             "tip": "Off by default. Watches aircraft heading towards your limits, from their speed, direction and climb and how old their position is, and closes the heads early for one that will be inside before Air Defender's next look (flight data is a little behind: an online service often 5 to 15 seconds, your own receiver about a second). <b>Can make closing more accurate</b>, especially with an online service, <b>but may give short closures</b> for aircraft that pass close by or turn away. Never opens the heads early: the all clear works as before. Only aircraft moving 40 knots or more.",
@@ -271,14 +261,6 @@
             "children": {
                 "receiver": [
                     "receiverAddress",
-                    "feedFallback",
-                    "crossCheck"
-                ],
-                "http://localhost/tar1090/data/aircraft.json": [
-                    "feedFallback",
-                    "crossCheck"
-                ],
-                "http://localhost:8080/data/aircraft.json": [
                     "feedFallback",
                     "crossCheck"
                 ],

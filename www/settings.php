@@ -71,6 +71,11 @@ if (airdefender_page_setting('nodeRole') === '') {
     $pluginSettings['nodeRole'] = $airdefenderFppRole;
 }
 $airdefenderIsRemote = airdefender_page_setting('nodeRole') === 'remote';
+// A Receiver on this FPP saved before 1.24 (since taken out) shows as Your receiver on your network, at its address.
+if (in_array(airdefender_page_setting('adsbSourceUrl'), AIRDEFENDER_FEED_LEGACY_LOCAL, true)) {
+    $pluginSettings['receiverAddress'] = airdefender_receiver_address(airdefender_page_setting('adsbSourceUrl'), airdefender_page_setting('receiverAddress'));
+    $pluginSettings['adsbSourceUrl'] = AIRDEFENDER_FEED_RECEIVER;
+}
 
 // The services, as FPP's select helper takes them: label => value.
 $airdefenderFeedOptions = array_flip(airdefender_feed_options());
@@ -125,6 +130,21 @@ $airdefenderMapRow = airdefender_row('adMapRow', '', "<span class='form-text' id
 $airdefenderElevRow = airdefender_row('adElevRow', '',
         "<button type='button' class='buttons' id='adElevLookup'>Look it up</button> "
         . "<span class='form-text' id='adElevHelp'>Asks Open-Meteo (Copernicus elevation data) for the ground's height at the show's location.</span>");
+
+// Check every: a pace for each service in use (filled in by the page's script from AD_PACE).
+$airdefenderPace = array();
+foreach (airdefender_feed_options() as $tpl => $label) {
+    $airdefenderPace[$tpl] = array('name' => preg_replace('/ \([^)]*\)$/', '', $label),
+        'def' => airdefender_pace_default($tpl, array('lol' => '')), 'range' => airdefender_pace_range($tpl, array('lol' => '')),
+        'defKey' => airdefender_pace_default($tpl, array('lol' => 'k')), 'rangeKey' => airdefender_pace_range($tpl, array('lol' => 'k')));
+}
+$airdefenderPaceRow = airdefender_row('adPaceRow', 'Check every',
+    "<div class='d-flex align-items-start gap-2'><div id='adPaceList' class='d-flex flex-column gap-1'></div>"
+    . "<span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='" . htmlentities(
+        'How often each service you use is asked. Automatic goes as fast as it allows: your receiver every second, '
+        . 'adsb.fi every 10 s, OpenSky 8 s, the others 5 s (adsb.lol without a key: 30 s). Whichever is answering, a backup '
+        . 'too, goes at its own pace. Set one slower if you like (an older Pi, say): never faster than it allows, no slower than 15 s.')
+    . "'><img src='images/redesign/help-icon.svg' class='icon-help' alt='Check every help icon'></span></div>");
 
 $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
     "<div class='d-flex flex-wrap align-items-center gap-2'><button type='button' class='buttons' id='adFeedTest'>Test connection</button>"
@@ -414,7 +434,7 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-feed" role="tabpanel" aria-labelledby="ad-feed-tab">
-            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'apiKeys', 'adsbLolKey', 'flyItalyKey', 'openSkyClientId', 'openSkyClientSecret', 'fetchInterval', 'feedFallback', 'backupFirst', 'backupSecond', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
+            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'apiKeys', 'adsbLolKey', 'flyItalyKey', 'openSkyClientId', 'openSkyClientSecret', $airdefenderPaceRow, 'feedFallback', 'backupFirst', 'backupSecond', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
@@ -678,6 +698,8 @@ HTML
 
 <style>
     /* Choices that drop down under their tick (FPP shows them when it's ticked): set in from the parent. */
+    /* Check every: the services' names lined up beside their paces (above them on a phone). */
+    @media (min-width: 576px) { #adPaceList label { width: 13rem; } }
     /* Compare services: on a phone the result goes on its own line under the name and Ping. */
     @media (max-width: 575.98px) { .ad-cmp .ad-cmp-name { flex: 1 1 0; min-width: 0; } .ad-cmp .ad-cmp-out { order: 3; flex-basis: 100%; } }
     #warnMissingManyRow .description, #warnMissingSomeRow .description, #adsbLolKeyRow .description, #flyItalyKeyRow .description,
@@ -1075,6 +1097,82 @@ HTML
         }).catch(function (e) { out.className = 'text-danger'; out.textContent = e.message; })
           .then(function () { btn.disabled = false; });
     });
+
+    /* ---------- Check every: a pace for each service in use ---------- */
+    (function () {
+        var list = $id('adPaceList');
+        if (!list) { return; }
+        var PACE = <?php echo json_encode($airdefenderPace, JSON_UNESCAPED_SLASHES); ?>;
+        var FI = 'https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}', LOL = 'https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}';
+        function overrides() {
+            var o = {}, has = typeof pluginSettings !== 'undefined' && pluginSettings.paceOverrides !== undefined;
+            var saved = has ? String(pluginSettings.paceOverrides) : '';
+            if (has) {   // "service:seconds,..." with each service's address URL-encoded
+                saved.split(',').forEach(function (part) {
+                    var at = part.lastIndexOf(':');
+                    if (at > 0 && /^\d+$/.test(part.slice(at + 1))) { o[decodeURIComponent(part.slice(0, at))] = parseInt(part.slice(at + 1), 10); }
+                });
+                return o;
+            }
+            var old = setting('fetchInterval', '');   // a Check every saved before 1.24: the main service's
+            if (old !== '' && $id('adsbSourceUrl')) { o[$id('adsbSourceUrl').value] = parseInt(old, 10); }
+            return o;
+        }
+        function lolKeyed() { return !!($id('apiKeys') && $id('apiKeys').checked && $id('adsbLolKey') && $id('adsbLolKey').value.trim()); }
+        // The services in use, as the loop works them out: the main one, then the backups (if on).
+        function inUse() {
+            var main = $id('adsbSourceUrl').value, out = [[main, 'your service']];
+            if ($id('feedFallback') && $id('feedFallback').checked && $id('feedFallbackRow') && $id('feedFallbackRow').style.display !== 'none') {
+                var f = $id('backupFirst') ? $id('backupFirst').value : 'auto', s = $id('backupSecond') ? $id('backupSecond').value : '';
+                var b = !f || f === 'auto' ? (main === FI ? [LOL] : main === LOL ? [FI] : [FI, LOL]) : [f, s];
+                var names = ['first backup', 'second backup'], n = 0;
+                b.forEach(function (t) {
+                    if (t && t !== main && PACE[t] && t !== 'receiver' && !out.some(function (x) { return x[0] === t; })) { out.push([t, names[n++] || 'backup']); }
+                });
+            }
+            return out;
+        }
+        function render() {
+            var o = overrides();
+            list.textContent = '';
+            inUse().forEach(function (u) {
+                var p = PACE[u[0]];
+                if (!p) { return; }
+                var keyed = u[0] === LOL && lolKeyed(), def = keyed ? p.defKey : p.def, r = keyed ? p.rangeKey : p.range;
+                var row = document.createElement('div'), lab = document.createElement('label'), sel = document.createElement('select');
+                row.className = 'd-flex flex-wrap align-items-center column-gap-2';
+                lab.textContent = p.name + ' (' + u[1] + ')';
+                lab.className = 'text-body-secondary';
+                sel.className = 'form-select';
+                sel.style.width = '14rem';
+                var auto = document.createElement('option');
+                auto.value = ''; auto.textContent = 'Automatic (' + def + ' s' + (r[0] === r[1] && r[0] === 30 ? ', no key' : '') + ')';
+                sel.appendChild(auto);
+                for (var sec = r[0]; sec <= r[1]; sec++) {
+                    if (r[0] === r[1]) { break; }   // a fixed pace (adsb.lol without a key): Automatic only
+                    var op = document.createElement('option');
+                    op.value = String(sec); op.textContent = sec + ' s';
+                    sel.appendChild(op);
+                }
+                var cur = o[u[0]];
+                sel.value = cur !== undefined && cur !== null && sel.querySelector('option[value="' + cur + '"]') ? String(cur) : '';
+                sel.disabled = r[0] === r[1];
+                sel.addEventListener('change', function () {
+                    var all = overrides();
+                    if (sel.value === '') { delete all[u[0]]; } else { all[u[0]] = parseInt(sel.value, 10); }
+                    save('paceOverrides', Object.keys(all).map(function (k) { return encodeURIComponent(k) + ':' + all[k]; }).join(','), 'Check every');
+                });
+                lab.htmlFor = sel.id = 'adPace' + list.children.length;
+                row.appendChild(lab); row.appendChild(sel);
+                list.appendChild(row);
+            });
+        }
+        ['adsbSourceUrl', 'feedFallback', 'backupFirst', 'backupSecond', 'apiKeys'].forEach(function (id) {
+            if ($id(id)) { $id(id).addEventListener('change', function () { setTimeout(render, 0); }); }
+        });
+        if ($id('adsbLolKey')) { $id('adsbLolKey').addEventListener('change', function () { setTimeout(render, 0); }); }
+        render();
+    })();
 
     /* ---------- Compare services: ping each once ---------- */
     (function () {
@@ -1499,21 +1597,6 @@ HTML
             if (c !== v) {
                 f.value = c;
                 if (typeof window.distanceNMChanged === 'function') { window.distanceNMChanged(); }   // FPP's helper saves it
-            }
-        }
-        f.addEventListener('change', clamp);
-        clamp();
-    })();
-    // Check every is 1 to 15 seconds (an online service is asked no more than every 5: the loop sees to that): put a
-    // number typed outside that back in range and save it.
-    (function () {
-        var f = $id('fetchInterval');
-        if (!f) { return; }
-        function clamp() {
-            var v = parseInt(f.value, 10), c = Math.min(15, Math.max(1, isNaN(v) ? 10 : v));
-            if (String(c) !== f.value) {
-                f.value = c;
-                if (typeof window.fetchIntervalChanged === 'function') { window.fetchIntervalChanged(); }   // FPP's helper saves it
             }
         }
         f.addEventListener('change', clamp);

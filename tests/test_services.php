@@ -50,5 +50,27 @@ check('OpenSky: metres to feet (geometric preferred), m/s to knots, ADS-B marked
     abs($planes[0]['altFt'] - 3100) < 2 && $planes[0]['info']['gs'] === 200 && $planes[0]['src'] === 'adsb_icao' && $planes[0]['id'] === 'DAL123'
     && abs($planes[0]['ageSec'] - 3) < 0.01 && abs($planes[0]['track'] - 270) < 0.01);
 check('OpenSky: on the ground, MLAT', $planes[1]['onGround'] && $planes[1]['src'] === 'mlat');
+// Check every: each service's own pace, or the one set for it (kept in its range).
+$nk = ['lol' => ''];
+check('Automatic paces: receiver 1, adsb.fi 10, OpenSky 8, FlyItalyADSB 5, airplanes.live 5, adsb.lol 30 / 5 with a key',
+    airdefender_pace(AIRDEFENDER_FEED_RECEIVER, $nk, []) === 1 && airdefender_pace(AIRDEFENDER_FEED_ADSBFI, $nk, []) === 10
+    && airdefender_pace(AIRDEFENDER_FEED_OPENSKY, $nk, []) === 8 && airdefender_pace(AIRDEFENDER_FEED_FLYITALY, $nk, []) === 5
+    && airdefender_pace(AIRDEFENDER_FEED_AIRPLANESLIVE, $nk, []) === 5 && airdefender_pace(AIRDEFENDER_FEED_ADSBLOL, $nk, []) === 30
+    && airdefender_pace(AIRDEFENDER_FEED_ADSBLOL, ['lol' => 'k'], []) === 5);
+check('a pace set is used', airdefender_pace(AIRDEFENDER_FEED_ADSBFI, $nk, [AIRDEFENDER_FEED_ADSBFI => 7]) === 7);
+check('never faster than allowed (online 5 s)', airdefender_pace(AIRDEFENDER_FEED_ADSBFI, $nk, [AIRDEFENDER_FEED_ADSBFI => 1]) === 5);
+check('never slower than 15 s', airdefender_pace(AIRDEFENDER_FEED_RECEIVER, $nk, [AIRDEFENDER_FEED_RECEIVER => 60]) === 15);
+check('adsb.lol without a key stays at 30 s whatever is set', airdefender_pace(AIRDEFENDER_FEED_ADSBLOL, $nk, [AIRDEFENDER_FEED_ADSBLOL => 5]) === 30);
+check('a Check every saved before 1.24 is the main service\'s', airdefender_pace_overrides(['fetchInterval' => '3'], AIRDEFENDER_FEED_RECEIVER) === [AIRDEFENDER_FEED_RECEIVER => 3]);
+check('paces saved since win over it', airdefender_pace_overrides(['fetchInterval' => '3', 'paceOverrides' => 'receiver:2,' . rawurlencode(AIRDEFENDER_FEED_OPENSKY) . ':12'], AIRDEFENDER_FEED_RECEIVER)
+    === ['receiver' => 2, AIRDEFENDER_FEED_OPENSKY => 12]);
+check('cleared to Automatic everywhere: an empty list, not the old Check every', airdefender_pace_overrides(['fetchInterval' => '3', 'paceOverrides' => ''], AIRDEFENDER_FEED_RECEIVER) === []);
+check('nothing saved: all Automatic', airdefender_pace_overrides([], AIRDEFENDER_FEED_ADSBFI) === []);
+
+// Receiver on this FPP (taken out): read as your receiver at its own address.
+check('a saved Receiver on this FPP is read as Your receiver', airdefender_effective_feed('http://localhost:8080/data/aircraft.json') === [AIRDEFENDER_FEED_RECEIVER, null]);
+check('at its own address, if none was typed', airdefender_receiver_address('http://localhost/tar1090/data/aircraft.json', '') === 'http://localhost/tar1090/data/aircraft.json');
+check('a typed address wins', airdefender_receiver_address('http://localhost/tar1090/data/aircraft.json', '192.168.1.5') === '192.168.1.5');
+check('no longer offered in the picker', !array_key_exists('http://localhost:8080/data/aircraft.json', airdefender_feed_options()));
 echo $failures ? "$failures FAILED\n" : "All passed\n";
 exit($failures ? 1 : 0);
