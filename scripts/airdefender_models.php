@@ -155,7 +155,7 @@ function airdefender_resolve_head(array $settings, int $n, ?array $models, ?int 
 }
 
 /*
- * Close with (Settings, Moving heads): 'shutter' (default), 'dimmer', or 'both'. The loop sets it each second; the
+ * Close with (Settings, Moving heads): 'shutter' (default) or 'dimmer'. The loop sets it each second; the
  * Heads page and DeadZones aiming ask it so they don't fight the dimmer while plane safety holds it.
  */
 function airdefender_close_with(?array $settings = null): string
@@ -163,7 +163,7 @@ function airdefender_close_with(?array $settings = null): string
     static $current = null;
     if ($settings !== null) {
         $v = strtolower(trim((string) ($settings['closeWith'] ?? 'shutter')));
-        $current = in_array($v, ['shutter', 'dimmer', 'both'], true) ? $v : 'shutter';
+        $current = $v === 'dimmer' ? 'dimmer' : 'shutter';
     } elseif ($current === null) {
         return function_exists('airdefender_load_settings') ? airdefender_close_with(airdefender_load_settings()) : 'shutter';
     }
@@ -172,7 +172,7 @@ function airdefender_close_with(?array $settings = null): string
 
 /*
  * The channels plane safety holds for the enabled heads, channel => [value, name], by Close with: the shutter at its
- * closed value, the dimmer at 0, or both. A head with no dimmer channel set falls back to its shutter (and is named in
+ * closed value, or the dimmer at 0. A head with no dimmer channel set falls back to its shutter (and is named in
  * $noDimmer, for the log).
  */
 function airdefender_close_channels(array $resolved, string $closeWith, array &$noDimmer = []): array
@@ -183,15 +183,14 @@ function airdefender_close_channels(array $resolved, string $closeWith, array &$
         if (!$h['enabled'] || $h['channel'] === null) {
             continue;
         }
-        $dimmer = $closeWith !== 'shutter' ? ($h['dimmer'] ?? null) : null;
-        if ($closeWith !== 'shutter' && $dimmer === null) {
+        $dimmer = $closeWith === 'dimmer' ? ($h['dimmer'] ?? null) : null;
+        if ($closeWith === 'dimmer' && $dimmer === null) {
             $noDimmer[] = $h['label'];
-        }
-        if ($closeWith !== 'dimmer' || $dimmer === null) {
-            $out[$h['channel']] = [$h['closed'], $h['label']];
         }
         if ($dimmer !== null) {
             $out[$dimmer] = [0, $h['label'] . ' dimmer'];
+        } else {
+            $out[$h['channel']] = [$h['closed'], $h['label']];
         }
     }
     ksort($out);

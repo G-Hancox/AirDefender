@@ -177,8 +177,8 @@ if (!function_exists('airdefender_aim_file')) {
     {
         $out = new AirDefenderAimOutputs();
         $ok = $out->set((int) $h['pan'], (int) $a['pan']) && $out->set((int) $h['tilt'], (int) $a['tilt']);
-        // The dimmer: not while plane safety holds it (Close with: dimmer, or shutter and dimmer).
-        if (!empty($h['dimmer']) && !(airdefender_aim_safety_on() && airdefender_close_with() !== 'shutter')) {
+        // The dimmer: not while plane safety holds it (Close with: dimmer).
+        if (!empty($h['dimmer']) && !(airdefender_aim_safety_on() && airdefender_close_with() === 'dimmer')) {
             $ok = $ok && $out->set((int) $h['dimmer'], !empty($a['beam']) ? (int) $a['level'] : 0);
         }
         if (!airdefender_aim_safety_on()) {

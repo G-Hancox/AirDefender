@@ -2,7 +2,7 @@
 /*
  * Air Defender - Copyright (C) 2026 G Hancox. Licensed under the GNU GPL v2; see LICENSE.
  *
- * Close with: the shutter, the dimmer, or both, for each enabled head; a head with no dimmer channel uses its shutter.
+ * Close with: the shutter or the dimmer, for each enabled head; a head with no dimmer channel uses its shutter.
  * No FPP needed:
  *   php tests/test_close_with.php
  */
@@ -28,12 +28,10 @@ check('Shutter: just the shutters, at their closed values', $c === [1007 => [0, 
 $c = airdefender_close_channels($r, 'dimmer', $nd);
 check('Dimmer: dimmers at 0; Right has none so its shutter', $c === [1006 => [0, 'Left dimmer'], 2007 => [10, 'Right'], 3004 => [0, 'Manual dimmer']]);
 check('and Right is named for the log', $nd === ['Right']);
-$c = airdefender_close_channels($r, 'both', $nd);
-check('Shutter and dimmer: both where there is a dimmer', $c === [1006 => [0, 'Left dimmer'], 1007 => [0, 'Left'], 2007 => [10, 'Right'],
-    3004 => [0, 'Manual dimmer'], 3005 => [0, 'Manual']] && $nd === ['Right']);
+$c = airdefender_close_channels($r, 'dimmer', $nd);
 check('a head switched off is never closed', !isset($c[4003]) && !isset($c[4005]));
 check('Close with read from settings, anything odd is Shutter', airdefender_close_with(['closeWith' => 'dimmer']) === 'dimmer'
-    && airdefender_close_with(['closeWith' => 'lamp']) === 'shutter' && airdefender_close_with([]) === 'shutter');
+    && airdefender_close_with(['closeWith' => 'both']) === 'shutter' && airdefender_close_with([]) === 'shutter');
 // A model that's gone: the shutter's last known channel is still held; no dimmer (its start isn't known).
 $r2 = airdefender_resolve_heads(['head1Enabled' => '1', 'head1Model' => 'Gone', 'head1Offset' => '7', 'head1DimmerCh' => '6', 'head1Channel' => '1007'], $models);
 $c = airdefender_close_channels($r2, 'dimmer', $nd);

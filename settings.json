@@ -498,12 +498,11 @@
         },
         "closeWith": {
             "description": "Close with",
-            "tip": "What Air Defender closes on each head while a plane is near (and for Emergency close): the shutter, the dimmer (to 0), or both. The same result either way; pick the one you'd rather wear, or both to be extra sure. A head with no Dimmer ch. set uses its shutter. DeadZones always uses the shutter.",
+            "tip": "What Air Defender closes on each head while a plane is near (and for Emergency close): the shutter, or the dimmer (to 0). The same result either way; pick the one you'd rather wear. A head with no Dimmer ch. set uses its shutter. DeadZones always uses the shutter.",
             "type": "select",
             "options": {
                 "Shutter": "shutter",
-                "Dimmer": "dimmer",
-                "Shutter and dimmer": "both"
+                "Dimmer": "dimmer"
             },
             "default": "shutter"
         }

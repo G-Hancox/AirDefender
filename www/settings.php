@@ -940,10 +940,10 @@ HTML
             toast(name + ' removed.');
         });
     });
-    // Dimmer ch. (shown with Close with: dimmer, or shutter and dimmer): the same setting as DeadZones' Dimmer ch., kept in step.
+    // Dimmer ch. (shown with Close with: dimmer): the same setting as DeadZones' Dimmer ch., kept in step.
     function dimmerColumn() {
         var cw = $id('closeWith');
-        $id('adHeads').classList.toggle('ad-dim-on', !!cw && cw.value !== 'shutter');
+        $id('adHeads').classList.toggle('ad-dim-on', !!cw && cw.value === 'dimmer');
     }
     if ($id('closeWith')) { $id('closeWith').addEventListener('change', function () { setTimeout(dimmerColumn, 0); }); }
     dimmerColumn();

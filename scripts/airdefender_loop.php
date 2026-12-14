@@ -601,15 +601,14 @@ while (true) {
         }
         airdefender_log_once("head{$n}", $h['enabled'] && $h['message'] !== '' ? $h['message'] . '.' : null);
     }
-    // Close with: the shutter, the dimmer, or both (a head with no dimmer channel uses its shutter).
+    // Close with: the shutter or the dimmer (a head with no dimmer channel uses its shutter).
     $closeWith = airdefender_close_with($settings);
     $noDimmer = [];
     foreach (airdefender_close_channels($resolved, $closeWith, $noDimmer) as $ch => [$value, $name]) {
         $heads[$ch] = $value;
         $headNames[$ch] = $name;
     }
-    airdefender_log_once('noDimmer', $noDimmer ? 'Close with is set to ' . ($closeWith === 'both' ? 'shutter and dimmer' : 'dimmer')
-        . ', but ' . implode(', ', $noDimmer) . ' ha' . (count($noDimmer) === 1 ? 's' : 've') . ' no dimmer channel set'
+    airdefender_log_once('noDimmer', $noDimmer ? 'Close with is set to dimmer, but ' . implode(', ', $noDimmer) . ' ha' . (count($noDimmer) === 1 ? 's' : 've') . ' no dimmer channel set'
         . ' (Moving heads, Dimmer ch.), so ' . (count($noDimmer) === 1 ? 'its shutter is' : 'their shutters are') . ' closed instead.' : null);
     $headsOn = count(array_filter($resolved, function ($h) { return $h['enabled'] && $h['channel'] !== null; }));
     // DeadZones: keep the compiled part's file matching the settings (written only when something changes).
@@ -1180,7 +1179,7 @@ while (true) {
             $list[] = "{$headNames[$ch]} (ch {$ch})";
         }
         airdefender_event("SAFETY ON ({$what}). Closing " . $headsOn . " head(s)"
-            . ($closeWith === 'shutter' ? '' : ($closeWith === 'dimmer' ? ' (dimmer)' : ' (shutter and dimmer)')) . ": "
+            . ($closeWith === 'dimmer' ? ' (dimmer)' : '') . ": "
             . ($list ? implode(', ', $list) : 'none configured'));
     } elseif (!$safe && $safetyLogged) {
         $safetyLogged = false;

@@ -4,13 +4,13 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## 1.25.0 (2026-12-14)
 
-- **Close with: shutter, dimmer, or both.** A new choice on the Moving heads tab for what Air Defender closes while a
-  plane is near (and for Emergency close and Test): the **shutter** (as before, the default), the **dimmer** (held at
-  0), or **shutter and dimmer**. The beam goes dark either way, so pick the one you'd rather wear: if your sequences
-  already open and close one all night, close with the other. Picking the dimmer shows a **Dimmer ch.** column (the
-  same setting as DeadZones' Dimmer ch., kept in step); a head without one uses its shutter, and the log says so. The
-  Heads page and DeadZones aiming leave the dimmer alone while plane safety holds it. DeadZones itself still uses the
-  shutter. The log now says how many heads it closed, and with what.
+- **Close with: shutter or dimmer.** A new choice on the Moving heads tab for what Air Defender closes while a plane
+  is near (and for Emergency close and Test): the **shutter** (as before, the default) or the **dimmer** (held at 0).
+  The beam goes dark either way, so pick the one you'd rather wear: if your sequences already open and close one all
+  night, close with the other. Picking the dimmer shows a **Dimmer ch.** column (the same setting as DeadZones'
+  Dimmer ch., kept in step); a head without one uses its shutter, and the log says so. The Heads page and DeadZones
+  aiming leave the dimmer alone while plane safety holds it. DeadZones itself still uses the shutter. The log now says
+  how many heads it closed, and with what.
 
 ## 1.24.0 (2026-12-14)
 
