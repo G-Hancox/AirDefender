@@ -26,6 +26,7 @@
 require_once(__DIR__ . '/airdefender_statefile.php');
 require_once(__DIR__ . '/airdefender_controller.php');
 require_once(__DIR__ . '/airdefender_deadzones.php');
+require_once(__DIR__ . '/airdefender_models.php');   // airdefender_close_with
 
 if (!function_exists('airdefender_aim_file')) {
 
@@ -176,7 +177,8 @@ if (!function_exists('airdefender_aim_file')) {
     {
         $out = new AirDefenderAimOutputs();
         $ok = $out->set((int) $h['pan'], (int) $a['pan']) && $out->set((int) $h['tilt'], (int) $a['tilt']);
-        if (!empty($h['dimmer'])) {
+        // The dimmer: not while plane safety holds it (Close with: dimmer, or shutter and dimmer).
+        if (!empty($h['dimmer']) && !(airdefender_aim_safety_on() && airdefender_close_with() !== 'shutter')) {
             $ok = $ok && $out->set((int) $h['dimmer'], !empty($a['beam']) ? (int) $a['level'] : 0);
         }
         if (!airdefender_aim_safety_on()) {

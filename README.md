@@ -22,6 +22,11 @@ For FPP 10 and later. What's new in each version: [CHANGELOG.md](CHANGELOG.md).
   channel is held at its closed value** using an FPP channel overlay. FPP writes that value on every output frame,
   over whatever the sequence is doing, so it reaches the fixture however the channel is output: a Kulp's DMX port,
   a pixel cape, or E1.31/DDP to a Falcon or another controller.
+- **Close with** (Moving heads) picks what's held: the **shutter** (the default), the **dimmer** (held at 0), or
+  **shutter and dimmer**. The beam goes dark either way; pick the one you'd rather wear (if your sequences already
+  open and close one all night, close the other), or both to be extra sure. For the dimmer, enter each head's
+  **Dimmer ch.** (its channel in the fixture's DMX chart; the column shows once Close with uses the dimmer). A head with
+  no Dimmer ch. uses its shutter, and the log says so. DeadZones always uses the shutter.
 - When the aircraft leaves, the heads stay closed for a short **hold** (30 seconds by default) so a plane on the edge
   of the area doesn't flash them on and off. Then the overlay is removed and **the sequence controls the shutter
   again**. Air Defender never forces a shutter open.
@@ -122,7 +127,7 @@ say so) and takes effect within a second; no restart is needed.
 | **General** | Enable Air Defender; **Role** (Player or Remote, starting from FPP's own mode); on a Remote, the Player's address and UI password. |
 | **Where & when** | The show location and its elevation, and **Check for aircraft during** (all scheduled shows, or only selected playlists) with the playlist list. |
 | **Flight data** | The service (or your own receiver's address) and, beside it, how often to check; backups in your order, each with its own pace; **Close heads if the feed is down**; **API keys**; and **Compare services** to ping each one. |
-| **Moving heads** | Up to 8 heads: name, model or manual start channel, shutter channel in the fixture, closed value. |
+| **Moving heads** | Up to 8 heads: name, model or manual start channel, shutter channel in the fixture, closed value, and (for Close with: dimmer) the dimmer channel. **Close with**: shutter, dimmer, or both. |
 | **Limits** | Distance (1 to 15 NM), altitude (ft), hold after the aircraft leaves, and Ignore areas. |
 | **Predictive tracking** | Watch aircraft heading in and close the heads early for them (see [Predictive tracking](#predictive-tracking-optional-off-by-default)). |
 | **DeadZones** | Optional: see [DeadZones](#deadzones-optional). |
