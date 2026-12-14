@@ -243,9 +243,13 @@ function airdefender_service_key_missing(string $template, array $keys): ?string
 function airdefender_opensky_token(string $id, string $secret): array
 {
     static $cache = [];
+    static $failed = [];   // a sign-in that failed: not tried again for a while (5 minutes if refused, 1 if no answer)
     $k = $id . "\n" . $secret;
     if (isset($cache[$k]) && $cache[$k][1] > time() + 60) {
         return [$cache[$k][0], null];
+    }
+    if (isset($failed[$k]) && $failed[$k][0] > time()) {
+        return [null, $failed[$k][1]];
     }
     [$status, $body, $why] = airdefender_http(AIRDEFENDER_OPENSKY_TOKEN_URL, [
         'method' => 'POST',
@@ -255,9 +259,11 @@ function airdefender_opensky_token(string $id, string $secret): array
     ]);
     $json = is_string($body) ? json_decode($body, true) : null;
     if ($status !== 200 || !is_array($json) || !is_string($json['access_token'] ?? null)) {
-        return [null, $status === 400 || $status === 401
-            ? 'OpenSky didn\'t accept the API client (check its client ID and secret)'
-            : 'OpenSky sign-in didn\'t answer (' . ($why ?? "HTTP {$status}") . ')'];
+        $refused = $status === 400 || $status === 401;
+        $why = $refused ? 'OpenSky didn\'t accept the API client (check its client ID and secret)'
+            : 'OpenSky sign-in didn\'t answer (' . ($why ?? "HTTP {$status}") . ')';
+        $failed = [$k => [time() + ($refused ? 300 : 60), $why]];
+        return [null, $why];
     }
     $cache = [$k => [$json['access_token'], time() + (int) ($json['expires_in'] ?? 1800)]];
     return [$json['access_token'], null];

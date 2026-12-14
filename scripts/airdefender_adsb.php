@@ -4,7 +4,7 @@
  * Licensed under the GNU GPL v2; see LICENSE.
  *
  * Asking an ADS-B service for aircraft and reading its answer. Shared by the
- * detection loop and the settings page's Test connection button, so the test
+ * detection loop and the settings page's Ping (Compare services), so the test
  * does exactly what the loop does.
  */
 

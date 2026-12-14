@@ -13,7 +13,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 - **Two more services: FlyItalyADSB and OpenSky.** Both worldwide and free with a key or account, for shows where
   they cover better. FlyItalyADSB: a free key by email in seconds (30 a minute, 300,000 a month). OpenSky: a free
   account's API client (4,000 a day, best in Europe and North America). Picking either says what it needs; without
-  its key it isn't asked, and the backup takes over.
+  its key it isn't asked, and the backup takes over. If OpenSky refuses the client ID and secret, it isn't asked to
+  sign in again for 5 minutes.
 - **Pick your backups, in order.** Under Use a backup service: **First backup** and **Second backup**. Automatic (the
   default) works as before.
 - **Compare services.** At the bottom of Flight data, a small list of every service with a **Ping** button (and
