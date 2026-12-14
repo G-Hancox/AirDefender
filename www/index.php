@@ -884,7 +884,9 @@ $airdefenderPage = array(
         var f = live.feed || {};
         if (live.checking === false) { return 'standby'; }
         if (f.error) { return 'feed problem' + (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? ', last answer ' + ago(f.lastOkAgo) : ''); }
-        var label = (f.used || FEED_LABEL) + (f.onBackup ? ' (backup: ' + (f.chosen || 'your chosen service') + ' not answering)' : '');
+        var lolOut = f.lolLeft === 0 && f.chosen === 'adsb.lol';
+        var label = (f.used || FEED_LABEL) + (f.onBackup ? ' (backup: ' + (lolOut ? 'adsb.lol\u2019s 500 for today are used' : (f.chosen || 'your chosen service') + ' not answering') + ')' : '')
+            + (f.lolLeft !== null && f.lolLeft !== undefined && !lolOut && (f.used === 'adsb.lol' || f.chosen === 'adsb.lol') ? ' \u00b7 ' + f.lolLeft + ' left today' : '');
         // Detailed feed logging (Settings, Warnings & logs) is never on without it showing here.
         var dbg = f.debugUntil > 0 ? ' · detailed logging' : '';
         // Cross-check with online: words only when it's missing many (missing some just turns the dish amber).

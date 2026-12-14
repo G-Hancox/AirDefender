@@ -252,6 +252,20 @@ $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
                     </div>
                 </div>
             </div>
+            <div class="modal fade" id="adFeedWarn" tabindex="-1" aria-labelledby="adFeedWarnTitle" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered airdefender-popup">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="adFeedWarnTitle"><i class="fas fa-exclamation-triangle text-warning"></i> <span></span></h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body" id="adFeedWarnBody"></div>
+                        <div class="modal-footer">
+                            <button type="button" class="buttons btn-outline-secondary" data-bs-dismiss="modal">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div class="modal fade" id="adMhXlProblem" tabindex="-1" aria-labelledby="adMhXlProblemTitle" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered airdefender-popup">
                     <div class="modal-content">
@@ -382,7 +396,7 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-feed" role="tabpanel" aria-labelledby="ad-feed-tab">
-            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'fetchInterval', 'feedFallback', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
+            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'adsbLolKey', 'receiverAddress', 'fetchInterval', 'feedFallback', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
@@ -1366,6 +1380,39 @@ HTML
     ['adsbSourceUrl', 'feedFallback', 'crossCheck', 'warnMissing'].forEach(function (id) {
         if ($id(id)) { $id(id).addEventListener('change', updateCrossCheck); }
     });
+    // Picking adsb.lol or airplanes.live: say plainly what its limit means.
+    (function () {
+        var sel = $id('adsbSourceUrl'), dlg = $id('adFeedWarn');
+        if (!sel || !dlg) { return; }
+        function dur(sec) {
+            var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+            if (m === 60) { h++; m = 0; }
+            return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min';
+        }
+        function line(html) { var p = document.createElement('p'); p.innerHTML = html; return p; }
+        sel.addEventListener('change', function () {
+            var v = sel.value, title, body = $id('adFeedWarnBody');
+            body.textContent = '';
+            if (/api\.adsb\.lol/.test(v)) {
+                var every = Math.max(5, parseInt(($id('fetchInterval') || {}).value, 10) || 10);
+                var reset = new Date(); reset.setUTCHours(24, 0, 0, 0);
+                title = 'adsb.lol: 500 checks a day';
+                body.appendChild(line('<b>Without a key:</b> 500 checks a day. Checking every ' + every + ' s, that\u2019s about '
+                    + dur(500 * every) + ' of show, then the backup service takes over (if Use a backup service is on). The count resets daily at '
+                    + reset.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.'));
+                body.appendChild(line('<b>With a free key</b> (feed adsb.lol a receiver): 7,200 a day, about ' + dur(7200 * every)
+                    + '. Enter it in <b>adsb.lol key</b>.'));
+            } else if (/airplanes\.live/.test(v)) {
+                title = 'airplanes.live: feeders only';
+                body.appendChild(line('It only answers people who feed it a receiver. Anyone else is refused, and the backup service takes over (if Use a backup service is on).'));
+            } else {
+                return;
+            }
+            dlg.querySelector('#adFeedWarnTitle span').textContent = title;
+            if (dlg.parentNode !== document.body) { document.body.appendChild(dlg); }   // out of the tab, so it shows from any tab
+            if (window.bootstrap) { bootstrap.Modal.getOrCreateInstance(dlg).show(); }
+        });
+    })();
     // Distance is 1 to 15 NM: likewise.
     (function () {
         var f = $id('distanceNM');

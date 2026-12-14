@@ -195,11 +195,11 @@ function airdefender_parse_aircraft($data): array
  * refused: a receiver's web server goes on serving its last file after its
  * decoder stops, which would otherwise look like an empty sky.
  */
-function airdefender_fetch_feed(string $url, int $maxAgeSec = 0, int $timeout = 8): array
+function airdefender_fetch_feed(string $url, int $maxAgeSec = 0, int $timeout = 8, string $extraHeaders = ''): array
 {
     [$status, $body, $why] = airdefender_http($url, [
         'timeout' => $timeout,
-        'header' => "User-Agent: FPP-AirDefender\r\nAccept: application/json\r\n",
+        'header' => "User-Agent: FPP-AirDefender\r\nAccept: application/json\r\n" . $extraHeaders,
     ]);
 
     if ($status >= 520 && $status <= 526) {

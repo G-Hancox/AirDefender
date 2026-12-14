@@ -94,6 +94,7 @@ function airdefender_live_status(bool $detailed = false): array
             'used' => $state['feedUsed'] ?? null,
             'onBackup' => !empty($state['feedOnBackup']),
             'chosen' => $state['feedChosen'] ?? null,
+            'lolLeft' => isset($state['lolLeft']) ? (int) $state['lolLeft'] : null,   // adsb.lol without a key: checks left today
             'debugUntil' => (int) ($state['feedDebugUntil'] ?? 0),   // Detailed feed logging is on until then
         ],
         // Cross-check with online: your own receiver against the backup service (scripts/airdefender_crosscheck.php).

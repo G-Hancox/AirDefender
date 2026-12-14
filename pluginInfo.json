@@ -39,7 +39,7 @@
             },
             {
                 "to": "api.adsb.lol",
-                "what": "your show's location, rounded to about 1 km, and search radius",
+                "what": "your show's location, rounded to about 1 km, and search radius; your adsb.lol key, if you enter one",
                 "why": "aircraft near you, if chosen; or as a backup, and to cross-check your own receiver, if on",
                 "alwaysOn": false
             },

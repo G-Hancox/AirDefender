@@ -2,11 +2,16 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## 1.23.1 (2026-12-14)
+## 1.24.0 (2026-12-14)
 
-- **adsb.lol's limit is now shown.** adsb.lol published a limit of 500 requests a day per address without a key: about
-  8 minutes of checking at one a second. The service picker now says **adsb.lol (500 a day)**, and the help suggests
-  using it as a backup rather than your main service.
+- **adsb.lol: its 500-a-day limit, handled.** adsb.lol now answers 500 checks a day per address without a key: about
+  1 h 20 min of show checking every 10 s. Air Defender counts them, and when they're used up it stops asking (instead
+  of being refused) and the backup service takes over, if it's on, until the count resets (adsb.lol's day starts at
+  midnight UTC). The dashboard shows how many are left today. The service picker says **adsb.lol (500 a day)**.
+- **adsb.lol key.** A new box under the service: a free key from adsb.lol (7,200 a day for people who feed it a
+  receiver, a whole show night) lifts the count. It's sent only to adsb.lol, also when adsb.lol is the backup.
+- **A short warning when you pick adsb.lol or airplanes.live.** adsb.lol: how long 500 checks last at your Check every,
+  and what a key gives. airplanes.live: it only answers people who feed it a receiver.
 
 ## 1.23.0 (2026-12-12)
 

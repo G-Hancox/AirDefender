@@ -453,6 +453,10 @@ $primaryLast = [];           // the chosen service's last checks (true: answered
 $primaryGood = 0;            // while staying on the backup, its answers in a row
 $probeAt = 0;                // and when to ask it next
 $feedUsed = null;            // the service that gave the last good answer
+// adsb.lol without a key: today's count (kept in the status file, in memory, so a restart doesn't forget it).
+$lolUsed = airdefender_state_read()['lolUsed'] ?? [];
+$lolUsed = is_array($lolUsed) ? $lolUsed : [];
+$lolOutDay = null;           // the adsb.lol day already logged as used up
 // Coverage near you was taken out (1.21): its file goes once.
 @unlink(airdefender_plugindata_dir() . '/coverage.json');
 // Receiver health (1.21) was replaced by Cross-check with online: its file goes once.
@@ -575,6 +579,7 @@ while (true) {
     $debugWasOn = $debugOn;
     [$feedTemplate, $feedNote] = airdefender_effective_feed((string) airdefender_setting($settings, 'adsbSourceUrl', ''));
     $receiverAddress = trim((string) ($settings['receiverAddress'] ?? ''));
+    $lolKey = airdefender_lol_key((string) ($settings['adsbLolKey'] ?? ''));
     $backupTemplates = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0')) ? airdefender_feed_backups($feedTemplate) : [];
     airdefender_log_once('feed-choice', $feedNote);
     $fetchInterval = airdefender_check_seconds($fetchSetting, $onBackup ? ($parkedOn ?? $backupTemplates[0] ?? $feedTemplate) : $feedTemplate, $onBackup);
@@ -673,7 +678,7 @@ while (true) {
     if ($detecting && $now >= $nextFetchAt) {
         $nextFetchAt = $now + $fetchInterval;
 
-        $fetchOneRaw = function (string $template, ?float $nm = null) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm): array {
+        $fetchOneRaw = function (string $template, ?float $nm = null) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm, $lolKey, &$lolUsed, $now): array {
             if ($template === AIRDEFENDER_FEED_RECEIVER) {
                 $before = $receiverUrl;
                 [$got, $err] = airdefender_fetch_receiver($receiverAddress, $receiverUrl);
@@ -684,17 +689,36 @@ while (true) {
             }
             $u = airdefender_feed_url($template, $lat, $lon, $nm ?? $feedNm);
             // A receiver on this FPP: refuse data its decoder stopped writing.
+            $headers = '';
+            if ($template === AIRDEFENDER_FEED_ADSBLOL) {
+                if ($lolKey !== '') {
+                    $headers = "x-api-key: {$lolKey}\r\n";
+                } else {
+                    $lolUsed = airdefender_lol_count($lolUsed, $now);   // every request counts, answered or not
+                }
+            }
             [$got, $err] = airdefender_is_receiver_feed($template)
                 ? airdefender_fetch_feed($u, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4)
-                : airdefender_fetch_feed($u, 0, AIRDEFENDER_ONLINE_TIMEOUT_SEC);
+                : airdefender_fetch_feed($u, 0, AIRDEFENDER_ONLINE_TIMEOUT_SEC, $headers);
             return [$got, $err, $u];
         };
         // Every miss is counted for the summary, and logged as it happens with Detailed feed logging on. A service that
         // refused (HTTP 401/403: it needs an account, or, for airplanes.live, a receiver feeding it) isn't asked again
         // for AIRDEFENDER_REFUSED_SKIP_SEC.
-        $fetchOne = function (string $template, ?float $nm = null) use ($fetchOneRaw, &$feedMisses, &$refusedUntil, $debugUntil, $now): array {
+        $fetchOne = function (string $template, ?float $nm = null) use ($fetchOneRaw, &$feedMisses, &$refusedUntil, $debugUntil, $now, $lolKey, &$lolUsed, &$lolOutDay): array {
             if (($refusedUntil[$template] ?? 0) > $now) {
                 return [null, 'ADS-B feed refused the request earlier (HTTP 403); not asked again yet', null];
+            }
+            // adsb.lol without a key: stop at today's 500, so the backup takes over cleanly instead of being refused.
+            if ($template === AIRDEFENDER_FEED_ADSBLOL && $lolKey === '' && airdefender_lol_left($lolUsed, $now) === 0) {
+                $reset = (airdefender_lol_day($now) + 1) * 86400;
+                if ($lolOutDay !== airdefender_lol_day($now)) {
+                    $lolOutDay = airdefender_lol_day($now);
+                    airdefender_log('adsb.lol: today\'s ' . AIRDEFENDER_LOL_FREE_PER_DAY . ' checks without a key are used up, so it isn\'t asked again until '
+                        . date('g:i A', $reset) . '. The backup service is used meanwhile, if Use a backup service is on. A key from adsb.lol raises the limit: Settings, adsb.lol key.');
+                }
+                $feedMisses[airdefender_feed_label($template)]['daily limit used'] = ($feedMisses[airdefender_feed_label($template)]['daily limit used'] ?? 0) + 1;
+                return [null, 'today\'s 500 used (no key); not asked again yet', null];
             }
             $t0 = microtime(true);
             $r = $fetchOneRaw($template, $nm);
@@ -1175,6 +1199,10 @@ while (true) {
         'aircraftCount' => $aircraftCount,
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
         'feedOnBackup' => $onBackup,
+        'lolUsed' => $lolUsed,
+        // adsb.lol without a key: checks left today (null when it isn't in use or has a key).
+        'lolLeft' => $lolKey === '' && ($feedTemplate === AIRDEFENDER_FEED_ADSBLOL || in_array(AIRDEFENDER_FEED_ADSBLOL, $backupTemplates, true))
+            ? airdefender_lol_left($lolUsed, $now) : null,
         // Cross-check with online: null when it isn't running (not your own receiver, or no backup, or turned off).
         'xcheck' => $xcKey === '' || ($xcSum = $xc->summary($now)) === null ? null
             : $xcSum + ['service' => $xcOnline !== null ? airdefender_feed_label($xcOnline[0]) : null, 'filling' => $xcWasMany],

@@ -9,8 +9,9 @@
  *
  * adsb.fi is the default because it publishes its limit (1 request a second,
  * far above what Air Defender needs). adsb.lol allows 500 requests a day per
- * address without a key (published December 2026): about 8 minutes of checking at one a second, so it suits a
- * backup that's rarely used, not your main service. Since August 2026 airplanes.live only answers
+ * address without a key (published December 2026): about 1 h 20 min of show checking every 10 s. Air Defender
+ * counts them and hands over to the backup before they run out (airdefender_lol_*). A key from adsb.lol (free;
+ * 7,200 a day for people who feed it) goes in adsb.lol key and isn't counted. Since August 2026 airplanes.live only answers
  * people who feed it a receiver (others get HTTP 403), so it's offered for
  * feeders and is never an automatic backup. adsb.fi and adsb.lol back each
  * other up (airdefender_feed_backups).
@@ -23,6 +24,34 @@ const AIRDEFENDER_DEFAULT_FEED = AIRDEFENDER_FEED_ADSBFI;
 // A receiver of your own on the home network, at the address saved as
 // receiverAddress (see airdefender_receiver.php).
 const AIRDEFENDER_FEED_RECEIVER = 'receiver';
+
+const AIRDEFENDER_LOL_FREE_PER_DAY = 500;   // adsb.lol, without a key, per address per day
+
+/* The adsb.lol key as saved, cleaned: only the characters a key uses (it goes in a request header). */
+function airdefender_lol_key(string $raw): string
+{
+    return substr(preg_replace('/[^A-Za-z0-9._~+\/=-]/', '', $raw), 0, 200);
+}
+
+/* adsb.lol's day: a fixed 24-hour window counted from 1970 (UTC midnight), not your local midnight. */
+function airdefender_lol_day(int $now): int
+{
+    return intdiv($now, 86400);
+}
+
+/* Checks left today without a key, from the count kept as ['day' => ..., 'n' => ...]. */
+function airdefender_lol_left(array $used, int $now): int
+{
+    $n = ($used['day'] ?? null) === airdefender_lol_day($now) ? (int) ($used['n'] ?? 0) : 0;
+    return max(0, AIRDEFENDER_LOL_FREE_PER_DAY - $n);
+}
+
+/* Count one request to adsb.lol made without a key. */
+function airdefender_lol_count(array $used, int $now): array
+{
+    $day = airdefender_lol_day($now);
+    return ['day' => $day, 'n' => (($used['day'] ?? null) === $day ? (int) ($used['n'] ?? 0) : 0) + 1];
+}
 
 /* URL template => label, as offered in Settings. */
 function airdefender_feed_options(): array
