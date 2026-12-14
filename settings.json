@@ -255,7 +255,7 @@
         },
         "adsbSourceUrl": {
             "description": "Service",
-            "tip": "Free community services for personal, non-commercial use: data from adsb.fi and adsb.lol; airplanes.live answers only people who feed it a receiver. adsb.lol answers 500 checks a day without a key, so it's checked every 30 s with Predictive tracking on (see API keys). They are sent your show's location, rounded to about 1 km. Your own receiver sends nothing to the internet, unless you turn on its backup below.",
+            "tip": "Free community services for personal, non-commercial use: data from adsb.fi and adsb.lol; airplanes.live answers only people who feed it a receiver. adsb.lol answers 500 checks a day without a key, so it's checked every 30 s with Predictive tracking on (see API keys). They are sent your show's location, rounded to about 1 km. Your own receiver sends nothing to the internet, unless you turn on its backup below. The box beside it: how often it's asked. Auto goes as fast as it allows (your receiver every second, adsb.fi every 10 s, OpenSky 8 s, the others 5 s, adsb.lol without a key 30 s); pick a slower one if you like, never faster.",
             "type": "select",
             "default": "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}",
             "children": {
@@ -354,7 +354,7 @@
         },
         "backupFirst": {
             "description": "First backup",
-            "tip": "Automatic: adsb.fi and adsb.lol back each other up; your receiver and airplanes.live fall back on adsb.fi, then adsb.lol. Or pick your own: the first is asked first, the second if that doesn't answer either. A service that needs a key is skipped until it has one (API keys).",
+            "tip": "Automatic: adsb.fi and adsb.lol back each other up; your receiver and airplanes.live fall back on adsb.fi, then adsb.lol. Or pick your own: the first is asked first, the second if that doesn't answer either. A service that needs a key is skipped until it has one (API keys). The box beside each backup: how often it's asked while it stands in.",
             "type": "select",
             "options": {
                 "Automatic": "auto",

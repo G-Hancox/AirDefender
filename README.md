@@ -106,7 +106,7 @@ with the new code by itself. **Release Notes** in Plugin Manager shows the chang
 4. **Where & when:** press **Check it on a map** and make sure the pin is on **your show**, not just your town (see
    [Check your location](#check-your-location)). Then press **Look it up** beside **Show elevation** so heights are
    measured from your show.
-5. **Flight data:** press **Test connection**. You should see `OK · N aircraft nearby`.
+5. **Flight data:** under **Compare services**, press **Ping** beside your service (marked *yours*, at the top). You should see how many planes it sees.
 6. Open the **dashboard** and run a **Test**: the heads should close within a second and open again when the timer
    ends. (Settings save as you change them, like FPP's own settings pages.)
 
@@ -121,7 +121,7 @@ say so) and takes effect within a second; no restart is needed.
 |---|---|
 | **General** | Enable Air Defender; **Role** (Player or Remote, starting from FPP's own mode); on a Remote, the Player's address and UI password. |
 | **Where & when** | The show location and its elevation, and **Check for aircraft during** (all scheduled shows, or only selected playlists) with the playlist list. |
-| **Flight data** | The service (or your own receiver's address), **Test connection**, how often to check (1 to 15 s for your own receiver, 5 to 15 s for an online service), an optional backup service (also for your own receiver), and **Close heads if the feed is down**. |
+| **Flight data** | The service (or your own receiver's address) and, beside it, how often to check; backups in your order, each with its own pace; **Close heads if the feed is down**; **API keys**; and **Compare services** to ping each one. |
 | **Moving heads** | Up to 8 heads: name, model or manual start channel, shutter channel in the fixture, closed value. |
 | **Limits** | Distance (1 to 15 NM), altitude (ft), hold after the aircraft leaves, and Ignore areas. |
 | **Predictive tracking** | Watch aircraft heading in and close the heads early for them (see [Predictive tracking](#predictive-tracking-optional-off-by-default)). |
@@ -231,8 +231,7 @@ each aircraft's speed, direction and climb and how old its position is, whether 
 
 ### How often to check
 
-**Check every** (Flight data) lists each service you use (your service, and your backups if on), each with its own
-pace. **Automatic** goes as fast as that service allows: **your own receiver** every second (it updates every second
+**Check every**: the box beside your service, and beside each backup, sets how often it's asked. **Automatic** goes as fast as that service allows: **your own receiver** every second (it updates every second
 and has no limit on asking), **adsb.fi** every 10 seconds (it allows more, but has had shaky moments), **OpenSky** every
 8 (4,000 a day is about 9 hours), **airplanes.live**, **FlyItalyADSB** and **adsb.lol with a key** every 5, and
 **adsb.lol without a key** every 30 (slow mode). Whichever is answering goes at its own pace, so a backup standing in
@@ -411,7 +410,7 @@ Air Defender asks a free community ADS-B service for the aircraft near your show
 | **OpenSky** (free account) | Published: 4,000 credits a day (8,000 if you feed it); a show's area costs 1 | Best covered in Europe and North America. Needs a free account's API client: on your [OpenSky](https://opensky-network.org) Account page create one, then tick **API keys** and enter its client ID and secret. Over 11 hours checking every 10 s. Data from the OpenSky Network, for non-commercial use. |
 | **Your receiver on your network** | None | Your own ADS-B receiver on another Pi; nothing goes to the internet. See below. |
 
-**Compare services** (under Test connection) asks each service once from your FPP, with **Ping**, or all of them with
+**Compare services** (at the bottom of Flight data) asks each service once from your FPP, with **Ping**, or all of them with
 **Ping all**: how long it took to answer, how far behind its positions are, and how many planes it sees around your
 show. It's the quickest way to see which service covers your area best; nothing is saved.
 
@@ -479,7 +478,7 @@ receiver lists every aircraft it hears and Air Defender works out which are near
    address for it in your router stops it changing.
 2. In **Settings → Flight data**, set **Service** to **Your receiver on your network** and enter the IP address in
    **Receiver address**, for example `192.168.1.50` (add `:port` if your receiver uses one).
-3. Press **Test connection**. It finds where the receiver publishes its aircraft list (tar1090, SkyAware or port 8080)
+3. Press **Ping** beside it under **Compare services**. It finds where the receiver publishes its aircraft list (tar1090, SkyAware or port 8080)
    and shows `OK · N aircraft nearby · reading http://…`.
 
 Air Defender only accepts addresses on your home network. If the receiver's decoder stops while its web page keeps
@@ -487,7 +486,7 @@ running, its data goes stale: Air Defender notices after 2 minutes and treats it
 Turn on **Close heads if the feed is down** if you want the heads closed whenever that happens: once nothing has
 answered for 15 seconds, so one missed check doesn't flash them.
 
-| Test connection says | What to do |
+| Ping says | What to do |
 |---|---|
 | Can't reach the receiver | Check the Pi is on and on the network, and the address is right. |
 | No aircraft data found at the usual places | Enter the full address of its `aircraft.json` (open the receiver's map and look for `data/aircraft.json`). |
@@ -514,7 +513,7 @@ usually a noisy spot for an antenna. If you have one, pick **Your receiver on yo
 - The log (`plugin-AirDefender.log` in FPP's logs folder) records the callsigns, distance and height of low aircraft
   that passed near your show. It is kept **until you press Clear log** on the dashboard (FPP only rotates plugin
   logs once they reach 10 MB, which this one takes a very long time to do).
-- Nothing is sent anywhere until you switch Air Defender on, except when you press **Test connection** or **Look it up**
+- Nothing is sent anywhere until you switch Air Defender on, except when you press **Ping** or **Look it up**
   in Settings, which send the location once to the service they test or ask. The backup service and the elevation lookup are off
   until you use them.
 - Uninstalling removes the log, the saved Player password, your DeadZones zones and your Ignore areas (a Reinstall
@@ -535,7 +534,7 @@ plugin-AirDefender.log**) explains every change.
 | You see | What to do |
 |---|---|
 | **Not running** | Restart FPPD (or reboot). If it keeps happening, the log shows why the loop stopped. |
-| **Can't check the sky** / "No answer from the ADS-B feed" | Check the FPP has internet access. Try **Test connection**, or the other service. |
+| **Can't check the sky** / "No answer from the ADS-B feed" | Check the FPP has internet access. Try **Ping** under Compare services, or another service. |
 | "refused the request (HTTP 403)" or "(HTTP 429)" | The service is refusing or limiting requests. Turn on **backup**, set a slower **Check every** for it, or switch service. |
 | "No show location" | Set the location in FPP's settings, or turn off **Use FPP's location** and enter one. |
 | Aircraft right overhead aren't counted, or the radar looks wrong | The show location is probably off. Press **Check it on a map**; see [Check your location](#check-your-location). |

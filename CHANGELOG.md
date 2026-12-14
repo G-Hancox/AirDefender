@@ -4,8 +4,7 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## 1.24.0 (2026-12-14)
 
-- **Check every goes at each service's own pace.** It now lists each service you use (your service and your
-  backups), each **Automatic** by default: your receiver every second, adsb.fi every 10 s, OpenSky 8 s,
+- **Check every goes at each service's own pace.** A box beside your service and each backup, **Auto** by default: your receiver every second, adsb.fi every 10 s, OpenSky 8 s,
   airplanes.live, FlyItalyADSB and adsb.lol with a key 5 s, adsb.lol without a key 30 s. Whichever is answering, a
   backup too, goes at its own pace. Set any one slower if you like, never faster than it allows. A Check every you'd
   set becomes the one for your main service.
@@ -17,9 +16,12 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   its key it isn't asked, and the backup takes over.
 - **Pick your backups, in order.** Under Use a backup service: **First backup** and **Second backup**. Automatic (the
   default) works as before.
-- **Compare services.** Under Test connection, a small list of every service with a **Ping** button (and **Ping
-  all**): how long it took to answer, how far behind its positions are, and how many planes it sees at your show.
-  Test connection now uses your keys too.
+- **Compare services.** At the bottom of Flight data, a small list of every service with a **Ping** button (and
+  **Ping all**): how long it took to answer, how far behind its positions are, and how many planes it sees at your
+  show. Yours is at the top, and its Ping also gives what Test connection did (how many inside your limits, the
+  nearest), so Test connection is folded into it. Keys from API keys are used.
+- **Flight data tidied.** Each service's pace sits beside its picker (no separate Check every list), API keys moved
+  near the bottom, and the plugin's description in FPP's plugin list is brought up to date.
 - **adsb.lol: its 500-a-day limit, handled.** adsb.lol now answers 500 checks a day per address without a key: only
   about 1 h 20 min of show at the usual every 10 s. So while adsb.lol is used without a key (as your service, or as
   the backup standing in), Air Defender goes into a slow mode: it checks every 30 s, with Predictive tracking turned

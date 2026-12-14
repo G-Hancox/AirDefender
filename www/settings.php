@@ -138,24 +138,15 @@ foreach (airdefender_feed_options() as $tpl => $label) {
         'def' => airdefender_pace_default($tpl, array('lol' => '')), 'range' => airdefender_pace_range($tpl, array('lol' => '')),
         'defKey' => airdefender_pace_default($tpl, array('lol' => 'k')), 'rangeKey' => airdefender_pace_range($tpl, array('lol' => 'k')));
 }
-$airdefenderPaceRow = airdefender_row('adPaceRow', 'Check every',
-    "<div class='d-flex align-items-start gap-2'><div id='adPaceList' class='d-flex flex-column gap-1'></div>"
-    . "<span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='" . htmlentities(
-        'How often each service you use is asked. Automatic goes as fast as it allows: your receiver every second, '
-        . 'adsb.fi every 10 s, OpenSky 8 s, the others 5 s (adsb.lol without a key: 30 s). Whichever is answering, a backup '
-        . 'too, goes at its own pace. Set one slower if you like (an older Pi, say): never faster than it allows, no slower than 15 s.')
-    . "'><img src='images/redesign/help-icon.svg' class='icon-help' alt='Check every help icon'></span></div>");
 
-$airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
-    "<div class='d-flex flex-wrap align-items-center gap-2'><button type='button' class='buttons' id='adFeedTest'>Test connection</button>"
-    . "<span id='adFeedTestOut'></span></div><div class='form-text'>Asks the service once now, with the location and limits saved here.</div>");
+$airdefenderFeedRows = '';
 // Compare services: each one asked once, side by side, so you can see which is quickest and sees most at your show.
 $airdefenderCompare = '';
 foreach (airdefender_feed_options() as $tpl => $label) {
     if (strpos($tpl, '//localhost') !== false) {
         continue;   // a receiver on this FPP: only if it's the one chosen (below)
     }
-    $airdefenderCompare .= "<div class='d-flex flex-wrap align-items-center column-gap-2 py-1 border-bottom ad-cmp' data-tpl='" . htmlspecialchars($tpl, ENT_QUOTES) . "'>"
+    $airdefenderCompare .= "<div class='d-flex align-items-center column-gap-2 py-1 border-bottom ad-cmp' data-tpl='" . htmlspecialchars($tpl, ENT_QUOTES) . "'>"
         . "<span class='flex-shrink-0 ad-cmp-name'>" . htmlspecialchars(preg_replace('/ \(default\)$/', '', $label)) . "</span>"
         . "<small class='flex-grow-1 text-body-secondary ad-cmp-out'></small>"
         . "<button type='button' class='buttons btn-sm flex-shrink-0 ad-cmp-ping'>Ping</button></div>";
@@ -165,7 +156,8 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
     . "<div class='mt-2 d-flex align-items-center gap-2'><button type='button' class='buttons' id='adComparePingAll'>Ping all</button>"
     . "<span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='" . htmlentities(
         'Asks each service once from this FPP: how long it took to answer, how far behind its positions are, and how many planes '
-        . 'it sees around your show. Keys from API keys are used. A ping to adsb.lol without a key uses 1 of its 500 a day.')
+        . 'it sees around your show (yours: also how many are inside your limits, and the nearest). Keys from API keys are used. '
+        . 'A ping to adsb.lol without a key uses 1 of its 500 a day.')
     . "'><img src='images/redesign/help-icon.svg' class='icon-help' alt='Compare services help icon'></span></div>");
 ?>
 
@@ -434,7 +426,7 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-feed" role="tabpanel" aria-labelledby="ad-feed-tab">
-            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'apiKeys', 'adsbLolKey', 'flyItalyKey', 'openSkyClientId', 'openSkyClientSecret', $airdefenderPaceRow, 'feedFallback', 'backupFirst', 'backupSecond', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
+            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'feedFallback', 'backupFirst', 'backupSecond', 'feedDownSafe', 'crossCheck', 'apiKeys', 'adsbLolKey', 'flyItalyKey', 'openSkyClientId', 'openSkyClientSecret', $airdefenderFeedRows),
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
@@ -698,10 +690,14 @@ HTML
 
 <style>
     /* Choices that drop down under their tick (FPP shows them when it's ticked): set in from the parent. */
-    /* Check every: the services' names lined up beside their paces (above them on a phone). */
-    @media (min-width: 576px) { #adPaceList label { width: 13rem; } }
+    /* Check every: each pace sits beside its service's picker. */
+    .ad-pace { width: auto; display: inline-block; margin-left: .5rem; vertical-align: middle; }
+    .ad-pace-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; row-gap: .25rem; vertical-align: middle; max-width: 100%; }
+    .ad-pace-wrap > select:first-child { width: auto; max-width: 100%; }
+    .ad-cmp-yours .ad-cmp-name { font-weight: 600; }
+    .ad-cmp .ad-cmp-out { min-width: 0; overflow-wrap: anywhere; }
     /* Compare services: on a phone the result goes on its own line under the name and Ping. */
-    @media (max-width: 575.98px) { .ad-cmp .ad-cmp-name { flex: 1 1 0; min-width: 0; } .ad-cmp .ad-cmp-out { order: 3; flex-basis: 100%; } }
+    @media (max-width: 575.98px) { .ad-cmp { flex-wrap: wrap; } .ad-cmp .ad-cmp-name { flex: 1 1 0; min-width: 0; } .ad-cmp .ad-cmp-out { order: 3; flex-basis: 100%; } }
     #warnMissingManyRow .description, #warnMissingSomeRow .description, #adsbLolKeyRow .description, #flyItalyKeyRow .description,
     #openSkyClientIdRow .description, #openSkyClientSecretRow .description, #backupFirstRow .description, #backupSecondRow .description { padding-left: 1.75rem; }
     /* A long list scrolls in its own box, about as tall as the picture beside it; a short one doesn't. */
@@ -1080,97 +1076,95 @@ HTML
     }
 
     /* ---------- Flight data ---------- */
-    $id('adFeedTest').addEventListener('click', function () {
-        var btn = this, out = $id('adFeedTestOut'), loc = showLoc();
-        if (!loc) { out.className = 'text-warning-emphasis'; out.textContent = 'Set the show’s location first (When & where).'; return; }
-        btn.disabled = true; out.className = ''; out.textContent = 'Asking…';
-        post({ action: 'feed_test', url: $id('adsbSourceUrl').value, receiver: $id('receiverAddress').value,
-               lat: loc.lat, lon: loc.lon, nm: $id('distanceNM').value, ft: $id('altitudeThresholdFt').value,
-               elev: parseInt($id('showElevationFt').value, 10) || 0,
-               ground: $id('countGroundAircraft') && $id('countGroundAircraft').checked ? '1' : '0' }).then(function (d) {
-            if (!d.ok) { throw new Error(d.error || 'No answer'); }
-            out.className = 'text-success-emphasis';
-            out.textContent = 'OK · ' + d.aircraft + ' aircraft nearby'
-                + (d.nearest ? ' · nearest ' + d.nearest.id + ' at ' + d.nearest.nm + ' NM' + (d.nearest.ft !== null ? ', ' + d.nearest.ft.toLocaleString() + ' ft' : '') : '')
-                + (d.inside ? ' · ' + d.inside + ' inside your limits' : '')
-                + (d.onGround ? ' · ' + d.onGround + ' heard on the ground' : '') + ' (' + d.ms + ' ms)' + (d.foundAt ? ' · reading ' + d.foundAt : '');
-        }).catch(function (e) { out.className = 'text-danger'; out.textContent = e.message; })
-          .then(function () { btn.disabled = false; });
-    });
 
-    /* ---------- Check every: a pace for each service in use ---------- */
+    /* ---------- Check every: a pace beside each service's picker ---------- */
     (function () {
-        var list = $id('adPaceList');
-        if (!list) { return; }
+        if (!$id('adsbSourceUrl')) { return; }
         var PACE = <?php echo json_encode($airdefenderPace, JSON_UNESCAPED_SLASHES); ?>;
         var FI = 'https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}', LOL = 'https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}';
         function overrides() {
             var o = {}, has = typeof pluginSettings !== 'undefined' && pluginSettings.paceOverrides !== undefined;
-            var saved = has ? String(pluginSettings.paceOverrides) : '';
             if (has) {   // "service:seconds,..." with each service's address URL-encoded
-                saved.split(',').forEach(function (part) {
+                String(pluginSettings.paceOverrides).split(',').forEach(function (part) {
                     var at = part.lastIndexOf(':');
                     if (at > 0 && /^\d+$/.test(part.slice(at + 1))) { o[decodeURIComponent(part.slice(0, at))] = parseInt(part.slice(at + 1), 10); }
                 });
                 return o;
             }
             var old = setting('fetchInterval', '');   // a Check every saved before 1.24: the main service's
-            if (old !== '' && $id('adsbSourceUrl')) { o[$id('adsbSourceUrl').value] = parseInt(old, 10); }
+            if (old !== '') { o[$id('adsbSourceUrl').value] = parseInt(old, 10); }
             return o;
         }
         function lolKeyed() { return !!($id('apiKeys') && $id('apiKeys').checked && $id('adsbLolKey') && $id('adsbLolKey').value.trim()); }
-        // The services in use, as the loop works them out: the main one, then the backups (if on).
-        function inUse() {
-            var main = $id('adsbSourceUrl').value, out = [[main, 'your service']];
-            if ($id('feedFallback') && $id('feedFallback').checked && $id('feedFallbackRow') && $id('feedFallbackRow').style.display !== 'none') {
-                var f = $id('backupFirst') ? $id('backupFirst').value : 'auto', s = $id('backupSecond') ? $id('backupSecond').value : '';
-                var b = !f || f === 'auto' ? (main === FI ? [LOL] : main === LOL ? [FI] : [FI, LOL]) : [f, s];
-                var names = ['first backup', 'second backup'], n = 0;
-                b.forEach(function (t) {
-                    if (t && t !== main && PACE[t] && t !== 'receiver' && !out.some(function (x) { return x[0] === t; })) { out.push([t, names[n++] || 'backup']); }
-                });
+        // Which service each picker stands for, as the loop works it out (Automatic backups included).
+        function slots() {
+            var main = $id('adsbSourceUrl').value, out = { adsbSourceUrl: [main, false], backupFirst: null, backupSecond: null };
+            if ($id('feedFallback') && $id('feedFallback').checked) {
+                var f = $id('backupFirst') ? $id('backupFirst').value : 'auto', s2 = $id('backupSecond') ? $id('backupSecond').value : '';
+                var auto = !f || f === 'auto';
+                var b = auto ? (main === FI ? [LOL] : main === LOL ? [FI] : [FI, LOL]) : [f, s2];
+                b = b.filter(function (t, i) { return t && t !== main && PACE[t] && b.indexOf(t) === i; });
+                if (b[0]) { out.backupFirst = [b[0], auto]; }
+                if (b[1]) { out.backupSecond = [b[1], auto]; }
             }
             return out;
         }
-        function render() {
-            var o = overrides();
-            list.textContent = '';
-            inUse().forEach(function (u) {
-                var p = PACE[u[0]];
-                if (!p) { return; }
-                var keyed = u[0] === LOL && lolKeyed(), def = keyed ? p.defKey : p.def, r = keyed ? p.rangeKey : p.range;
-                var row = document.createElement('div'), lab = document.createElement('label'), sel = document.createElement('select');
-                row.className = 'd-flex flex-wrap align-items-center column-gap-2';
-                lab.textContent = p.name + ' (' + u[1] + ')';
-                lab.className = 'text-body-secondary';
-                sel.className = 'form-select';
-                sel.style.width = '14rem';
-                var auto = document.createElement('option');
-                auto.value = ''; auto.textContent = 'Automatic (' + def + ' s' + (r[0] === r[1] && r[0] === 30 ? ', no key' : '') + ')';
-                sel.appendChild(auto);
-                for (var sec = r[0]; sec <= r[1]; sec++) {
-                    if (r[0] === r[1]) { break; }   // a fixed pace (adsb.lol without a key): Automatic only
-                    var op = document.createElement('option');
-                    op.value = String(sec); op.textContent = sec + ' s';
-                    sel.appendChild(op);
-                }
-                var cur = o[u[0]];
-                sel.value = cur !== undefined && cur !== null && sel.querySelector('option[value="' + cur + '"]') ? String(cur) : '';
-                sel.disabled = r[0] === r[1];
-                sel.addEventListener('change', function () {
-                    var all = overrides();
-                    if (sel.value === '') { delete all[u[0]]; } else { all[u[0]] = parseInt(sel.value, 10); }
-                    save('paceOverrides', Object.keys(all).map(function (k) { return encodeURIComponent(k) + ':' + all[k]; }).join(','), 'Check every');
+        function paceFor(id) {
+            var sel = $id(id), p = $id('adPace_' + id);
+            if (!sel) { return null; }
+            if (!p) {
+                // Put the picker and its pace side by side.
+                var wrap = document.createElement('span');
+                wrap.className = 'ad-pace-wrap';
+                sel.parentNode.insertBefore(wrap, sel);
+                wrap.appendChild(sel);
+                p = document.createElement('select');
+                p.id = 'adPace_' + id;
+                p.className = 'form-select ad-pace';
+                p.title = 'Check every';
+                p.setAttribute('aria-label', 'Check every');
+                wrap.appendChild(p);
+                p.addEventListener('change', function () {
+                    var tpl = p.getAttribute('data-tpl'), all = overrides();
+                    if (p.value === '') { delete all[tpl]; } else { all[tpl] = parseInt(p.value, 10); }
+                    var str = Object.keys(all).map(function (k) { return encodeURIComponent(k) + ':' + all[k]; }).join(',');
+                    if (typeof pluginSettings !== 'undefined') { pluginSettings.paceOverrides = str; }
+                    save('paceOverrides', str, 'Check every');
                 });
-                lab.htmlFor = sel.id = 'adPace' + list.children.length;
-                row.appendChild(lab); row.appendChild(sel);
-                list.appendChild(row);
+            }
+            return p;
+        }
+        function render() {
+            var o = overrides(), sl = slots();
+            ['adsbSourceUrl', 'backupFirst', 'backupSecond'].forEach(function (id) {
+                var p = paceFor(id), slot = sl[id];
+                if (!p) { return; }
+                p.textContent = '';
+                var info = slot && PACE[slot[0]];
+                if (!info) { p.style.display = 'none'; return; }
+                p.style.display = '';
+                var tpl = slot[0], keyed = tpl === LOL && lolKeyed(), def = keyed ? info.defKey : info.def, r = keyed ? info.rangeKey : info.range;
+                var who = slot[1] ? info.name + ' · ' : '';   // an Automatic backup: say which service it is
+                var auto = document.createElement('option');
+                auto.value = '';
+                auto.textContent = who + 'Auto · ' + def + ' s' + (r[0] === r[1] && r[0] === 30 ? ' (no key)' : '');
+                p.appendChild(auto);
+                if (r[0] !== r[1]) {
+                    for (var sec = r[0]; sec <= r[1]; sec++) {
+                        var op = document.createElement('option');
+                        op.value = String(sec); op.textContent = who + 'Every ' + sec + ' s';
+                        p.appendChild(op);
+                    }
+                }
+                p.setAttribute('data-tpl', tpl);
+                var cur = o[tpl];
+                p.value = cur !== undefined && p.querySelector('option[value="' + cur + '"]') ? String(cur) : '';
+                p.disabled = r[0] === r[1];
             });
         }
-        ['adsbSourceUrl', 'feedFallback', 'backupFirst', 'backupSecond', 'apiKeys'].forEach(function (id) {
+        ['adsbSourceUrl', 'feedFallback', 'backupFirst', 'backupSecond', 'apiKeys', 'adsbLolKey'].forEach(function (id) {
             if ($id(id)) { $id(id).addEventListener('change', function () { setTimeout(render, 0); }); }
         });
-        if ($id('adsbLolKey')) { $id('adsbLolKey').addEventListener('change', function () { setTimeout(render, 0); }); }
         render();
     })();
 
@@ -1185,15 +1179,22 @@ HTML
             if (tpl === 'receiver' && !$id('receiverAddress').value.trim()) {
                 out.className = 'flex-grow-1 text-body-secondary ad-cmp-out'; out.textContent = 'No receiver address'; return Promise.resolve();
             }
+            var yours = row.classList.contains('ad-cmp-yours');
             btn.disabled = true; out.className = 'flex-grow-1 text-body-secondary ad-cmp-out'; out.textContent = 'Asking\u2026';
             return post({ action: 'feed_test', url: tpl, receiver: $id('receiverAddress').value, lat: loc.lat, lon: loc.lon,
                           nm: $id('distanceNM').value, ft: $id('altitudeThresholdFt').value,
-                          elev: parseInt($id('showElevationFt').value, 10) || 0, ground: '0' }).then(function (d) {
+                          elev: parseInt($id('showElevationFt').value, 10) || 0,
+                          ground: yours && $id('countGroundAircraft') && $id('countGroundAircraft').checked ? '1' : '0' }).then(function (d) {
                 if (!d.ok) { throw new Error(d.error || 'No answer'); }
                 out.className = 'flex-grow-1 text-success-emphasis ad-cmp-out';
                 out.textContent = (d.ms < 1000 ? d.ms + ' ms' : (d.ms / 1000).toFixed(1) + ' s')
                     + (d.behind !== null && d.behind !== undefined ? ' \u00b7 ' + d.behind + ' s behind' : '')
-                    + ' \u00b7 ' + d.aircraft + ' planes';
+                    + ' \u00b7 ' + d.aircraft + ' planes'
+                    // Yours: the fuller check (what used to be Test connection).
+                    + (yours && d.inside ? ' \u00b7 ' + d.inside + ' inside your limits' : '')
+                    + (yours && d.nearest ? ' \u00b7 nearest ' + d.nearest.id + ' at ' + d.nearest.nm + ' NM' : '')
+                    + (yours && d.onGround ? ' \u00b7 ' + d.onGround + ' on the ground' : '')
+                    + (yours && d.foundAt ? ' \u00b7 reading ' + d.foundAt.replace(/^https?:\/\/[^\/]+/, '') : '');
             }).catch(function (e) {
                 out.className = 'flex-grow-1 text-danger ad-cmp-out';
                 out.textContent = String(e.message || e).replace(/^No answer from the ADS-B feed/, 'No answer').replace(/^ADS-B feed /, '')
@@ -1201,6 +1202,19 @@ HTML
             }).then(function () { btn.disabled = false; });
         }
         rows.forEach(function (row) { row.querySelector('.ad-cmp-ping').addEventListener('click', function () { ping(row); }); });
+        // Your service at the top, marked (yours).
+        function yoursFirst() {
+            var main = $id('adsbSourceUrl').value, box = rows[0].parentNode;
+            rows.forEach(function (row) {
+                var is = row.getAttribute('data-tpl') === main, name = row.querySelector('.ad-cmp-name');
+                row.classList.toggle('ad-cmp-yours', is);
+                name.textContent = name.getAttribute('data-name') + (is ? ' (yours)' : '');
+                if (is) { box.insertBefore(row, box.firstChild); }
+            });
+        }
+        rows.forEach(function (row) { var n = row.querySelector('.ad-cmp-name'); n.setAttribute('data-name', n.textContent); });
+        $id('adsbSourceUrl').addEventListener('change', yoursFirst);
+        yoursFirst();
         $id('adComparePingAll').addEventListener('click', function () {
             var btn = this, chain = Promise.resolve();
             btn.disabled = true;

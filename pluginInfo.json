@@ -2,7 +2,7 @@
     "repoName": "AirDefender",
     "name": "Air Defender",
     "author": "G Hancox",
-    "description": "Closes your moving heads' shutters when low aircraft fly near your show. Gets flight data from adsb.fi or your own ADS-B receiver. Optional DeadZones also closes a head while it points into an area you mark out, like a neighbour's house or the road. It can only see aircraft that broadcast ADS-B, so think of it as an extra layer of safety, not a replacement for following the rules on lights pointed at the sky. Sends your show's location (rounded to about 1 km) to adsb.fi; only if you use them, to adsb.lol as a backup and to Open-Meteo to look up your ground elevation.",
+    "description": "Closes your moving heads' shutters while a low aircraft is near your show, and opens them again once it's clear. Predictive tracking closes them early for one heading your way. Flight data comes from adsb.fi by default, another free service (adsb.lol, airplanes.live, FlyItalyADSB or OpenSky), or your own ADS-B receiver, with backups if one stops answering. A radar dashboard shows what's around you, and FPP warns you if something's wrong. Optional DeadZones also closes a head while it points somewhere you mark out, like a neighbour's house or the road. It only sees aircraft that broadcast ADS-B, so treat it as an extra layer of safety, not a replacement for the rules on lights pointed at the sky. Sends your show's location (rounded to about 1 km) to the online service you use (adsb.fi by default), and to Open-Meteo only if you use it to look up your ground elevation.",
     "homeURL": "https://github.com/G-Hancox/AirDefender",
     "srcURL": "https://github.com/G-Hancox/AirDefender.git",
     "bugURL": "https://github.com/G-Hancox/AirDefender/issues",
@@ -23,7 +23,7 @@
         "plugins": []
     },
     "privacy": {
-        "summary": "Checks adsb.fi, a free flight-tracking service, for low aircraft near your show and closes your moving heads' shutters while one is close. Your show's location is sent to adsb.fi.",
+        "summary": "Asks a flight-tracking service (adsb.fi by default) or your own receiver for low aircraft near your show. Your show's location goes to the online service you use.",
         "sends": [
             {
                 "to": "www.flightaware.com",
