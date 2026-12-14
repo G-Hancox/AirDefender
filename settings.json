@@ -258,7 +258,7 @@
         },
         "adsbSourceUrl": {
             "description": "Service",
-            "tip": "Free community services for personal, non-commercial use: data from adsb.fi and adsb.lol; airplanes.live answers only people who feed it a receiver. adsb.lol answers 500 checks a day without a key, so it's checked every 30 s with Predictive tracking on (see adsb.lol key). They are sent your show's location, rounded to about 1 km. Your own receiver sends nothing to the internet, unless you turn on its backup below.",
+            "tip": "Free community services for personal, non-commercial use: data from adsb.fi and adsb.lol; airplanes.live answers only people who feed it a receiver. adsb.lol answers 500 checks a day without a key, so it's checked every 30 s with Predictive tracking on (see API keys). They are sent your show's location, rounded to about 1 km. Your own receiver sends nothing to the internet, unless you turn on its backup below.",
             "type": "select",
             "default": "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}",
             "children": {
@@ -286,9 +286,20 @@
                 ]
             }
         },
+        "apiKeys": {
+            "description": "API keys",
+            "tip": "Some services give more checks with a key. Tick to enter yours; each key is sent only to its own service. Unticked, no key is used.",
+            "type": "checkbox",
+            "default": "0",
+            "children": {
+                "1": [
+                    "adsbLolKey"
+                ]
+            }
+        },
         "adsbLolKey": {
             "description": "adsb.lol key",
-            "tip": "Optional. Without a key adsb.lol answers 500 checks a day, so while it's used (as the service, or as the backup) Air Defender checks every 30 s with Predictive tracking on, watching 3 NM past your limits, to make them last a show night; if they still run out, the backup takes over. A free key (7,200 a day: normal checking) comes from adsb.lol/mmb for people who feed adsb.lol a receiver. Sent only to adsb.lol.",
+            "tip": "Without a key adsb.lol answers 500 checks a day, so while it's used (as the service, or as the backup) Air Defender checks every 30 s with Predictive tracking on, watching 3 NM past your limits, to make them last a show night; if they still run out, the backup takes over. A free key (7,200 a day: normal checking) comes from adsb.lol/mmb for people who feed adsb.lol a receiver. Used as the service or the backup.",
             "type": "password",
             "size": 24,
             "maxlength": 200,

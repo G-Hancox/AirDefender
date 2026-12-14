@@ -396,7 +396,7 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-feed" role="tabpanel" aria-labelledby="ad-feed-tab">
-            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'adsbLolKey', 'receiverAddress', 'fetchInterval', 'feedFallback', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
+            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'apiKeys', 'adsbLolKey', 'fetchInterval', 'feedFallback', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
@@ -660,7 +660,7 @@ HTML
 
 <style>
     /* Choices that drop down under their tick (FPP shows them when it's ticked): set in from the parent. */
-    #warnMissingManyRow .description, #warnMissingSomeRow .description { padding-left: 1.75rem; }
+    #warnMissingManyRow .description, #warnMissingSomeRow .description, #adsbLolKeyRow .description { padding-left: 1.75rem; }
     /* A long list scrolls in its own box, about as tall as the picture beside it; a short one doesn't. */
     .airdefender-zonelist { max-height: 20rem; overflow-y: auto; }
     .airdefender-zonemap { aspect-ratio: 1; display: block; background: var(--bs-body-bg); }
@@ -1382,16 +1382,11 @@ HTML
     });
     // Picking adsb.lol or airplanes.live, or a backup that may be adsb.lol: say plainly what will happen.
     (function () {
-        var sel = $id('adsbSourceUrl'), dlg = $id('adFeedWarn'), fb = $id('feedFallback'), key = $id('adsbLolKey');
+        var sel = $id('adsbSourceUrl'), dlg = $id('adFeedWarn'), fb = $id('feedFallback'), key = $id('adsbLolKey'), keys = $id('apiKeys');
         if (!sel || !dlg) { return; }
         var FI = 'https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}';
         function isLol(v) { return /api\.adsb\.lol/.test(v); }
-        function hasKey() { return !!(key && key.value.trim()); }
-        // adsb.lol key: shown when adsb.lol is the service, or the backup may be adsb.lol.
-        function keyRow() {
-            var row = $id('adsbLolKeyRow');
-            if (row) { row.style.display = isLol(sel.value) || (fb && fb.checked && !isLol(sel.value)) ? '' : 'none'; }
-        }
+        function hasKey() { return !!(keys && keys.checked && key && key.value.trim()); }
         function el(tag, html) { var e = document.createElement(tag); e.innerHTML = html; return e; }
         function show(title, parts) {
             var body = $id('adFeedWarnBody');
@@ -1404,12 +1399,11 @@ HTML
         var SLOW = '<ul class="mb-2"><li>check every 30 s</li><li>turn on Predictive tracking, watching 3 NM past your limits</li></ul>';
         var GAP = 'A plane that takes off or shows up close by can take up to 30 s to be seen, and you’ll get a few more early closes.';
         sel.addEventListener('change', function () {
-            setTimeout(keyRow, 0);
             var v = sel.value;
-            if (isLol(v)) {
+            if (isLol(v) && !hasKey()) {
                 show('adsb.lol: 500 checks a day', [
                     el('p', '<b>Without a key</b>, so the 500 last your show night, Air Defender will:' + SLOW + GAP),
-                    el('p', '<b>With a free key</b> (feed adsb.lol a receiver): 7,200 a day and normal checking. Enter it in <b>adsb.lol key</b>.')]);
+                    el('p', '<b>With a free key</b> (feed adsb.lol a receiver): 7,200 a day and normal checking. Tick <b>API keys</b> and enter it.')]);
             } else if (/airplanes\.live/.test(v)) {
                 show('airplanes.live: feeders only', [
                     el('p', 'It only answers people who feed it a receiver. Anyone else is refused, and the backup service takes over (if Use a backup service is on).')]);
@@ -1417,15 +1411,13 @@ HTML
         });
         if (fb) {
             fb.addEventListener('change', function () {
-                setTimeout(keyRow, 0);
                 if (fb.checked && sel.value === FI && !hasKey()) {
                     show('Your backup is adsb.lol', [
                         el('p', '500 checks a day without a key. If adsb.fi stops answering, Air Defender switches to adsb.lol and, until adsb.fi is back, will:' + SLOW + GAP),
-                        el('p', '<b>With a free adsb.lol key</b> (feed adsb.lol a receiver): normal checking. Enter it in <b>adsb.lol key</b>.')]);
+                        el('p', '<b>With a free adsb.lol key</b> (feed adsb.lol a receiver): normal checking. Tick <b>API keys</b> and enter it.')]);
                 }
             });
         }
-        keyRow();
     })();
     // Distance is 1 to 15 NM: likewise.
     (function () {

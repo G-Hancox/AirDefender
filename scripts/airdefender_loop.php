@@ -581,7 +581,9 @@ while (true) {
     $debugWasOn = $debugOn;
     [$feedTemplate, $feedNote] = airdefender_effective_feed((string) airdefender_setting($settings, 'adsbSourceUrl', ''));
     $receiverAddress = trim((string) ($settings['receiverAddress'] ?? ''));
-    $lolKey = airdefender_lol_key((string) ($settings['adsbLolKey'] ?? ''));
+    // API keys (ticked): each key goes only to its own service. Unticked, none is used.
+    $lolKey = airdefender_truthy(airdefender_setting($settings, 'apiKeys', '0'))
+        ? airdefender_lol_key((string) ($settings['adsbLolKey'] ?? '')) : '';
     $backupTemplates = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0')) ? airdefender_feed_backups($feedTemplate) : [];
     airdefender_log_once('feed-choice', $feedNote);
     $fetchInterval = airdefender_check_seconds($fetchSetting, $onBackup ? ($parkedOn ?? $backupTemplates[0] ?? $feedTemplate) : $feedTemplate, $onBackup);

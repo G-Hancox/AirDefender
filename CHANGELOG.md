@@ -13,11 +13,13 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   (instead of being refused) and the backup service takes over, if it's on, until the count resets (adsb.lol's day
   starts at midnight UTC). The dashboard shows the slow mode and how many are left today, and the log says when it
   starts and ends. The service picker says **adsb.lol (500 a day)**.
-- **adsb.lol key.** A new box under the service: a free key from adsb.lol (7,200 a day for people who feed it a
-  receiver, a whole show night) lifts the count. It's sent only to adsb.lol, also when adsb.lol is the backup.
+- **API keys.** A new tick box under the service: tick it and the services that take a key are listed, each with its
+  own box (today that's adsb.lol; adsb.fi and airplanes.live need none). A free adsb.lol key (7,200 a day for people
+  who feed it a receiver, a whole show night) means normal checking, no slow mode. Each key is sent only to its own
+  service, also when it's the backup; unticked, no key is used.
 - **A short warning when you pick adsb.lol or airplanes.live, or tick Use a backup service with adsb.fi** (whose
   backup is adsb.lol): what will happen without a key, and what a key gives. airplanes.live: it only answers people
-  who feed it a receiver. The adsb.lol key box shows with adsb.lol, or when a backup is on.
+  who feed it a receiver.
 
 ## 1.23.0 (2026-12-12)
 
