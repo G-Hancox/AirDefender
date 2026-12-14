@@ -46,6 +46,19 @@ function airdefender_lol_left(array $used, int $now): int
     return max(0, AIRDEFENDER_LOL_FREE_PER_DAY - $n);
 }
 
+/*
+ * Slow mode: adsb.lol without a key, as the service or as the backup standing in. So its 500 checks last a show night
+ * (500 x 30 s is over 4 hours), it's asked every 30 s, with Predictive tracking on (only while this lasts) and
+ * watching 3 NM past the limits, so an aircraft is caught on its way in between the longer gaps.
+ */
+const AIRDEFENDER_LOL_SLOW_SEC = 30;
+const AIRDEFENDER_LOL_SLOW_WATCH_NM = 3.0;
+
+function airdefender_lol_slow(?string $using, string $key): bool
+{
+    return $using === AIRDEFENDER_FEED_ADSBLOL && $key === '';
+}
+
 /* Count one request to adsb.lol made without a key. */
 function airdefender_lol_count(array $used, int $now): array
 {

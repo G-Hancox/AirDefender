@@ -1380,38 +1380,52 @@ HTML
     ['adsbSourceUrl', 'feedFallback', 'crossCheck', 'warnMissing'].forEach(function (id) {
         if ($id(id)) { $id(id).addEventListener('change', updateCrossCheck); }
     });
-    // Picking adsb.lol or airplanes.live: say plainly what its limit means.
+    // Picking adsb.lol or airplanes.live, or a backup that may be adsb.lol: say plainly what will happen.
     (function () {
-        var sel = $id('adsbSourceUrl'), dlg = $id('adFeedWarn');
+        var sel = $id('adsbSourceUrl'), dlg = $id('adFeedWarn'), fb = $id('feedFallback'), key = $id('adsbLolKey');
         if (!sel || !dlg) { return; }
-        function dur(sec) {
-            var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
-            if (m === 60) { h++; m = 0; }
-            return h ? h + ' h' + (m ? ' ' + m + ' min' : '') : m + ' min';
+        var FI = 'https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}';
+        function isLol(v) { return /api\.adsb\.lol/.test(v); }
+        function hasKey() { return !!(key && key.value.trim()); }
+        // adsb.lol key: shown when adsb.lol is the service, or the backup may be adsb.lol.
+        function keyRow() {
+            var row = $id('adsbLolKeyRow');
+            if (row) { row.style.display = isLol(sel.value) || (fb && fb.checked && !isLol(sel.value)) ? '' : 'none'; }
         }
-        function line(html) { var p = document.createElement('p'); p.innerHTML = html; return p; }
-        sel.addEventListener('change', function () {
-            var v = sel.value, title, body = $id('adFeedWarnBody');
+        function el(tag, html) { var e = document.createElement(tag); e.innerHTML = html; return e; }
+        function show(title, parts) {
+            var body = $id('adFeedWarnBody');
             body.textContent = '';
-            if (/api\.adsb\.lol/.test(v)) {
-                var every = Math.max(5, parseInt(($id('fetchInterval') || {}).value, 10) || 10);
-                var reset = new Date(); reset.setUTCHours(24, 0, 0, 0);
-                title = 'adsb.lol: 500 checks a day';
-                body.appendChild(line('<b>Without a key:</b> 500 checks a day. Checking every ' + every + ' s, that\u2019s about '
-                    + dur(500 * every) + ' of show, then the backup service takes over (if Use a backup service is on). The count resets daily at '
-                    + reset.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.'));
-                body.appendChild(line('<b>With a free key</b> (feed adsb.lol a receiver): 7,200 a day, about ' + dur(7200 * every)
-                    + '. Enter it in <b>adsb.lol key</b>.'));
-            } else if (/airplanes\.live/.test(v)) {
-                title = 'airplanes.live: feeders only';
-                body.appendChild(line('It only answers people who feed it a receiver. Anyone else is refused, and the backup service takes over (if Use a backup service is on).'));
-            } else {
-                return;
-            }
+            parts.forEach(function (p) { body.appendChild(p); });
             dlg.querySelector('#adFeedWarnTitle span').textContent = title;
             if (dlg.parentNode !== document.body) { document.body.appendChild(dlg); }   // out of the tab, so it shows from any tab
             if (window.bootstrap) { bootstrap.Modal.getOrCreateInstance(dlg).show(); }
+        }
+        var SLOW = '<ul class="mb-2"><li>check every 30 s</li><li>turn on Predictive tracking, watching 3 NM past your limits</li></ul>';
+        var GAP = 'A plane that takes off or shows up close by can take up to 30 s to be seen, and you’ll get a few more early closes.';
+        sel.addEventListener('change', function () {
+            setTimeout(keyRow, 0);
+            var v = sel.value;
+            if (isLol(v)) {
+                show('adsb.lol: 500 checks a day', [
+                    el('p', '<b>Without a key</b>, so the 500 last your show night, Air Defender will:' + SLOW + GAP),
+                    el('p', '<b>With a free key</b> (feed adsb.lol a receiver): 7,200 a day and normal checking. Enter it in <b>adsb.lol key</b>.')]);
+            } else if (/airplanes\.live/.test(v)) {
+                show('airplanes.live: feeders only', [
+                    el('p', 'It only answers people who feed it a receiver. Anyone else is refused, and the backup service takes over (if Use a backup service is on).')]);
+            }
         });
+        if (fb) {
+            fb.addEventListener('change', function () {
+                setTimeout(keyRow, 0);
+                if (fb.checked && sel.value === FI && !hasKey()) {
+                    show('Your backup is adsb.lol', [
+                        el('p', '500 checks a day without a key. If adsb.fi stops answering, Air Defender switches to adsb.lol and, until adsb.fi is back, will:' + SLOW + GAP),
+                        el('p', '<b>With a free adsb.lol key</b> (feed adsb.lol a receiver): normal checking. Enter it in <b>adsb.lol key</b>.')]);
+                }
+            });
+        }
+        keyRow();
     })();
     // Distance is 1 to 15 NM: likewise.
     (function () {

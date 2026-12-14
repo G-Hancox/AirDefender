@@ -885,7 +885,9 @@ $airdefenderPage = array(
         if (live.checking === false) { return 'standby'; }
         if (f.error) { return 'feed problem' + (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? ', last answer ' + ago(f.lastOkAgo) : ''); }
         var lolOut = f.lolLeft === 0 && f.chosen === 'adsb.lol';
-        var label = (f.used || FEED_LABEL) + (f.onBackup ? ' (backup: ' + (lolOut ? 'adsb.lol\u2019s 500 for today are used' : (f.chosen || 'your chosen service') + ' not answering') + ')' : '')
+        var label = (f.used || FEED_LABEL) + (f.lolSlow ? ', no key' : '')
+            + (f.onBackup ? ' (backup: ' + (lolOut ? 'adsb.lol\u2019s 500 for today are used' : (f.chosen || 'your chosen service') + ' not answering') + ')' : '')
+            + (f.lolSlow ? ' \u00b7 every ' + (f.intervalSec || 30) + ' s, predictive on' : '')
             + (f.lolLeft !== null && f.lolLeft !== undefined && !lolOut && (f.used === 'adsb.lol' || f.chosen === 'adsb.lol') ? ' \u00b7 ' + f.lolLeft + ' left today' : '');
         // Detailed feed logging (Settings, Warnings & logs) is never on without it showing here.
         var dbg = f.debugUntil > 0 ? ' · detailed logging' : '';

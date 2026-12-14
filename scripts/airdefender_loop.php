@@ -457,6 +457,8 @@ $feedUsed = null;            // the service that gave the last good answer
 $lolUsed = airdefender_state_read()['lolUsed'] ?? [];
 $lolUsed = is_array($lolUsed) ? $lolUsed : [];
 $lolOutDay = null;           // the adsb.lol day already logged as used up
+$lolSlow = false;            // adsb.lol's slow mode (no key): every 30 s with Predictive tracking
+$lolSlowWas = false;
 // Coverage near you was taken out (1.21): its file goes once.
 @unlink(airdefender_plugindata_dir() . '/coverage.json');
 // Receiver health (1.21) was replaced by Cross-check with online: its file goes once.
@@ -583,6 +585,13 @@ while (true) {
     $backupTemplates = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0')) ? airdefender_feed_backups($feedTemplate) : [];
     airdefender_log_once('feed-choice', $feedNote);
     $fetchInterval = airdefender_check_seconds($fetchSetting, $onBackup ? ($parkedOn ?? $backupTemplates[0] ?? $feedTemplate) : $feedTemplate, $onBackup);
+    // adsb.lol without a key in use (as the service, or the backup standing in): slow mode, so its 500 last the night.
+    $lolSlow = airdefender_lol_slow($onBackup ? ($parkedOn ?? $backupTemplates[0] ?? null) : $feedTemplate, $lolKey);
+    if ($lolSlow) {
+        $fetchInterval = max($fetchInterval, AIRDEFENDER_LOL_SLOW_SEC);
+        $feedNm = airdefender_feed_radius_nm($maxNm, (string) airdefender_setting($settings, 'radarShape', 'round'),
+            max($predictive ? $watchNm : 0.0, AIRDEFENDER_LOL_SLOW_WATCH_NM));
+    }
     // Re-read FPP's models every 10 s, so a head re-patched in xLights and
     // re-uploaded is followed. A failed read keeps the last good list.
     if ($now - $modelsAt >= 10) {
@@ -837,6 +846,19 @@ while (true) {
         // The next check: as set for a receiver that answered; at least 5 s after an online service or no answer;
         // at least 10 s while a backup stands in.
         $fetchInterval = airdefender_check_seconds($fetchSetting, $planes !== null ? $feedUsed : null, $onBackup);
+        // adsb.lol without a key answered: slow mode (every 30 s, Predictive tracking on and watching 3 NM out).
+        $lolSlow = $planes !== null && airdefender_lol_slow($feedUsed, $lolKey);
+        if ($lolSlow) {
+            $fetchInterval = max($fetchInterval, AIRDEFENDER_LOL_SLOW_SEC);
+        }
+        if ($lolSlow !== $lolSlowWas) {
+            airdefender_log($lolSlow
+                ? 'adsb.lol (no key) in use: checking every ' . AIRDEFENDER_LOL_SLOW_SEC . ' s so its ' . AIRDEFENDER_LOL_FREE_PER_DAY
+                    . ' checks a day last the show night, with Predictive tracking on, watching ' . AIRDEFENDER_LOL_SLOW_WATCH_NM
+                    . ' NM past your limits, to catch aircraft on their way in.'
+                : 'adsb.lol slow mode over: back to checking every ' . $fetchInterval . ' s' . ($predictive ? '.' : ', Predictive tracking back off.'));
+            $lolSlowWas = $lolSlow;
+        }
         $nextFetchAt = $now + $fetchInterval;
 
         $firstCheckDone = true;
@@ -912,14 +934,15 @@ while (true) {
             }
             $planes = airdefender_ignore_apply($planes, $elevationFt, $ignoreAreas);
             $ignoring = airdefender_ignore_log_changes($ignoring, $planes, 'airdefender_log');
-            if ($predictive) {
-                $planes = airdefender_predict_all($planes, $lat, $lon, $maxNm, $maxFt, $fetchInterval, $watchNm);
+            if ($predictive || $lolSlow) {
+                $planes = airdefender_predict_all($planes, $lat, $lon, $maxNm, $maxFt, $fetchInterval,
+                    $lolSlow ? max($predictive ? $watchNm : 0.0, AIRDEFENDER_LOL_SLOW_WATCH_NM) : $watchNm);
             }
             $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes, 40, $predictLines);
             airdefender_log_once('feed', null);
             $hit = airdefender_find_trigger($lat, $lon, $maxNm, $maxFt, $planes);
             $insideNow = $hit !== null;
-            if ($hit === null && $predictive) {
+            if ($hit === null && ($predictive || $lolSlow)) {
                 $hit = airdefender_find_predicted($lat, $lon, $planes);   // heading in: close early (never opens early)
             }
             if ($tracksOn) {
@@ -1200,6 +1223,7 @@ while (true) {
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
         'feedOnBackup' => $onBackup,
         'lolUsed' => $lolUsed,
+        'lolSlow' => $lolSlow,
         // adsb.lol without a key: checks left today (null when it isn't in use or has a key).
         'lolLeft' => $lolKey === '' && ($feedTemplate === AIRDEFENDER_FEED_ADSBLOL || in_array(AIRDEFENDER_FEED_ADSBLOL, $backupTemplates, true))
             ? airdefender_lol_left($lolUsed, $now) : null,

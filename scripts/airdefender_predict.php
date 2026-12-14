@@ -7,7 +7,8 @@
  * climb, and how old that position is, this works out whether and when it will be inside the limits.
  *   - Watching: aircraft out to "Watch out to" past the limit (0.5 to 3 NM) that will be inside within a minute if they
  *     keep going are tracked: the radar draws a dashed line to where they'd cross in.
- *   - Closing early: one that will be inside within the time the flight data is behind plus one check (at most 30 s;
+ *   - Closing early: one that will be inside within the time the flight data is behind plus one check (at most 30 s,
+ *     or the gap plus 15 s in adsb.lol's slow mode;
  *     an online service is often 5 to 15 s behind, a receiver a second or two) closes the heads now, since by the
  *     next look it would already be inside.
  *
@@ -36,8 +37,10 @@ function airdefender_predict_entry(array $p, float $lat, float $lon, float $maxN
         || $gs < AIRDEFENDER_PREDICT_MIN_KT) {
         return null;
     }
-    $age = min((float) AIRDEFENDER_PREDICT_MAX_SEC, max(0.0, (float) ($p['ageSec'] ?? 0)));
-    $closeAhead = min((float) AIRDEFENDER_PREDICT_MAX_SEC, $age + $checkSec + AIRDEFENDER_PREDICT_MARGIN_SEC);
+    // At most 30 s ahead; with the longer gaps of adsb.lol's slow mode (30 s), the gap plus 15 s.
+    $maxAhead = max((float) AIRDEFENDER_PREDICT_MAX_SEC, $checkSec + 15.0);
+    $age = min($maxAhead, max(0.0, (float) ($p['ageSec'] ?? 0)));
+    $closeAhead = min($maxAhead, $age + $checkSec + AIRDEFENDER_PREDICT_MARGIN_SEC);
     $watchAhead = $age + AIRDEFENDER_PREDICT_WATCH_SEC;
 
     // Flat map in nautical miles round the show (exact enough over a few miles); time from when it was at $p.

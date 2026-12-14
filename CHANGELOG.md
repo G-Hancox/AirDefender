@@ -4,14 +4,20 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## 1.24.0 (2026-12-14)
 
-- **adsb.lol: its 500-a-day limit, handled.** adsb.lol now answers 500 checks a day per address without a key: about
-  1 h 20 min of show checking every 10 s. Air Defender counts them, and when they're used up it stops asking (instead
-  of being refused) and the backup service takes over, if it's on, until the count resets (adsb.lol's day starts at
-  midnight UTC). The dashboard shows how many are left today. The service picker says **adsb.lol (500 a day)**.
+- **adsb.lol: its 500-a-day limit, handled.** adsb.lol now answers 500 checks a day per address without a key: only
+  about 1 h 20 min of show at the usual every 10 s. So while adsb.lol is used without a key (as your service, or as
+  the backup standing in), Air Defender goes into a slow mode: it checks every 30 s, with Predictive tracking turned
+  on (only while this lasts) and watching 3 NM past your limits, so aircraft are caught on their way in between the
+  longer gaps. That makes the 500 last over 4 hours. A plane that takes off or shows up close by can take up to 30 s
+  to be seen, and there are a few more early closes. It also counts them: if they still run out it stops asking
+  (instead of being refused) and the backup service takes over, if it's on, until the count resets (adsb.lol's day
+  starts at midnight UTC). The dashboard shows the slow mode and how many are left today, and the log says when it
+  starts and ends. The service picker says **adsb.lol (500 a day)**.
 - **adsb.lol key.** A new box under the service: a free key from adsb.lol (7,200 a day for people who feed it a
   receiver, a whole show night) lifts the count. It's sent only to adsb.lol, also when adsb.lol is the backup.
-- **A short warning when you pick adsb.lol or airplanes.live.** adsb.lol: how long 500 checks last at your Check every,
-  and what a key gives. airplanes.live: it only answers people who feed it a receiver.
+- **A short warning when you pick adsb.lol or airplanes.live, or tick Use a backup service with adsb.fi** (whose
+  backup is adsb.lol): what will happen without a key, and what a key gives. airplanes.live: it only answers people
+  who feed it a receiver. The adsb.lol key box shows with adsb.lol, or when a backup is on.
 
 ## 1.23.0 (2026-12-12)
 
