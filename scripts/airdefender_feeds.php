@@ -8,8 +8,9 @@
  * setting that isn't on the list is not used.
  *
  * adsb.fi is the default because it publishes its limit (1 request a second,
- * far above what Air Defender needs); adsb.lol publishes none, and limits
- * some users to about 500 a day. Since August 2026 airplanes.live only answers
+ * far above what Air Defender needs). adsb.lol allows 500 requests a day per
+ * address without a key (published December 2026): about 8 minutes of checking at one a second, so it suits a
+ * backup that's rarely used, not your main service. Since August 2026 airplanes.live only answers
  * people who feed it a receiver (others get HTTP 403), so it's offered for
  * feeders and is never an automatic backup. adsb.fi and adsb.lol back each
  * other up (airdefender_feed_backups).
@@ -28,7 +29,7 @@ function airdefender_feed_options(): array
 {
     return [
         AIRDEFENDER_FEED_ADSBFI => 'adsb.fi (default)',
-        AIRDEFENDER_FEED_ADSBLOL => 'adsb.lol',
+        AIRDEFENDER_FEED_ADSBLOL => 'adsb.lol (500 a day)',
         AIRDEFENDER_FEED_AIRPLANESLIVE => 'airplanes.live (feeders only)',
         AIRDEFENDER_FEED_RECEIVER => 'Your receiver on your network',
         'http://localhost/tar1090/data/aircraft.json' => 'Receiver on this FPP (tar1090)',

@@ -402,7 +402,7 @@ Air Defender asks a free community ADS-B service for the aircraft near your show
 |---|---|---|
 | **adsb.fi** (default) | Published: 1 request a second | Personal, non-commercial use. Data from [adsb.fi](https://adsb.fi). |
 | **airplanes.live** (feeders only) | Published: 1 request a second | Since August 2026 it only answers people who feed it a receiver; everyone else gets HTTP 403. Personal, non-commercial use. Data from [airplanes.live](https://airplanes.live). |
-| **adsb.lol** | None published; reported as about 500 a day per address, tighter when it's busy | Data from [adsb.lol](https://adsb.lol) under the ODbL. |
+| **adsb.lol** | Published: 500 a day per address without a key | About 8 minutes of checking at one a second, so best as a backup. Data from [adsb.lol](https://adsb.lol) under the ODbL. |
 | **Your receiver on your network** | None | Your own ADS-B receiver on another Pi; nothing goes to the internet. See below. |
 | **Receiver on this FPP** (tar1090 / dump1090-fa) | None | A receiver running on the FPP itself (not recommended; see below). |
 

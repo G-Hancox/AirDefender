@@ -2,6 +2,12 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.23.1 (2026-12-14)
+
+- **adsb.lol's limit is now shown.** adsb.lol published a limit of 500 requests a day per address without a key: about
+  8 minutes of checking at one a second. The service picker now says **adsb.lol (500 a day)**, and the help suggests
+  using it as a backup rather than your main service.
+
 ## 1.23.0 (2026-12-12)
 
 - **Cross-check with online looks wider, so it can actually judge.** Inside your limits there are rarely 3 planes at
