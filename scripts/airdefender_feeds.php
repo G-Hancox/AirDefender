@@ -17,9 +17,16 @@
  * other up (airdefender_feed_backups).
  */
 
+require_once(__DIR__ . '/airdefender_adsb.php');   // airdefender_fetch_feed, airdefender_http
+
 const AIRDEFENDER_FEED_ADSBFI = "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}";
 const AIRDEFENDER_FEED_ADSBLOL = "https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}";
 const AIRDEFENDER_FEED_AIRPLANESLIVE = "https://api.airplanes.live/v2/point/{lat}/{lon}/{radius}";
+// FlyItalyADSB: worldwide, a free key by email (30 a minute, 300,000 a month); radius in km.
+const AIRDEFENDER_FEED_FLYITALY = "https://api.flyitalyadsb.com/v2/lat/{lat}/lon/{lon}/dist/{km}";
+// OpenSky Network: a free account's API client (4,000 credits a day; a small area costs 1); a box, not a circle.
+const AIRDEFENDER_FEED_OPENSKY = "https://opensky-network.org/api/states/all?lamin={lamin}&lomin={lomin}&lamax={lamax}&lomax={lomax}";
+const AIRDEFENDER_OPENSKY_TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
 const AIRDEFENDER_DEFAULT_FEED = AIRDEFENDER_FEED_ADSBFI;
 // A receiver of your own on the home network, at the address saved as
 // receiverAddress (see airdefender_receiver.php).
@@ -73,6 +80,8 @@ function airdefender_feed_options(): array
         AIRDEFENDER_FEED_ADSBFI => 'adsb.fi (default)',
         AIRDEFENDER_FEED_ADSBLOL => 'adsb.lol (500 a day)',
         AIRDEFENDER_FEED_AIRPLANESLIVE => 'airplanes.live (feeders only)',
+        AIRDEFENDER_FEED_FLYITALY => 'FlyItalyADSB (free key)',
+        AIRDEFENDER_FEED_OPENSKY => 'OpenSky (free account)',
         AIRDEFENDER_FEED_RECEIVER => 'Your receiver on your network',
         'http://localhost/tar1090/data/aircraft.json' => 'Receiver on this FPP (tar1090)',
         'http://localhost:8080/data/aircraft.json' => 'Receiver on this FPP (dump1090-fa)',
@@ -119,11 +128,100 @@ function airdefender_feed_radius_nm(float $limitNm, string $radarShape, float $w
 
 function airdefender_feed_url(string $template, float $lat, float $lon, float $nm): string
 {
+    $lat = round($lat, 2);
+    $lon = round($lon, 2);
+    $r = max(1, (int) ceil($nm)) + 1;   // NM
+    // OpenSky asks for a box: the circle's, from the rounded location (degrees of latitude are 60 NM).
+    $dLat = $r / 60.0;
+    $dLon = $r / (60.0 * max(0.05, cos(deg2rad($lat))));
     return str_replace(
-        ['{lat}', '{lon}', '{radius}'],
-        [sprintf('%.2f', $lat), sprintf('%.2f', $lon), max(1, (int) ceil($nm)) + 1],
+        ['{lat}', '{lon}', '{radius}', '{km}', '{lamin}', '{lamax}', '{lomin}', '{lomax}'],
+        [sprintf('%.2f', $lat), sprintf('%.2f', $lon), $r, (int) ceil($r * 1.852),
+         sprintf('%.3f', $lat - $dLat), sprintf('%.3f', $lat + $dLat), sprintf('%.3f', $lon - $dLon), sprintf('%.3f', $lon + $dLon)],
         $template
     );
+}
+
+/*
+ * API keys (Settings, Flight data: API keys, ticked): each goes only to its own service. Unticked, none is used.
+ * ['lol' => adsb.lol key, 'fia' => FlyItalyADSB key, 'osId' / 'osSecret' => OpenSky API client].
+ */
+function airdefender_service_keys(array $settings): array
+{
+    $on = in_array(strtolower(trim((string) ($settings['apiKeys'] ?? '0'))), ['1', 'true', 'yes', 'on'], true);
+    $k = function ($name) use ($settings, $on) { return $on ? airdefender_lol_key((string) ($settings[$name] ?? '')) : ''; };
+    return ['lol' => $k('adsbLolKey'), 'fia' => $k('flyItalyKey'), 'osId' => $k('openSkyClientId'), 'osSecret' => $k('openSkyClientSecret')];
+}
+
+/* A service that can't be asked without a key it hasn't got: why, or null. */
+function airdefender_service_key_missing(string $template, array $keys): ?string
+{
+    if ($template === AIRDEFENDER_FEED_FLYITALY && ($keys['fia'] ?? '') === '') {
+        return 'needs its free key (Settings, Flight data, API keys)';
+    }
+    if ($template === AIRDEFENDER_FEED_OPENSKY && (($keys['osId'] ?? '') === '' || ($keys['osSecret'] ?? '') === '')) {
+        return 'needs your account\'s API client (Settings, Flight data, API keys)';
+    }
+    return null;
+}
+
+/*
+ * OpenSky's sign-in: a token for the API client, good for about 30 minutes, kept in memory (in this process only) and
+ * asked again a minute before it runs out. [token, null] or [null, why].
+ */
+function airdefender_opensky_token(string $id, string $secret): array
+{
+    static $cache = [];
+    $k = $id . "\n" . $secret;
+    if (isset($cache[$k]) && $cache[$k][1] > time() + 60) {
+        return [$cache[$k][0], null];
+    }
+    [$status, $body, $why] = airdefender_http(AIRDEFENDER_OPENSKY_TOKEN_URL, [
+        'method' => 'POST',
+        'timeout' => 4,
+        'header' => "Content-Type: application/x-www-form-urlencoded\r\nUser-Agent: FPP-AirDefender\r\n",
+        'content' => http_build_query(['grant_type' => 'client_credentials', 'client_id' => $id, 'client_secret' => $secret]),
+    ]);
+    $json = is_string($body) ? json_decode($body, true) : null;
+    if ($status !== 200 || !is_array($json) || !is_string($json['access_token'] ?? null)) {
+        return [null, $status === 400 || $status === 401
+            ? 'OpenSky didn\'t accept the API client (check its client ID and secret)'
+            : 'OpenSky sign-in didn\'t answer (' . ($why ?? "HTTP {$status}") . ')'];
+    }
+    $cache = [$k => [$json['access_token'], time() + (int) ($json['expires_in'] ?? 1800)]];
+    return [$json['access_token'], null];
+}
+
+/* The request headers a service needs for its key: [headers, null] or [null, why]. adsb.lol's count is the loop's. */
+function airdefender_service_headers(string $template, array $keys): array
+{
+    if ($template === AIRDEFENDER_FEED_ADSBLOL && ($keys['lol'] ?? '') !== '') {
+        return ["x-api-key: {$keys['lol']}\r\n", null];
+    }
+    if ($template === AIRDEFENDER_FEED_FLYITALY) {
+        return ["X-Api-Key: {$keys['fia']}\r\n", null];
+    }
+    if ($template === AIRDEFENDER_FEED_OPENSKY) {
+        [$token, $why] = airdefender_opensky_token((string) $keys['osId'], (string) $keys['osSecret']);
+        return $token === null ? [null, $why] : ["Authorization: Bearer {$token}\r\n", null];
+    }
+    return ['', null];
+}
+
+/*
+ * Ask an online service once: [planes, null] or [null, why]. Checks its key first (no request without it).
+ */
+function airdefender_fetch_service(string $template, float $lat, float $lon, float $nm, array $keys, int $timeout): array
+{
+    $missing = airdefender_service_key_missing($template, $keys);
+    if ($missing !== null) {
+        return [null, $missing];
+    }
+    [$headers, $why] = airdefender_service_headers($template, $keys);
+    if ($headers === null) {
+        return [null, $why];
+    }
+    return airdefender_fetch_feed(airdefender_feed_url($template, $lat, $lon, $nm), 0, $timeout, $headers);
 }
 
 /*
@@ -133,10 +231,23 @@ function airdefender_feed_url(string $template, float $lat, float $lon, float $n
  * default), so a show with a receiver that leaves it off never has its
  * location sent to an online service.
  */
-function airdefender_feed_backups(string $template): array
+function airdefender_feed_backups(string $template, array $chosen = []): array
 {
     if (!array_key_exists($template, airdefender_feed_options())) {
         return [];
+    }
+    // First / Second backup picked in Settings (Automatic: the order below). Not the service itself, nor twice.
+    // Automatic unless a first backup is picked (the second alone means nothing).
+    if (!in_array($chosen[0] ?? 'auto', ['', 'auto'], true)) {
+        $chosen = array_values(array_filter($chosen, function ($t) { return $t !== '' && $t !== 'auto'; }));
+        $out = [];
+        foreach ($chosen as $t) {
+            if ($t !== $template && array_key_exists($t, airdefender_feed_options()) && !in_array($t, $out, true)
+                && $t !== AIRDEFENDER_FEED_RECEIVER && strpos($t, '//localhost') === false) {
+                $out[] = $t;
+            }
+        }
+        return $out;
     }
     // airplanes.live answers feeders only, so it's never a backup: adsb.fi and adsb.lol back each other up, and
     // airplanes.live or your own receiver fall back on adsb.fi, then adsb.lol.

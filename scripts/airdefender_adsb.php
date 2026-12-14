@@ -188,6 +188,50 @@ function airdefender_parse_aircraft($data): array
     return $planes;
 }
 
+/*
+ * OpenSky's answer ({"time", "states": [[icao24, callsign, country, time_position, last_contact, lon, lat,
+ * baro_altitude m, on_ground, velocity m/s, true_track, vertical_rate m/s, sensors, geo_altitude m, squawk, spi,
+ * position_source (0 ADS-B, 1 ASTERIX, 2 MLAT, 3 FLARM), category]]}) as a readsb-style list: feet, knots, ft/min.
+ */
+function airdefender_opensky_to_readsb(array $json): array
+{
+    $now = (float) $json['time'];
+    $ac = [];
+    foreach (is_array($json['states']) ? $json['states'] : [] as $s) {
+        if (!is_array($s) || !is_numeric($s[5] ?? null) || !is_numeric($s[6] ?? null)) {
+            continue;
+        }
+        $m2ft = 3.28084;
+        $p = ['hex' => (string) $s[0], 'flight' => trim((string) ($s[1] ?? '')), 'lat' => (float) $s[6], 'lon' => (float) $s[5],
+            'type' => [0 => 'adsb_icao', 2 => 'mlat', 1 => 'other', 3 => 'other'][(int) ($s[16] ?? 0)] ?? 'other'];
+        if (!empty($s[8])) {
+            $p['alt_baro'] = 'ground';
+        } elseif (is_numeric($s[7] ?? null)) {
+            $p['alt_baro'] = (int) round($s[7] * $m2ft);
+        }
+        if (is_numeric($s[13] ?? null) && empty($s[8])) {
+            $p['alt_geom'] = (int) round($s[13] * $m2ft);
+        }
+        if (is_numeric($s[9] ?? null)) {
+            $p['gs'] = $s[9] * 1.94384;
+        }
+        if (is_numeric($s[10] ?? null)) {
+            $p['track'] = (float) $s[10];
+        }
+        if (is_numeric($s[11] ?? null)) {
+            $p['baro_rate'] = $s[11] * $m2ft * 60;
+        }
+        if (is_string($s[14] ?? null)) {
+            $p['squawk'] = $s[14];
+        }
+        if (is_numeric($s[3] ?? null)) {
+            $p['seen_pos'] = max(0.0, $now - (float) $s[3]);
+        }
+        $ac[] = $p;
+    }
+    return ['now' => $now, 'ac' => $ac];
+}
+
 /* Fetch and decode the feed. Returns [aircraft list, null] or [null, error]. */
 /*
  * Ask a feed for aircraft: [planes, null] or [null, error]. With $maxAgeSec,
@@ -235,6 +279,10 @@ function airdefender_fetch_feed(string $url, int $maxAgeSec = 0, int $timeout = 
         if ($age > $maxAgeSec) {
             return [null, "The receiver's data is " . airdefender_age_text($age) . " old: its decoder may have stopped, or its clock is wrong"];
         }
+    }
+    // OpenSky's state vectors: turned into the same shape first.
+    if (array_key_exists('states', $json) && isset($json['time'])) {
+        $json = airdefender_opensky_to_readsb($json);
     }
     // array_key_exists, not isset: an empty sky can come back as "ac": null.
     if (!array_key_exists('aircraft', $json) && !array_key_exists('ac', $json)) {

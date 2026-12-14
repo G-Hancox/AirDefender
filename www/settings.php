@@ -129,6 +129,24 @@ $airdefenderElevRow = airdefender_row('adElevRow', '',
 $airdefenderFeedRows = airdefender_row('adFeedTestRow', 'Test',
     "<div class='d-flex flex-wrap align-items-center gap-2'><button type='button' class='buttons' id='adFeedTest'>Test connection</button>"
     . "<span id='adFeedTestOut'></span></div><div class='form-text'>Asks the service once now, with the location and limits saved here.</div>");
+// Compare services: each one asked once, side by side, so you can see which is quickest and sees most at your show.
+$airdefenderCompare = '';
+foreach (airdefender_feed_options() as $tpl => $label) {
+    if (strpos($tpl, '//localhost') !== false) {
+        continue;   // a receiver on this FPP: only if it's the one chosen (below)
+    }
+    $airdefenderCompare .= "<div class='d-flex flex-wrap align-items-center column-gap-2 py-1 border-bottom ad-cmp' data-tpl='" . htmlspecialchars($tpl, ENT_QUOTES) . "'>"
+        . "<span class='flex-shrink-0 ad-cmp-name'>" . htmlspecialchars(preg_replace('/ \(default\)$/', '', $label)) . "</span>"
+        . "<small class='flex-grow-1 text-body-secondary ad-cmp-out'></small>"
+        . "<button type='button' class='buttons btn-sm flex-shrink-0 ad-cmp-ping'>Ping</button></div>";
+}
+$airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
+    "<div class='border rounded px-2 ad-cmp-box' style='max-height: 15rem; overflow-y: auto;'>{$airdefenderCompare}</div>"
+    . "<div class='mt-2 d-flex align-items-center gap-2'><button type='button' class='buttons' id='adComparePingAll'>Ping all</button>"
+    . "<span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='" . htmlentities(
+        'Asks each service once from this FPP: how long it took to answer, how far behind its positions are, and how many planes '
+        . 'it sees around your show. Keys from API keys are used. A ping to adsb.lol without a key uses 1 of its 500 a day.')
+    . "'><img src='images/redesign/help-icon.svg' class='icon-help' alt='Compare services help icon'></span></div>");
 ?>
 
 <div class="airdefender-settings">
@@ -396,7 +414,7 @@ HTML
         </div>
 
         <div class="tab-pane fade" id="ad-feed" role="tabpanel" aria-labelledby="ad-feed-tab">
-            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'apiKeys', 'adsbLolKey', 'fetchInterval', 'feedFallback', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
+            <?php airdefender_print_group('Flight data', array('adsbSourceUrl', 'receiverAddress', 'apiKeys', 'adsbLolKey', 'flyItalyKey', 'openSkyClientId', 'openSkyClientSecret', 'fetchInterval', 'feedFallback', 'backupFirst', 'backupSecond', 'crossCheck', 'feedDownSafe', $airdefenderFeedRows),
                 array('adsbSourceUrl' => $airdefenderFeedOptions)); ?>
         </div>
 
@@ -660,7 +678,10 @@ HTML
 
 <style>
     /* Choices that drop down under their tick (FPP shows them when it's ticked): set in from the parent. */
-    #warnMissingManyRow .description, #warnMissingSomeRow .description, #adsbLolKeyRow .description { padding-left: 1.75rem; }
+    /* Compare services: on a phone the result goes on its own line under the name and Ping. */
+    @media (max-width: 575.98px) { .ad-cmp .ad-cmp-name { flex: 1 1 0; min-width: 0; } .ad-cmp .ad-cmp-out { order: 3; flex-basis: 100%; } }
+    #warnMissingManyRow .description, #warnMissingSomeRow .description, #adsbLolKeyRow .description, #flyItalyKeyRow .description,
+    #openSkyClientIdRow .description, #openSkyClientSecretRow .description, #backupFirstRow .description, #backupSecondRow .description { padding-left: 1.75rem; }
     /* A long list scrolls in its own box, about as tall as the picture beside it; a short one doesn't. */
     .airdefender-zonelist { max-height: 20rem; overflow-y: auto; }
     .airdefender-zonemap { aspect-ratio: 1; display: block; background: var(--bs-body-bg); }
@@ -1055,6 +1076,41 @@ HTML
           .then(function () { btn.disabled = false; });
     });
 
+    /* ---------- Compare services: ping each once ---------- */
+    (function () {
+        var rows = document.querySelectorAll('.ad-cmp');
+        if (!rows.length) { return; }
+        function ping(row) {
+            var out = row.querySelector('.ad-cmp-out'), btn = row.querySelector('.ad-cmp-ping'), loc = showLoc();
+            var tpl = row.getAttribute('data-tpl');
+            if (!loc) { out.className = 'flex-grow-1 text-warning-emphasis ad-cmp-out'; out.textContent = 'Set the location first'; return Promise.resolve(); }
+            if (tpl === 'receiver' && !$id('receiverAddress').value.trim()) {
+                out.className = 'flex-grow-1 text-body-secondary ad-cmp-out'; out.textContent = 'No receiver address'; return Promise.resolve();
+            }
+            btn.disabled = true; out.className = 'flex-grow-1 text-body-secondary ad-cmp-out'; out.textContent = 'Asking\u2026';
+            return post({ action: 'feed_test', url: tpl, receiver: $id('receiverAddress').value, lat: loc.lat, lon: loc.lon,
+                          nm: $id('distanceNM').value, ft: $id('altitudeThresholdFt').value,
+                          elev: parseInt($id('showElevationFt').value, 10) || 0, ground: '0' }).then(function (d) {
+                if (!d.ok) { throw new Error(d.error || 'No answer'); }
+                out.className = 'flex-grow-1 text-success-emphasis ad-cmp-out';
+                out.textContent = (d.ms < 1000 ? d.ms + ' ms' : (d.ms / 1000).toFixed(1) + ' s')
+                    + (d.behind !== null && d.behind !== undefined ? ' \u00b7 ' + d.behind + ' s behind' : '')
+                    + ' \u00b7 ' + d.aircraft + ' planes';
+            }).catch(function (e) {
+                out.className = 'flex-grow-1 text-danger ad-cmp-out';
+                out.textContent = String(e.message || e).replace(/^No answer from the ADS-B feed/, 'No answer').replace(/^ADS-B feed /, '')
+                    .replace(' (Settings, Flight data, API keys)', ' (API keys)').split(';')[0];
+            }).then(function () { btn.disabled = false; });
+        }
+        rows.forEach(function (row) { row.querySelector('.ad-cmp-ping').addEventListener('click', function () { ping(row); }); });
+        $id('adComparePingAll').addEventListener('click', function () {
+            var btn = this, chain = Promise.resolve();
+            btn.disabled = true;
+            rows.forEach(function (row) { chain = chain.then(function () { return ping(row); }); });
+            chain.then(function () { btn.disabled = false; });
+        });
+    })();
+
     /* Called by FPP's setting helpers after each save. */
     window.airdefenderSettingSaved = function () { refresh(); };
 
@@ -1383,10 +1439,16 @@ HTML
     // Picking adsb.lol or airplanes.live, or a backup that may be adsb.lol: say plainly what will happen.
     (function () {
         var sel = $id('adsbSourceUrl'), dlg = $id('adFeedWarn'), fb = $id('feedFallback'), key = $id('adsbLolKey'), keys = $id('apiKeys');
+        var first = $id('backupFirst');
         if (!sel || !dlg) { return; }
         var FI = 'https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}';
         function isLol(v) { return /api\.adsb\.lol/.test(v); }
         function hasKey() { return !!(keys && keys.checked && key && key.value.trim()); }
+        // The backup asked first: as picked, or Automatic's (adsb.lol only behind adsb.fi).
+        function firstBackup() {
+            var f = first ? first.value : 'auto';
+            return f && f !== 'auto' ? f : (sel.value === FI ? 'https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}' : FI);
+        }
         function el(tag, html) { var e = document.createElement(tag); e.innerHTML = html; return e; }
         function show(title, parts) {
             var body = $id('adFeedWarnBody');
@@ -1407,17 +1469,24 @@ HTML
             } else if (/airplanes\.live/.test(v)) {
                 show('airplanes.live: feeders only', [
                     el('p', 'It only answers people who feed it a receiver. Anyone else is refused, and the backup service takes over (if Use a backup service is on).')]);
+            } else if (/flyitalyadsb/.test(v)) {
+                show('FlyItalyADSB: needs a free key', [
+                    el('p', 'Get one by email in seconds at flyitalyadsb.com (Data, API), then tick <b>API keys</b> and enter it. Without it, it isn\u2019t asked, and the backup service takes over (if it\u2019s on).')]);
+            } else if (/opensky/.test(v)) {
+                show('OpenSky: needs a free account', [
+                    el('p', 'Make an account at opensky-network.org, create an <b>API client</b> on your Account page, then tick <b>API keys</b> and enter its client ID and secret. 4,000 checks a day: over 11 hours every 10 s.'),
+                    el('p', 'Without it, it isn\u2019t asked, and the backup service takes over (if it\u2019s on).')]);
             }
         });
-        if (fb) {
-            fb.addEventListener('change', function () {
-                if (fb.checked && sel.value === FI && !hasKey()) {
-                    show('Your backup is adsb.lol', [
-                        el('p', '500 checks a day without a key. If adsb.fi stops answering, Air Defender switches to adsb.lol and, until adsb.fi is back, will:' + SLOW + GAP),
+        function backupWarn() {
+            if (fb && fb.checked && isLol(firstBackup()) && !isLol(sel.value) && !hasKey()) {
+                show('Your backup is adsb.lol', [
+                        el('p', '500 checks a day without a key. If your service stops answering, Air Defender switches to adsb.lol and, until it\u2019s back, will:' + SLOW + GAP),
                         el('p', '<b>With a free adsb.lol key</b> (feed adsb.lol a receiver): normal checking. Tick <b>API keys</b> and enter it.')]);
-                }
-            });
+            }
         }
+        if (fb) { fb.addEventListener('change', backupWarn); }
+        if (first) { first.addEventListener('change', backupWarn); }
     })();
     // Distance is 1 to 15 NM: likewise.
     (function () {

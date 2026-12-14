@@ -212,11 +212,11 @@ switch ($action) {
         if ($template === AIRDEFENDER_FEED_RECEIVER) {
             // Your receiver: the address typed on the page (only home-network addresses are read).
             [$planes, $error] = airdefender_fetch_receiver((string) ($_POST['receiver'] ?? ''), $foundAt);
+        } elseif (airdefender_is_receiver_feed($template)) {
+            [$planes, $error] = airdefender_fetch_feed(airdefender_feed_url($template, $lat, $lon, $nm), AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4);
         } else {
-            $url = airdefender_feed_url($template, $lat, $lon, $nm);
-            [$planes, $error] = airdefender_is_receiver_feed($template)
-                ? airdefender_fetch_feed($url, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4)
-                : airdefender_fetch_feed($url);
+            // An online service, with its saved key if it takes one (API keys); never sent anywhere else.
+            [$planes, $error] = airdefender_fetch_service($template, $lat, $lon, $nm, airdefender_service_keys(airdefender_load_settings()), 8);
         }
         $ms = (int) round((microtime(true) - $started) * 1000);
         if ($planes === null) {
@@ -249,7 +249,12 @@ switch ($action) {
                 $nearest = ['id' => $p['id'], 'nm' => round($d, 1), 'ft' => $p['altFt'] !== null ? (int) round($p['altFt']) : null];
             }
         }
-        echo json_encode(['ok' => true, 'aircraft' => $airborne, 'inside' => $inside, 'onGround' => $groundSeen, 'nearest' => $nearest, 'ms' => $ms, 'foundAt' => $foundAt]);
+        // How far behind its positions typically are (the middle one): what Compare services shows.
+        $ages = array_map(function ($p) { return (float) $p['ageSec']; }, $planes);
+        sort($ages);
+        $behind = $ages ? round($ages[intdiv(count($ages), 2)], 1) : null;
+        echo json_encode(['ok' => true, 'aircraft' => $airborne, 'inside' => $inside, 'onGround' => $groundSeen, 'nearest' => $nearest, 'ms' => $ms,
+            'foundAt' => $foundAt, 'behind' => $behind]);
         exit;
     case 'set_password':
         // A Remote's copy of the Player's UI password ('' removes it). Kept in

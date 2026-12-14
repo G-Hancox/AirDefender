@@ -403,13 +403,22 @@ Air Defender asks a free community ADS-B service for the aircraft near your show
 | **adsb.fi** (default) | Published: 1 request a second | Personal, non-commercial use. Data from [adsb.fi](https://adsb.fi). |
 | **airplanes.live** (feeders only) | Published: 1 request a second | Since August 2026 it only answers people who feed it a receiver; everyone else gets HTTP 403. Personal, non-commercial use. Data from [airplanes.live](https://airplanes.live). |
 | **adsb.lol** | Published: 500 a day per address without a key; 7,200 with a free feeder key | Without a key, while adsb.lol is used (as the service, or as the backup standing in) Air Defender checks it every 30 s with Predictive tracking on, watching 3 NM past your limits, so the 500 last a show night (over 4 hours); it counts them, and if they still run out the backup takes over. A plane that takes off or shows up close by can take up to 30 s to be seen. A key goes under **API keys** (tick it, then **adsb.lol key**; from [adsb.lol/mmb](https://www.adsb.lol/mmb); feeding adsb.lol a receiver gets the 7,200 one). Data from [adsb.lol](https://adsb.lol) under the ODbL. |
+| **FlyItalyADSB** (free key) | Published: 30 a minute and 300,000 a month per key | Worldwide, started in Italy. Needs its free key (by email in seconds from [flyitalyadsb.com](https://flyitalyadsb.com/en/dati/api/)): tick **API keys** and enter it. Data from [FlyItalyADSB](https://flyitalyadsb.com) under CC BY-SA 4.0. |
+| **OpenSky** (free account) | Published: 4,000 credits a day (8,000 if you feed it); a show's area costs 1 | Best covered in Europe and North America. Needs a free account's API client: on your [OpenSky](https://opensky-network.org) Account page create one, then tick **API keys** and enter its client ID and secret. Over 11 hours checking every 10 s. Data from the OpenSky Network, for non-commercial use. |
 | **Your receiver on your network** | None | Your own ADS-B receiver on another Pi; nothing goes to the internet. See below. |
 | **Receiver on this FPP** (tar1090 / dump1090-fa) | None | A receiver running on the FPP itself (not recommended; see below). |
 
+**Compare services** (under Test connection) asks each service once from your FPP, with **Ping**, or all of them with
+**Ping all**: how long it took to answer, how far behind its positions are, and how many planes it sees around your
+show. It's the quickest way to see which service covers your area best; nothing is saved.
+
 Turn on **Use a backup service** (it is off until you do, since it means a backup service is also sent your
 location) and, if the chosen one refuses, limits or doesn't answer, Air Defender asks the backups in the same check,
-so there's no gap. adsb.fi and adsb.lol back each other up; airplanes.live and your own receiver fall back on
-adsb.fi, then adsb.lol (airplanes.live is never a backup, since it only answers feeders). A service that refuses
+so there's no gap. **First backup** and **Second backup** (under it) set which, and in what order. **Automatic** (the
+default): adsb.fi and adsb.lol back each other up; airplanes.live and your own receiver fall back on adsb.fi, then
+adsb.lol (airplanes.live is never an automatic backup, since it only answers feeders). Pick your own to use any of the
+services, airplanes.live if you feed it, or FlyItalyADSB or OpenSky with their key; one that needs a key is skipped
+until it has one. A service that refuses
 (HTTP 403) isn't asked again for 30 minutes: you keep
 your receiver's speed and low-level coverage, with the internet as a safety net if its power, SD card or Wi-Fi fails.
 The chosen one is always asked first: a quick miss is asked again at once, and if it still doesn't answer, a backup

@@ -80,7 +80,14 @@
                 "feedFallback",
                 "crossCheck",
                 "feedDownSafe",
-                "fetchInterval"
+                "fetchInterval",
+                "apiKeys",
+                "adsbLolKey",
+                "flyItalyKey",
+                "openSkyClientId",
+                "openSkyClientSecret",
+                "backupFirst",
+                "backupSecond"
             ]
         },
         "airdefenderDeadZones": {
@@ -283,23 +290,59 @@
                 ],
                 "https://api.airplanes.live/v2/point/{lat}/{lon}/{radius}": [
                     "feedFallback"
+                ],
+                "https://api.flyitalyadsb.com/v2/lat/{lat}/lon/{lon}/dist/{km}": [
+                    "feedFallback"
+                ],
+                "https://opensky-network.org/api/states/all?lamin={lamin}&lomin={lomin}&lamax={lamax}&lomax={lomax}": [
+                    "feedFallback"
                 ]
             }
         },
         "apiKeys": {
             "description": "API keys",
-            "tip": "Some services give more checks with a key. Tick to enter yours; each key is sent only to its own service. Unticked, no key is used.",
+            "tip": "Some services give more checks with a key, or need one. Tick to enter yours; each key is sent only to its own service (also when it's a backup). Unticked, no key is used.",
             "type": "checkbox",
             "default": "0",
             "children": {
                 "1": [
-                    "adsbLolKey"
+                    "adsbLolKey",
+                    "flyItalyKey",
+                    "openSkyClientId",
+                    "openSkyClientSecret"
                 ]
             }
         },
         "adsbLolKey": {
             "description": "adsb.lol key",
             "tip": "Without a key adsb.lol answers 500 checks a day, so while it's used (as the service, or as the backup) Air Defender checks every 30 s with Predictive tracking on, watching 3 NM past your limits, to make them last a show night; if they still run out, the backup takes over. A free key (7,200 a day: normal checking) comes from adsb.lol/mmb for people who feed adsb.lol a receiver. Used as the service or the backup.",
+            "type": "password",
+            "size": 24,
+            "maxlength": 200,
+            "default": "",
+            "pii": true
+        },
+        "flyItalyKey": {
+            "description": "FlyItalyADSB key",
+            "tip": "Needed for FlyItalyADSB: free and instant by email from flyitalyadsb.com (Data, API). 30 checks a minute and 300,000 a month: plenty for every 5 s or slower, every night.",
+            "type": "password",
+            "size": 24,
+            "maxlength": 200,
+            "default": "",
+            "pii": true
+        },
+        "openSkyClientId": {
+            "description": "OpenSky client ID",
+            "tip": "Needed for OpenSky: make a free account at opensky-network.org, then on your Account page create an API client and copy its client ID and secret here. 4,000 checks a day (8,000 if you feed OpenSky): over 11 hours checking every 10 s.",
+            "type": "text",
+            "size": 24,
+            "maxlength": 200,
+            "default": "",
+            "pii": true
+        },
+        "openSkyClientSecret": {
+            "description": "OpenSky client secret",
+            "tip": "The secret that goes with the client ID (OpenSky shows it once when you create the API client).",
             "type": "password",
             "size": 24,
             "maxlength": 200,
@@ -317,9 +360,43 @@
         },
         "feedFallback": {
             "description": "Use a backup service",
-            "tip": "If the chosen service stops answering or limits requests, ask the backup in the same check, for that check only (no answer in 4 s is a miss), and if nothing answers after a timeout, ask the chosen one once more. After 3 misses in its last 5 checks it stays on the backup, asks the chosen one every 20 s, and goes back once it answers twice in a row. adsb.fi and adsb.lol back each other up; airplanes.live and your own receiver fall back on adsb.fi, then adsb.lol. A service that refuses (HTTP 403) isn't asked again for 30 minutes. Off by default, because turning it on means a backup service is sent your show's location (rounded to about 1 km) while it is used.",
+            "tip": "If the chosen service stops answering or limits requests, ask the backup in the same check, for that check only (no answer in 4 s is a miss), and if nothing answers after a timeout, ask the chosen one once more. After 3 misses in its last 5 checks it stays on the backup, asks the chosen one every 20 s, and goes back once it answers twice in a row. Which backup, and in what order: First and Second backup below. A service that refuses (HTTP 403) isn't asked again for 30 minutes. Off by default, because turning it on means a backup service is sent your show's location (rounded to about 1 km) while it is used.",
             "type": "checkbox",
-            "default": "0"
+            "default": "0",
+            "children": {
+                "1": [
+                    "backupFirst",
+                    "backupSecond"
+                ]
+            }
+        },
+        "backupFirst": {
+            "description": "First backup",
+            "tip": "Automatic: adsb.fi and adsb.lol back each other up; your receiver and airplanes.live fall back on adsb.fi, then adsb.lol. Or pick your own: the first is asked first, the second if that doesn't answer either. A service that needs a key is skipped until it has one (API keys).",
+            "type": "select",
+            "options": {
+                "Automatic": "auto",
+                "adsb.fi": "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}",
+                "adsb.lol": "https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}",
+                "airplanes.live (feeders only)": "https://api.airplanes.live/v2/point/{lat}/{lon}/{radius}",
+                "FlyItalyADSB (free key)": "https://api.flyitalyadsb.com/v2/lat/{lat}/lon/{lon}/dist/{km}",
+                "OpenSky (free account)": "https://opensky-network.org/api/states/all?lamin={lamin}&lomin={lomin}&lamax={lamax}&lomax={lomax}"
+            },
+            "default": "auto"
+        },
+        "backupSecond": {
+            "description": "Second backup",
+            "tip": "Asked if the first backup doesn't answer either. Not used with Automatic.",
+            "type": "select",
+            "options": {
+                "None": "",
+                "adsb.fi": "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}",
+                "adsb.lol": "https://api.adsb.lol/v2/point/{lat}/{lon}/{radius}",
+                "airplanes.live (feeders only)": "https://api.airplanes.live/v2/point/{lat}/{lon}/{radius}",
+                "FlyItalyADSB (free key)": "https://api.flyitalyadsb.com/v2/lat/{lat}/lon/{lon}/dist/{km}",
+                "OpenSky (free account)": "https://opensky-network.org/api/states/all?lamin={lamin}&lomin={lomin}&lamax={lamax}&lomax={lomax}"
+            },
+            "default": ""
         },
         "crossCheck": {
             "description": "Cross-check with online",

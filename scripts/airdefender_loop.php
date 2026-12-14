@@ -582,9 +582,11 @@ while (true) {
     [$feedTemplate, $feedNote] = airdefender_effective_feed((string) airdefender_setting($settings, 'adsbSourceUrl', ''));
     $receiverAddress = trim((string) ($settings['receiverAddress'] ?? ''));
     // API keys (ticked): each key goes only to its own service. Unticked, none is used.
-    $lolKey = airdefender_truthy(airdefender_setting($settings, 'apiKeys', '0'))
-        ? airdefender_lol_key((string) ($settings['adsbLolKey'] ?? '')) : '';
-    $backupTemplates = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0')) ? airdefender_feed_backups($feedTemplate) : [];
+    $svcKeys = airdefender_service_keys($settings);
+    $lolKey = $svcKeys['lol'];
+    // Backups: in the order picked (First / Second backup), or Automatic.
+    $backupTemplates = airdefender_truthy(airdefender_setting($settings, 'feedFallback', '0'))
+        ? airdefender_feed_backups($feedTemplate, [(string) ($settings['backupFirst'] ?? 'auto'), (string) ($settings['backupSecond'] ?? '')]) : [];
     airdefender_log_once('feed-choice', $feedNote);
     $fetchInterval = airdefender_check_seconds($fetchSetting, $onBackup ? ($parkedOn ?? $backupTemplates[0] ?? $feedTemplate) : $feedTemplate, $onBackup);
     // adsb.lol without a key in use (as the service, or the backup standing in): slow mode, so its 500 last the night.
@@ -689,7 +691,7 @@ while (true) {
     if ($detecting && $now >= $nextFetchAt) {
         $nextFetchAt = $now + $fetchInterval;
 
-        $fetchOneRaw = function (string $template, ?float $nm = null) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm, $lolKey, &$lolUsed, $now): array {
+        $fetchOneRaw = function (string $template, ?float $nm = null) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm, $lolKey, &$lolUsed, $now, $svcKeys): array {
             if ($template === AIRDEFENDER_FEED_RECEIVER) {
                 $before = $receiverUrl;
                 [$got, $err] = airdefender_fetch_receiver($receiverAddress, $receiverUrl);
@@ -699,18 +701,16 @@ while (true) {
                 return [$got, $err, $receiverUrl ?? $receiverAddress];
             }
             $u = airdefender_feed_url($template, $lat, $lon, $nm ?? $feedNm);
-            // A receiver on this FPP: refuse data its decoder stopped writing.
-            $headers = '';
-            if ($template === AIRDEFENDER_FEED_ADSBLOL) {
-                if ($lolKey !== '') {
-                    $headers = "x-api-key: {$lolKey}\r\n";
-                } else {
-                    $lolUsed = airdefender_lol_count($lolUsed, $now);   // every request counts, answered or not
-                }
+            if (airdefender_is_receiver_feed($template)) {
+                // A receiver on this FPP: refuse data its decoder stopped writing.
+                [$got, $err] = airdefender_fetch_feed($u, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4);
+                return [$got, $err, $u];
             }
-            [$got, $err] = airdefender_is_receiver_feed($template)
-                ? airdefender_fetch_feed($u, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4)
-                : airdefender_fetch_feed($u, 0, AIRDEFENDER_ONLINE_TIMEOUT_SEC, $headers);
+            if ($template === AIRDEFENDER_FEED_ADSBLOL && $lolKey === '') {
+                $lolUsed = airdefender_lol_count($lolUsed, $now);   // every request counts, answered or not
+            }
+            // An online service, with its key if it takes one (API keys); one that needs a key isn't asked without it.
+            [$got, $err] = airdefender_fetch_service($template, (float) $lat, (float) $lon, $nm ?? $feedNm, $svcKeys, AIRDEFENDER_ONLINE_TIMEOUT_SEC);
             return [$got, $err, $u];
         };
         // Every miss is counted for the summary, and logged as it happens with Detailed feed logging on. A service that

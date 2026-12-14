@@ -40,19 +40,37 @@
             {
                 "to": "api.adsb.lol",
                 "what": "your show's location, rounded to about 1 km, and search radius; your adsb.lol key, if you enter one",
-                "why": "aircraft near you, if chosen; or as a backup, and to cross-check your own receiver, if on",
+                "why": "aircraft near you, if chosen or a backup, or cross-checking your receiver; or Ping",
                 "alwaysOn": false
             },
             {
                 "to": "api.airplanes.live",
                 "what": "your show's location, rounded to about 1 km, and search radius",
-                "why": "aircraft near you, if chosen; or as a backup, and to cross-check your own receiver, if on",
+                "why": "aircraft near you, if chosen or a backup, or cross-checking your receiver; or Ping",
                 "alwaysOn": false
             },
             {
                 "to": "opendata.adsb.fi",
                 "what": "your show's location, rounded to about 1 km, and search radius",
-                "why": "aircraft near you while checking (default; or a backup and receiver cross-check, if on)",
+                "why": "aircraft near you (default), or as a backup or cross-check; or Ping in Settings",
+                "alwaysOn": false
+            },
+            {
+                "to": "api.flyitalyadsb.com",
+                "what": "your show's location, rounded to about 1 km, and search radius; your FlyItalyADSB key",
+                "why": "aircraft near you, if chosen or a backup and you enter a key; or Ping",
+                "alwaysOn": false
+            },
+            {
+                "to": "auth.opensky-network.org",
+                "what": "your OpenSky API client ID and secret",
+                "why": "to sign in, if you choose OpenSky and enter them",
+                "alwaysOn": false
+            },
+            {
+                "to": "opensky-network.org",
+                "what": "a small box around your show's rounded location, and the sign-in token",
+                "why": "aircraft near you, if chosen or a backup and you enter an account; or Ping",
                 "alwaysOn": false
             },
             {
@@ -137,6 +155,6 @@
             }
         ],
         "closedCode": false,
-        "other": "The status page Remote FPPs read shares whether the heads are closed and why, and the latest event, which can name the aircraft. Uninstalling deletes everything Air Defender kept; a Reinstall keeps a Remote's saved Player password, your DeadZones zones and your Ignore areas. adsb.lol is sent the location only if you choose it or turn it on as a backup. With DeadZones turned on (it is off by default), a compiled part built at install runs inside fppd and closes a head's shutter in each frame while it points into an area you marked. Importing heads from xLights reads your xLights files in your browser only; nothing is sent anywhere."
+        "other": "The status page Remote FPPs read shares whether the heads are closed and why, and the latest event, which can name the aircraft. Uninstalling deletes everything Air Defender kept; a Reinstall keeps a Remote's saved Player password, your DeadZones zones and your Ignore areas. adsb.lol, airplanes.live, FlyItalyADSB and OpenSky are sent the location only if you choose one, pick it as a backup, or press Ping in Settings' Compare services. Keys from API keys go only to their own service. With DeadZones turned on (it is off by default), a compiled part built at install runs inside fppd and closes a head's shutter in each frame while it points into an area you marked. Importing heads from xLights reads your xLights files in your browser only; nothing is sent anywhere."
     }
 }

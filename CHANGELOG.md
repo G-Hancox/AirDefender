@@ -4,6 +4,15 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## 1.24.0 (2026-12-14)
 
+- **Two more services: FlyItalyADSB and OpenSky.** Both worldwide and free with a key or account, for shows where
+  they cover better. FlyItalyADSB: a free key by email in seconds (30 a minute, 300,000 a month). OpenSky: a free
+  account's API client (4,000 a day, best in Europe and North America). Picking either says what it needs; without
+  its key it isn't asked, and the backup takes over.
+- **Pick your backups, in order.** Under Use a backup service: **First backup** and **Second backup**. Automatic (the
+  default) works as before.
+- **Compare services.** Under Test connection, a small list of every service with a **Ping** button (and **Ping
+  all**): how long it took to answer, how far behind its positions are, and how many planes it sees at your show.
+  Test connection now uses your keys too.
 - **adsb.lol: its 500-a-day limit, handled.** adsb.lol now answers 500 checks a day per address without a key: only
   about 1 h 20 min of show at the usual every 10 s. So while adsb.lol is used without a key (as your service, or as
   the backup standing in), Air Defender goes into a slow mode: it checks every 30 s, with Predictive tracking turned
@@ -14,7 +23,7 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   starts at midnight UTC). The dashboard shows the slow mode and how many are left today, and the log says when it
   starts and ends. The service picker says **adsb.lol (500 a day)**.
 - **API keys.** A new tick box under the service: tick it and the services that take a key are listed, each with its
-  own box (today that's adsb.lol; adsb.fi and airplanes.live need none). A free adsb.lol key (7,200 a day for people
+  own box (adsb.lol, FlyItalyADSB, OpenSky; adsb.fi and airplanes.live need none). A free adsb.lol key (7,200 a day for people
   who feed it a receiver, a whole show night) means normal checking, no slow mode. Each key is sent only to its own
   service, also when it's the backup; unticked, no key is used.
 - **A short warning when you pick adsb.lol or airplanes.live, or tick Use a backup service with adsb.fi** (whose
