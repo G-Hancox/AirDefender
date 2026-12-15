@@ -601,7 +601,7 @@ while (true) {
         }
         if ($h['enabled'] && $h['channel'] !== null) {
             $heads[$h['channel']] = $h['closed'];
-            $headNames[$h['channel']] = $h['label'];
+            $headNames[$h['channel']] = "{$h['label']} (ch {$h['channel']}, {$h['kind']})";
         }
         airdefender_log_once("head{$n}", $h['enabled'] && $h['message'] !== '' ? $h['message'] . '.' : null);
     }
@@ -1171,13 +1171,13 @@ while (true) {
         $what = $reason === 'test' ? "test started" : $event;
         $list = [];
         foreach (array_keys($heads) as $ch) {
-            $list[] = "{$headNames[$ch]} (ch {$ch})";
+            $list[] = $headNames[$ch];
         }
-        airdefender_event("SAFETY ON ({$what}). Closing " . count($heads) . " shutter(s): "
+        airdefender_event("SAFETY ON ({$what}). Closing " . count($heads) . " head(s): "
             . ($list ? implode(', ', $list) : 'none configured'));
     } elseif (!$safe && $safetyLogged) {
         $safetyLogged = false;
-        airdefender_event("SAFETY OFF. Shutters released back to the sequence.");
+        airdefender_event("SAFETY OFF. Heads released back to the sequence.");
     }
     if ($safe && !$heads) {
         airdefender_log_once('heads', "Safety mode is on but no moving heads are enabled in settings, so nothing is being closed.");

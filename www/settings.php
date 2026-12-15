@@ -196,7 +196,12 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
         </div>
 
         <div class="tab-pane fade" id="ad-heads" role="tabpanel" aria-labelledby="ad-heads-tab">
-            <h2>Moving heads</h2>
+            <h2>Moving heads <?php echo airdefender_q("<b>Model</b>: the head's FPP model, or <b>Manual</b> and its start channel. <b>Imported</b>: from <b>Import models from xLights</b>, channels locked.<br>"
+                . "<b>Start ch.</b>: the head's first FPP channel, from xLights.<br>"
+                . "<b>Shutter ch.</b>: the channel that blacks out the head, from its DMX chart. Lamp heads: the shutter (for example 7). LED heads: the dimmer, with Closed 0.<br>"
+                . "<b>Closed</b>: the value that blacks it out, 0 to 255.<br>"
+                . "<b>FPP channel</b>: the channel Air Defender holds, and whether that's the shutter or the dimmer.<br>"
+                . "Head not in the model list? In FPP Connect, set the <b>Models</b> column to <b>All</b> and upload again."); ?></h2>
             <?php
             // Only a warning when a head is set to a model; heads on manual channels don't need FPP's model list.
             $airdefenderUsesModels = false;
@@ -214,11 +219,11 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
                 <table class="table table-sm align-middle airdefender-heads" id="adHeads">
                     <thead><tr>
                         <th scope="col">On</th><th scope="col">Name</th>
-                        <th scope="col">Model <?php echo airdefender_q("Pick the head's FPP model, or <b>Manual</b> and enter its start channel. <b>Imported</b>: it came from <b>Import models from xLights</b>, and its channels are locked. Head not in the list? In FPP Connect, set the <b>Models</b> column to <b>All</b> (Local leaves out heads on other controllers) and upload again."); ?></th>
-                        <th scope="col">Start<br>ch. <?php echo airdefender_q("The head's first FPP channel, from xLights. Set for you when a model is picked."); ?></th>
-                        <th scope="col">Shutter<br>ch. <?php echo airdefender_q("The shutter's channel in the fixture's DMX chart (for example 7)."); ?></th>
-                        <th scope="col">Closed <?php echo airdefender_q('The shutter value that closes it, 0 to 255.'); ?></th>
-                        <th scope="col">FPP<br>channel <?php echo airdefender_q('The channel Air Defender closes, worked out from the above.'); ?></th><th scope="col"><span class="visually-hidden">Remove</span></th>
+                        <th scope="col">Model</th>
+                        <th scope="col">Start<br>ch.</th>
+                        <th scope="col" id="adOffTh">Shutter<br>ch.</th>
+                        <th scope="col">Closed</th>
+                        <th scope="col">FPP<br>channel</th><th scope="col"><span class="visually-hidden">Remove</span></th>
                     </tr></thead>
                     <tbody>
                     <?php for ($n = 1; $n <= AIRDEFENDER_HEADS; $n++):
@@ -333,15 +338,18 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
             <!-- Lamp: for the dashboard's Heads page (Lamp on / Lamp off). Only heads with a discharge lamp that doesn't
                  strike by itself need it; leave it empty for LED heads. -->
             <br>
-            <h2 id="adLampTitle">Lamp <?php echo airdefender_q("For the dashboard Heads tab's <b>Lamp on</b> / <b>Lamp off</b>, for heads with a bulb that has to be struck. Leave empty for LED heads."); ?></h2>
+            <h2 id="adLampTitle">Lamp <?php echo airdefender_q("For the dashboard Heads tab's <b>Lamp on</b> / <b>Lamp off</b>, for heads with a bulb that has to be struck. Leave empty for LED heads.<br>"
+                . "<b>Lamp ch.</b>: the lamp (or control/reset) channel in the fixture's DMX chart.<br>"
+                . "<b>Lamp on</b> / <b>Lamp off</b>: the values that strike it and turn it off, 0 to 255.<br>"
+                . "<b>Hold</b>: how long the value is held, 1 to 30 seconds (most fixtures ignore a quick blip). 15 by default."); ?></h2>
             <div class="table-responsive">
                 <table class="table table-sm align-middle w-auto airdefender-heads" id="adLamps" aria-labelledby="adLampTitle">
                     <thead><tr>
                         <th scope="col">Head</th>
-                        <th scope="col">Lamp<br>ch. <?php echo airdefender_q("The lamp (or control/reset) channel in the fixture's DMX chart."); ?></th>
-                        <th scope="col">Lamp<br>on <?php echo airdefender_q('The value that strikes the lamp, 0 to 255.'); ?></th>
-                        <th scope="col">Lamp<br>off <?php echo airdefender_q('The value that turns the lamp off, 0 to 255.'); ?></th>
-                        <th scope="col">Hold<br>(s) <?php echo airdefender_q('How long the value is held, 1 to 30 seconds (most fixtures ignore a quick blip). 15 by default.'); ?></th>
+                        <th scope="col">Lamp<br>ch.</th>
+                        <th scope="col">Lamp<br>on</th>
+                        <th scope="col">Lamp<br>off</th>
+                        <th scope="col">Hold<br>(s)</th>
                     </tr></thead>
                     <tbody>
                     <?php for ($n = 1; $n <= AIRDEFENDER_HEADS; $n++):
@@ -866,10 +874,22 @@ HTML
         if (off > models[model].count) { return [0, 'Past the end of this model (' + models[model].count + ' ch)', 'text-danger']; }
         return [models[model].start + off - 1, 'ch ' + (models[model].start + off - 1), 'text-success-emphasis'];
     }
+    // Shutter or dimmer: a head whose Shutter ch. is its dimmer (DeadZones' Dimmer ch.) closes with the dimmer. Words only.
+    function kindOf(row) {
+        var dz = document.querySelector('#adDzHeads tr[data-dz-head="' + row.getAttribute('data-head') + '"] [data-dz-field="DimmerCh"]');
+        var d = dz ? parseInt(dz.value, 10) : 0, off = parseInt(field(row, 'Offset').value, 10);
+        return d > 0 && d === off ? 'dimmer' : 'shutter';
+    }
+    function offHeader() {
+        var kinds = {};
+        rows.forEach(function (r) { if (!r.classList.contains('d-none')) { kinds[kindOf(r)] = 1; } });
+        $id('adOffTh').innerHTML = kinds.dimmer && kinds.shutter ? 'Shutter /<br>Dimmer ch.' : kinds.dimmer ? 'Dimmer<br>ch.' : 'Shutter<br>ch.';
+    }
     function showRow(row) {
         var r = resolve(row), on = field(row, 'Enabled').checked, cell = row.querySelector('[data-result]');
-        cell.textContent = on ? r[1] : 'Off';
-        cell.className = 'small ' + (on ? r[2] : 'text-body-secondary');
+        cell.textContent = on ? r[1] + (r[0] > 0 ? ' \u00b7 ' + kindOf(row) : '') : 'Off';
+        cell.className = 'small text-nowrap ' + (on ? r[2] : 'text-body-secondary');
+        offHeader();
         return r;
     }
     // Saves the channel the head now resolves to, as its last known channel.
@@ -943,6 +963,13 @@ HTML
             if (rows.filter(function (r) { return !r.classList.contains('d-none'); }).length > 1) { row.classList.add('d-none'); }
             showRow(row); updateAdd(); updateDeadZones();
             toast(name + ' removed.');
+        });
+    });
+    // A head's DeadZones Dimmer ch. decides whether its Shutter ch. reads as the shutter or the dimmer.
+    document.querySelectorAll('#adDzHeads [data-dz-field="DimmerCh"]').forEach(function (i) {
+        i.addEventListener('change', function () {
+            var row = document.querySelector('#adHeads tr[data-head="' + i.closest('tr').getAttribute('data-dz-head') + '"]');
+            if (row) { showRow(row); }
         });
     });
     // Reorder, like FPP's MultiSync page: press to unlock, drag the heads by their grips, press again to lock the new order.
@@ -2259,6 +2286,14 @@ HTML
     $id('adXlImport').addEventListener('click', function () { $id('adXlFile').value = ''; $id('adXlFile').click(); });
     var xlModels = {};
     // Fill one head's row from an xLights moving head model; returns how many values it found.
+    // The model's dimmer: its Dimmer Channel, else a channel named Dimmer or Intensity. 0 when it has none.
+    function xlDimmer(m) {
+        var d = parseInt(m.getAttribute('MhDimmerChannel'), 10) || parseInt(m.getAttribute('DmxDimmerChannel'), 10) || 0;
+        if (d > 0) { return d; }
+        var names = (m.getAttribute('NodeNames') || '').split(',');
+        for (var i = 0; i < names.length; i++) { if (/^\s*(dimmer|intensity)\s*$/i.test(names[i])) { return i + 1; } }
+        return 0;
+    }
     function xlApply(dz, m, saves) {
         var n = dz.getAttribute('data-dz-head');
         function num(el, attr) { var v = el ? parseFloat(el.getAttribute(attr)) : NaN; return isNaN(v) || v <= 0 ? null : Math.round(v); }
@@ -2271,7 +2306,7 @@ HTML
             TiltCh: num(tilt, 'ChannelCoarse') || num(m, 'DmxTiltChannel'),
             TiltRange: num(tilt, 'RangeOfMotion') || num(m, 'DmxTiltDegOfRot'),
             TiltSlew: num(tilt, 'SlewLimit'),
-            DimmerCh: num(m, 'MhDimmerChannel') || num(m, 'DmxDimmerChannel'),
+            DimmerCh: xlDimmer(m) || null,
             ShutterOpen: num(m, 'DmxShutterOpen')
         };
         var got = 0;
@@ -2539,20 +2574,23 @@ HTML
             used.push(row);
             var n = row.getAttribute('data-head');
             function put(f, v) { saves.push(save('head' + n + f, v)); }
-            put('Enabled', 1); put('Name', name);
+            // What blacks it out: the Shutter Channel (lamp heads), else the dimmer at 0 (LED heads, whose strobe has no closed value).
+            // A channel only named Strobe or Shutter is never used: it may have no closed value. Neither: the head comes in Off.
+            var shutter = parseInt(m.getAttribute('DmxShutterChannel'), 10), dimmer = xlDimmer(m);
+            var off = shutter > 0 && shutter <= 512 ? shutter : dimmer > 0 && dimmer <= 512 ? dimmer : 0;
+            put('Enabled', off ? 1 : 0); put('Name', name);
             // By FPP model when FPP has one with the same name (xLights' upload names them the same); else xLights' start channel.
             var opt = Array.prototype.slice.call(field(row, 'Model').options).filter(function (o) { return o.value && o.value !== '@xlights' && xlName(o.value) === xlName(name); })[0];
             if (opt) { put('Model', opt.value); put('Source', ''); } else if (modelOf(row) && updated.indexOf(name) >= 0) {
                 // Already set up on an FPP model by another name: leave it on that model.
             } else {
                 put('Model', '');
-                var start = xlStart(mhXl, name, 0), sh = parseInt(m.getAttribute('DmxShutterChannel'), 10);
+                var start = xlStart(mhXl, name, 0);
                 if (start > 0 && start <= <?php echo AIRDEFENDER_MAX_CHANNEL; ?>) { put('Start', start); } else { noChannel.push(name); }
                 // Locked as "Imported" only when both channels came from the files; otherwise left Manual to finish by hand.
-                put('Source', start > 0 && start <= <?php echo AIRDEFENDER_MAX_CHANNEL; ?> && sh > 0 && sh <= 512 ? 'xlights' : '');
+                put('Source', start > 0 && start <= <?php echo AIRDEFENDER_MAX_CHANNEL; ?> && off ? 'xlights' : '');
             }
-            var shutter = parseInt(m.getAttribute('DmxShutterChannel'), 10);
-            if (shutter > 0 && shutter <= 512) { put('Offset', shutter); } else { noShutter.push(name); }
+            if (off) { put('Offset', off); if (off !== shutter) { put('ClosedValue', 0); } } else { noShutter.push(name); }
             var dz = document.querySelector('#adDzHeads tr[data-dz-head="' + n + '"]');
             if (dz) { xlApply(dz, m, saves); }
         });
@@ -2561,7 +2599,7 @@ HTML
         if (added.length) { msg.push('Added ' + added.join(', ')); }
         if (updated.length) { msg.push('Updated ' + updated.join(', ')); }
         var later = [];
-        if (noShutter.length) { later.push('No shutter channel in xLights for ' + noShutter.join(', ') + ': enter it by hand.'); }
+        if (noShutter.length) { later.push(noShutter.join(', ') + ': no shutter or dimmer in xLights, so left Off. Enter the Shutter ch. by hand, then tick On.'); }
         if (noChannel.length) { later.push('Couldn\u2019t work out the start channel for ' + noChannel.join(', ') + (mhXl.hasNetworks ? '' : ' (pick xlights_networks.xml along with the show file)') + ': enter the Start ch. by hand.'); }
         try { sessionStorage.setItem('airdefenderXlMsg', JSON.stringify({ ok: msg.join('. ') + (msg.length ? '. Check each head\u2019s FPP channel and closed value.' : ''), warn: later.join(' ') })); } catch (e) {}
         // Reload once everything is saved, so every head shows exactly what was saved.

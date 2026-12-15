@@ -101,8 +101,11 @@ with the new code by itself. **Release Notes** in Plugin Manager shows the chang
 3. **Moving heads:** add each head. Pick its **model**, or choose **Manual** and enter its **start channel**
    from xLights, or press **Import models from xLights** and pick your xLights show folder: imported heads show as
    **Imported** with their channels locked (switch to Manual to change them), and **Reorder** puts them in the order
-   you like. Then enter the **shutter channel** from the fixture's DMX chart (for example 7) and the **closed**
-   value (often 0). The row shows the FPP channel it works out, for example `→ FPP ch 82454`.
+   you like. Then enter the **Shutter ch.**: the channel that blacks out the head, from its DMX chart. On a lamp head
+   that's the shutter (for example 7) with its **closed** value (often 0). On an LED head, whose strobe channel has
+   no closed value, use the **dimmer** with Closed 0. The import fills this in for you: the model's Shutter Channel,
+   else its Dimmer Channel (or a channel named Dimmer) at 0; a head with neither comes in Off. The row shows the FPP
+   channel it works out and whether it's the shutter or the dimmer, for example `ch 82454 · shutter`.
 4. **Where & when:** press **Check it on a map** and make sure the pin is on **your show**, not just your town (see
    [Check your location](#check-your-location)). Then press **Look it up** beside **Show elevation** so heights are
    measured from your show.
@@ -122,7 +125,7 @@ say so) and takes effect within a second; no restart is needed.
 | **General** | Enable Air Defender; **Role** (Player or Remote, starting from FPP's own mode); on a Remote, the Player's address and UI password. |
 | **Where & when** | The show location and its elevation, and **Check for aircraft during** (all scheduled shows, or only selected playlists) with the playlist list. |
 | **Flight data** | The service (or your own receiver's address) and, beside it, how often to check; backups in your order, each with its own pace; **Close heads if the feed is down**; **API keys**; and **Compare services** to ping each one. |
-| **Moving heads** | Up to 8 heads: name, model or manual start channel, shutter channel in the fixture, closed value. |
+| **Moving heads** | Up to 8 heads: name, model or manual start channel, the channel that blacks it out (shutter, or the dimmer on LED heads), closed value. |
 | **Limits** | Distance (1 to 15 NM), altitude (ft), hold after the aircraft leaves, and Ignore areas. |
 | **Predictive tracking** | Watch aircraft heading in and close the heads early for them (see [Predictive tracking](#predictive-tracking-optional-off-by-default)). |
 | **DeadZones** | Optional: see [DeadZones](#deadzones-optional). |
