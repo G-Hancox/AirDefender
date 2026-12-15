@@ -49,6 +49,7 @@ require_once(__DIR__ . "/airdefender_deadzones.php");
 require_once(__DIR__ . "/airdefender_aim.php");
 require_once(__DIR__ . "/airdefender_heads.php");
 require_once(__DIR__ . "/airdefender_crosscheck.php");
+require_once(__DIR__ . "/airdefender_seen.php");
 
 const AIRDEFENDER_PLUGIN = "AirDefender";
 const AIRDEFENDER_DEFAULT_CLEAR_DELAY = 30;
@@ -492,6 +493,8 @@ $ignoring = [];             // aircraft id => the Ignore area it is parked in, f
 $tracks = [];               // the radar's tracks of aircraft that held the heads, until the all clear (airdefender_tracks.php)
 $trackKey = '';             // whose track it is: the aircraft holding the heads closed
 $predictStats = [];         // tonight's Predictive tracking count, in memory only (airdefender_predict_stats)
+$seen = [];                 // this show's seen / closed count per aircraft, in memory only (airdefender_seen.php)
+$seenClosedBy = [];         // planes already counted as closing the heads this time they're closed
 $insideNow = false;         // an aircraft inside the limits at the latest check
 
 airdefender_log("Detection loop started (Air Defender " . airdefender_version() . ", pid " . getmypid() . ").");
@@ -648,6 +651,7 @@ while (true) {
         // shouldn't be open while it does.
         $nextFetchAt = $now + 1;
         $firstCheckDone = false;
+        $seen = [];   // a new show: its own count
     }
     if (!$checking) {
         $feedError = null;
@@ -926,6 +930,9 @@ while (true) {
                     $lolSlow ? max($predictive ? $watchNm : 0.0, AIRDEFENDER_LOL_SLOW_WATCH_NM) : $watchNm);
             }
             $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes, 40, $predictLines);
+            if ($role === 'master') {
+                $seen = airdefender_seen_update($seen, $nearby, $now);
+            }
             airdefender_log_once('feed', null);
             $hit = airdefender_find_trigger($lat, $lon, $maxNm, $maxFt, $planes);
             $insideNow = $hit !== null;
@@ -1120,6 +1127,15 @@ while (true) {
             : "Clear: no aircraft within {$maxNm} NM below {$maxFt} ft";
     }
 
+    // Closed counts once per plane per spell of the heads being closed (a plane already there at the first check
+    // counts; a second plane coming in during the hold counts for itself).
+    if (!$safe) {
+        $seenClosedBy = [];
+    } elseif ($role === 'master' && $reason === 'aircraft' && $lastTrigger !== null
+              && !isset($seenClosedBy[$k = airdefender_seen_key($lastTrigger)])) {
+        $seenClosedBy[$k] = true;
+        $seen = airdefender_seen_closed($seen, $lastTrigger, $now);
+    }
     if ($predictive && $role !== 'remote') {
         $predictStats = airdefender_predict_stats($predictStats, $wasSafe, $safe, $reason, $lastTrigger, $insideNow, $now);
     }
@@ -1219,7 +1235,7 @@ while (true) {
             : $xcSum + ['service' => $xcOnline !== null ? airdefender_feed_label($xcOnline[0]) : null, 'filling' => $xcWasMany],
         'feedDebugUntil' => $debugOn ? $debugUntil : 0,
         'feedChosen' => airdefender_feed_label($feedTemplate),
-        'nearby' => $role === 'master' && $detecting ? $nearby : [],
+        'nearby' => $role === 'master' && $detecting ? airdefender_seen_report($seen, $nearby) : [],
         'tracks' => $role === 'master' && $detecting && $tracks && $lat !== null ? airdefender_tracks_report($tracks, $lat, $lon) : [],
         // Tonight's Predictive tracking count (null: it's off, or this is a Remote): the dashboard's box.
         'predictStats' => $predictive && $role !== 'remote' ? airdefender_predict_stats_report($predictStats) : null,

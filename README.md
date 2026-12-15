@@ -323,7 +323,10 @@ only looks at your limits.
 The radar's range rings are marked in nautical miles, at a round step for your limit, with the dashed yellow limit ring
 last (brighter while an aircraft is inside it) (5 NM: 1, 2, 3, 4, 5; 10 NM: 2.5, 5, 7.5, 10). On the radar, aircraft that report a heading are small arrows pointing the way they fly (inside a ring for a
 helicopter, hollow for a drone, balloon or glider); the rest are dots. Click one for its type, registration, height,
-speed and a link to follow it on a live map. To
+speed and a link to follow it on a live map. **This show** says how often you've had that aircraft: *seen 5 · closed 2
+(7:41 PM, 8:15 PM)*. Seen counts each time it shows up on the radar (again once it's been gone 10 minutes); closed is
+each time it closed the heads. It goes by the aircraft's ICAO code, so a new callsign is still the same plane. Kept in
+memory only (never written to the SD card), and it starts again with each show and after a restart. To
 match the radar to the way you face your display, press the lock beside **Sky**, drag the radar round (or use the
 arrows), then press the lock again to save it.
 

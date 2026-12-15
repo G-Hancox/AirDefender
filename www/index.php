@@ -1033,6 +1033,11 @@ $airdefenderPage = array(
             ['Speed', p.gs === undefined ? null : p.gs + ' kn (' + Math.round(p.gs * 1.15078) + ' mph)'],
             ['Heading', p.trk === null || p.trk === undefined ? null : compass(p.trk) + (p.trkKept ? ' (last known)' : '')],
             ['Limits', p.in ? 'Inside' : p.ign ? 'Ignored: parked in ' + p.ign + ' (Ignore areas)' : outsideWhy(p)],
+            // This show: passes through the list (again after 10 min gone), and when it closed the heads.
+            ['This show', p.seenN ? 'seen ' + p.seenN + (p.closedAt ? ' · closed ' + p.closedAt.length + ' ('
+                + (p.closedAt.length > 3 ? 'last: ' : '') + p.closedAt.slice(-3).map(function (t) {
+                    return new Date(t * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }).join(', ')
+                + ')' : '') : null],
             ['Other', [p.year ? 'built ' + p.year : '', p.sq ? 'squawk ' + p.sq : '', p.hex ? 'ICAO ' + p.hex.toUpperCase() : '']
                 .filter(Boolean).join(' · ')]
         ];

@@ -2,8 +2,12 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## 1.25.0 (2026-12-14)
+## 1.25.0 (2026-12-15)
 
+- **How often you've had that aircraft.** The aircraft card has a **This show** line: *seen 5 · closed 2 (7:41 PM,
+  8:15 PM)*. Seen is each time it shows up on the radar (again after 10 minutes gone); closed is each time it closed
+  the heads (with more than 3, the last 3 times). Matched by ICAO code, so a new callsign is the same plane. In memory
+  only, never written to the SD card; it starts again with each show and after a restart.
 - **Works with LED heads out of the box.** Many LED heads have no shutter that closes: their strobe channel only
   strobes. For those, Air Defender uses the **dimmer** at 0. **Import models from xLights** now picks it for you: the
   model's Shutter Channel if it has one (lamp heads), else its Dimmer Channel, else a channel named Dimmer or
