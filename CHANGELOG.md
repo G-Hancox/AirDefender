@@ -10,8 +10,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   Intensity, at 0. A head with none of those comes in **Off** with a note, so it never sits on channel 1 (often Pan).
   The column reads **Shutter / Dimmer ch.**, so it's clear either one goes there; when every head is imported and
   they're all lamp heads or all LED heads, it narrows to **Shutter ch.** or **Dimmer ch.** Imported heads say what
-  they close (`ch 644 · dimmer`), and so does the log: "Closing 3 head(s): Starlight (ch 82454, shutter), Phoenix
-  Ray (ch 644, dimmer)".
+  they close (`ch 644 · dimmer`), and so does the log: "Closing 2 head(s): MH1 (ch 82454, shutter), MH2 (ch 644,
+  dimmer)".
 - **Moving heads tab tidied.** The heads table is narrower: each box is sized for what goes in it (fixture channels
   are 1–2 digits, Closed up to 255, start channels up to 7 digits), and a column only grows as a whole. **Manual
   channel** is now just **Manual**. The Lamp table matches it: every box fits 3 digits. The explanations moved into
