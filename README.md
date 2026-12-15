@@ -103,7 +103,7 @@ with the new code by itself. **Release Notes** in Plugin Manager shows the chang
 1. Open **Air Defender → Settings** (from the Content Setup menu, or the dashboard's Settings button).
 2. **Air Defender:** switch it **On** (a new install starts off). **Role** starts out matching FPP's own mode:
    **Player** on the FPP that runs the show (see [Player and Remote](#player-and-remote) if you have FPP Remotes).
-3. **Moving heads:** add each head. Pick its **model**, or choose **Manual channel** and enter its **start channel**
+3. **Moving heads:** add each head. Pick its **model**, or choose **Manual** and enter its **start channel**
    from xLights, or press **Import models from xLights** and pick your xLights show folder: imported heads show as
    **Imported** with their channels locked (switch to Manual to change them), and **Reorder** puts them in the order
    you like. Then enter the **shutter channel** from the fixture's DMX chart (for example 7) and the **closed**

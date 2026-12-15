@@ -189,9 +189,10 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
         </div>
 
         <div class="tab-pane fade" id="ad-heads" role="tabpanel" aria-labelledby="ad-heads-tab">
+            <?php airdefender_print_group('Closing', array('closeWith')); ?>
             <h2>Moving heads</h2>
             <p class="text-body-secondary">
-                Pick each head's <b>model</b>, or choose <b>Manual channel</b> and enter its <b>start channel</b> from xLights.
+                Pick each head's <b>model</b>, or choose <b>Manual</b> and enter its <b>start channel</b> from xLights.
                 <b>Shutter ch.</b> is the shutter's channel in the fixture's DMX chart (for example 7), and <b>Closed</b> the value
                 that closes it. Air Defender works out the FPP channel.
             </p>
@@ -204,19 +205,19 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
             $airdefenderModelNote = $airdefenderUsesModels ? 'alert alert-warning' : 'form-text mb-2';
             ?>
             <?php if ($airdefenderModels === null): ?>
-                <div class="<?php echo $airdefenderModelNote; ?>">Could not get FPP's model list right now; Manual channel still works, and each head keeps the channel it last had.</div>
+                <div class="<?php echo $airdefenderModelNote; ?>">Could not get FPP's model list right now; Manual still works, and each head keeps the channel it last had.</div>
             <?php elseif (!$airdefenderModels): ?>
-                <div class="<?php echo $airdefenderModelNote; ?>">No models in FPP yet, so only <b>Manual channel</b> is offered. To pick heads by name, upload from xLights with FPP Connect's <b>Models</b> column set to <b>All</b>, or add them on FPP's Pixel Overlay Models page.</div>
+                <div class="<?php echo $airdefenderModelNote; ?>">No models in FPP yet, so only <b>Manual</b> is offered. To pick heads by name, upload from xLights with FPP Connect's <b>Models</b> column set to <b>All</b>, or add them on FPP's Pixel Overlay Models page.</div>
             <?php endif; ?>
             <div class="table-responsive position-relative">
                 <table class="table table-sm align-middle airdefender-heads" id="adHeads">
                     <thead><tr>
                         <th scope="col">On</th><th scope="col">Name</th><th scope="col">Model</th>
-                        <th scope="col" title="The head's first FPP channel, from xLights">Start ch.</th>
-                        <th scope="col" title="The shutter's channel in the fixture's DMX chart">Shutter ch.</th>
+                        <th scope="col" title="The head's first FPP channel, from xLights">Start<br>ch.</th>
+                        <th scope="col" title="The shutter's channel in the fixture's DMX chart">Shutter<br>ch.</th>
                         <th scope="col" title="The value that closes the shutter">Closed</th>
-                        <th scope="col" class="ad-dim-col" title="The dimmer's channel in the fixture's DMX chart (Close with: dimmer)">Dimmer ch.</th>
-                        <th scope="col">FPP channel</th><th scope="col"><span class="visually-hidden">Remove</span></th>
+                        <th scope="col" title="The dimmer's channel in the fixture's DMX chart (used when Close with is Dimmer)">Dimmer<br>ch.</th>
+                        <th scope="col">FPP<br>channel</th><th scope="col"><span class="visually-hidden">Remove</span></th>
                     </tr></thead>
                     <tbody>
                     <?php for ($n = 1; $n <= AIRDEFENDER_HEADS; $n++):
@@ -241,7 +242,7 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
                                 <select class="form-select form-select-sm" data-field="Model" aria-label="Head <?php echo $n; ?> model"<?php echo $airdefenderOnlyManual
                                     ? ' disabled data-only-manual title="FPP has no models yet, so this head uses its start channel. To pick heads by name, upload from xLights with FPP Connect\'s Models column set to All."' : ''; ?>>
                                     <?php if ($source === 'xlights'): ?><option value="@xlights" selected>Imported</option><?php endif; ?>
-                                    <option value=""<?php echo $model === '' && $source !== 'xlights' ? ' selected' : ''; ?>>Manual channel</option>
+                                    <option value=""<?php echo $model === '' && $source !== 'xlights' ? ' selected' : ''; ?>>Manual</option>
                                     <?php if ($missing): ?><option value="<?php echo htmlspecialchars($model, ENT_QUOTES); ?>" selected><?php echo htmlspecialchars($model); ?> (not found)</option><?php endif; ?>
                                     <?php foreach ((array) $airdefenderModels as $mName => $mInfo): ?>
                                         <option value="<?php echo htmlspecialchars((string) $mName, ENT_QUOTES); ?>"<?php echo $model === (string) $mName ? ' selected' : ''; ?>><?php echo htmlspecialchars((string) $mName); ?></option>
@@ -252,7 +253,7 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
                             <td><input type="number" class="form-control form-control-sm" data-field="Offset" value="<?php echo $offset; ?>" min="1" max="512" step="1" aria-label="Head <?php echo $n; ?> shutter channel in the fixture"></td>
                             <td><input type="number" class="form-control form-control-sm" data-field="ClosedValue" value="<?php echo max(0, min(255, (int) airdefender_page_setting("head{$n}ClosedValue", '0'))); ?>" min="0" max="255" step="1" aria-label="Head <?php echo $n; ?> closed value"></td>
                             <?php $airdefenderDim = (int) airdefender_page_setting("head{$n}DimmerCh", '0'); ?>
-                            <td class="ad-dim-col"><input type="number" class="form-control form-control-sm" data-field="DimmerCh" value="<?php echo $airdefenderDim > 0 ? $airdefenderDim : ''; ?>" min="1" max="512" step="1" placeholder="none" aria-label="Head <?php echo $n; ?> dimmer channel in the fixture"></td>
+                            <td><input type="number" class="form-control form-control-sm" data-field="DimmerCh" value="<?php echo $airdefenderDim > 0 ? $airdefenderDim : ''; ?>" min="1" max="512" step="1" placeholder="&ndash;" aria-label="Head <?php echo $n; ?> dimmer channel in the fixture"></td>
                             <td class="small" data-result></td>
                             <td class="text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-danger" data-remove title="Remove this head" aria-label="Remove head <?php echo $n; ?>"><i class="fas fa-trash"></i></button>
@@ -333,8 +334,6 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
             <div class="form-text mt-2">
                 Head not in the model list? In FPP Connect, set the <b>Models</b> column to <b>All</b> (Local leaves out heads on other controllers) and upload again.
             </div>
-            <br>
-            <?php airdefender_print_group('Closing', array('closeWith')); ?>
             <!-- Lamp: for the dashboard's Heads page (Lamp on / Lamp off). Only heads with a discharge lamp that doesn't
                  strike by itself need it; leave it empty for LED heads. -->
             <h3 class="h5 mt-4" id="adLampTitle">Lamp <span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='For the Heads tab&rsquo;s Lamp on / Lamp off, for heads whose lamp doesn&rsquo;t come on by itself. From the fixture&rsquo;s DMX chart: the lamp (or control/reset) channel, the on and off values, and how long to hold them (most fixtures ignore a quick blip). Leave empty for LED heads.'><img src='images/redesign/help-icon.svg' class='icon-help' alt='help'></span></h3>
@@ -509,7 +508,7 @@ HTML
                     </table>
                 </div>
                 <div class="form-text" id="adDzNone">No heads yet: add them on the <b>Moving heads</b> tab first.</div>
-                <div class="form-text mt-2 d-none" id="adDzLockedNote">Channels of heads <b>Imported</b> on the Moving heads tab are locked: they came from xLights. Set the head to <b>Manual channel</b> there to edit them.</div>
+                <div class="form-text mt-2 d-none" id="adDzLockedNote">Channels of heads <b>Imported</b> on the Moving heads tab are locked: they came from xLights. Set the head to <b>Manual</b> there to edit them.</div>
                 <div class="mt-3 d-flex flex-wrap align-items-center gap-2" id="adDzXlRow">
                     <button type="button" class="btn btn-outline-secondary text-body" id="adXlImport"><i class="fas fa-file-import"></i> Import models from xLights</button>
                     <input type="file" class="d-none" id="adXlFile" accept=".xml,text/xml">
@@ -696,7 +695,6 @@ HTML
 <style>
     /* Choices that drop down under their tick (FPP shows them when it's ticked): set in from the parent. */
     /* Check every: each pace sits beside its service's picker. */
-    .airdefender-heads:not(.ad-dim-on) .ad-dim-col { display: none; }
     .ad-pace { width: auto; display: inline-block; margin-left: .5rem; vertical-align: middle; }
     .ad-pace-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; row-gap: .25rem; vertical-align: middle; max-width: 100%; }
     .ad-pace-wrap > select:first-child { width: auto; max-width: 100%; }
@@ -750,6 +748,15 @@ HTML
     .airdefender-dragging td { background: var(--bs-tertiary-bg); }
     .airdefender-heads input[data-field="Name"], .airdefender-heads select { min-width: 8rem; }
     .airdefender-heads input[type="number"] { min-width: 5.5rem; }
+    /* Moving heads: each box sized for what goes in it (fixture channels 1-2 digits, values 0-255, FPP channels up to 7 digits).
+       A column only grows as a whole, so every row's box in it stays the same width. */
+    #adHeads { min-width: 0; width: auto; }
+    #adHeads input[type="number"] { min-width: 0; }
+    #adHeads select { min-width: 6.5rem; width: 100%; }
+    #adHeads input[data-field="Name"] { min-width: 7rem; width: 100%; }
+    #adHeads input[data-field="Start"] { width: 6.5rem; }
+    #adHeads input[data-field="Offset"], #adHeads input[data-field="DimmerCh"] { width: 3.75rem; }
+    #adHeads input[data-field="ClosedValue"] { width: 4.25rem; }
 </style>
 
 <script>
@@ -940,13 +947,7 @@ HTML
             toast(name + ' removed.');
         });
     });
-    // Dimmer ch. (shown with Close with: dimmer): the same setting as DeadZones' Dimmer ch., kept in step.
-    function dimmerColumn() {
-        var cw = $id('closeWith');
-        $id('adHeads').classList.toggle('ad-dim-on', !!cw && cw.value === 'dimmer');
-    }
-    if ($id('closeWith')) { $id('closeWith').addEventListener('change', function () { setTimeout(dimmerColumn, 0); }); }
-    dimmerColumn();
+    // Dimmer ch.: the same setting as DeadZones' Dimmer ch., kept in step.
     rows.forEach(function (row) {
         var dim = field(row, 'DimmerCh');
         if (!dim) { return; }
