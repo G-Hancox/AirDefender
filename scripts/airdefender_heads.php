@@ -147,10 +147,6 @@ if (!function_exists('airdefender_heads_file')) {
             }
             $ok = true;
             foreach (['pan', 'tilt', 'dimmer'] as $role) {
-                // The dimmer isn't touched while plane safety holds it (Close with: dimmer).
-                if ($role === 'dimmer' && $safety && airdefender_close_with() === 'dimmer') {
-                    continue;
-                }
                 if (isset($want[$role]) && !empty($h[$role])) {
                     $ok = $out->set((int) $h[$role], (int) $want[$role]) && $ok;
                 }
@@ -180,8 +176,7 @@ if (!function_exists('airdefender_heads_file')) {
         }
         $out = new AirDefenderAimOutputs();
         foreach (['pan', 'tilt', 'dimmer', 'shutter'] as $role) {
-            if (!isset($want[$role]) || empty($h[$role]) || ($role === 'shutter' && airdefender_aim_safety_on())
-                || ($role === 'dimmer' && airdefender_aim_safety_on() && airdefender_close_with() === 'dimmer')) {
+            if (!isset($want[$role]) || empty($h[$role]) || ($role === 'shutter' && airdefender_aim_safety_on())) {
                 continue;
             }
             $out->set((int) $h[$role], $role === 'shutter' ? (int) ($h['closed'] ?? 0) : 0);

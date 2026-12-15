@@ -4,17 +4,10 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## 1.25.0 (2026-12-14)
 
-- **Close with: shutter or dimmer.** A new choice on the Moving heads tab for what Air Defender closes while a plane
-  is near (and for Emergency close and Test): the **shutter** (as before, the default) or the **dimmer** (held at 0).
-  The beam goes dark either way, so pick the one you'd rather wear: if your sequences already open and close one all
-  night, close with the other. The heads table has a **Dimmer ch.** column (the same setting as DeadZones'
-  Dimmer ch., kept in step); a head without one uses its shutter, and the log says so. The Heads page and DeadZones
-  aiming leave the dimmer alone while plane safety holds it. DeadZones itself still uses the shutter. The log now says
-  how many heads it closed, and with what.
-- **Moving heads tab tidied.** Closing is now at the top. The heads table is narrower: each box is sized for what goes
-  in it (fixture channels are 1–2 digits, Closed up to 255, start channels up to 7 digits), and **Manual channel** is
-  now just **Manual**. The Lamp table matches it: every box fits 3 digits. Explanations moved into the (?) icons on
-  each column, and Lamp and its wait look like the rest of the settings.
+- **Moving heads tab tidied.** The heads table is narrower: each box is sized for what goes in it (fixture channels
+  are 1–2 digits, Closed up to 255, start channels up to 7 digits), and a column only grows as a whole. **Manual
+  channel** is now just **Manual**. The Lamp table matches it: every box fits 3 digits. The explanations moved from
+  paragraphs into the (?) icons on each column, and Lamp and its wait look like the rest of the settings.
 
 ## 1.24.0 (2026-12-14)
 

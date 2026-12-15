@@ -73,8 +73,6 @@ function airdefender_fpp_models(): ?array
  *   model    model name, or '' for manual
  *   channel  absolute FPP channel to hold, or null if there is none
  *   closed   closed value 0-255
- *   dimmer   absolute FPP channel of its dimmer (Dimmer ch. in the fixture, on the same start), or null if not set or
- *            the head's start isn't known right now
  *   status   'manual' | 'ok' | 'missing' | 'bad-offset' | 'unchecked' | 'unset'
  *   message  plain-language problem, or ''
  *
@@ -93,13 +91,8 @@ function airdefender_resolve_head(array $settings, int $n, ?array $models, ?int 
     $closed = max(0, min(255, (int) ($settings["head{$n}ClosedValue"] ?? 0)));
     $fallback = $lastKnown !== null && $lastKnown > 0 ? $lastKnown : ($saved > 0 ? $saved : null);
 
-    $dimOff = (int) ($settings["head{$n}DimmerCh"] ?? 0);
-    $dimmerAt = function (int $base) use ($dimOff): ?int {
-        $ch = $base + $dimOff - 1;
-        return $dimOff >= 1 && $base > 0 && $ch <= AIRDEFENDER_MAX_CHANNEL ? $ch : null;
-    };
     $head = ['enabled' => $truthy, 'label' => $label, 'model' => $model, 'channel' => null, 'closed' => $closed,
-             'dimmer' => null, 'status' => 'unset', 'message' => ''];
+             'status' => 'unset', 'message' => ''];
 
     if ($model === '') {
         if ($start > 0) {
@@ -118,7 +111,6 @@ function airdefender_resolve_head(array $settings, int $n, ?array $models, ?int 
             return $head;
         }
         $head['channel'] = $channel;
-        $head['dimmer'] = $dimmerAt($start);
         $head['status'] = 'manual';
         return $head;
     }
@@ -149,52 +141,8 @@ function airdefender_resolve_head(array $settings, int $n, ?array $models, ?int 
     }
 
     $head['channel'] = $m['start'] + $offset - 1;
-    $head['dimmer'] = $dimmerAt((int) $m['start']);
     $head['status'] = 'ok';
     return $head;
-}
-
-/*
- * Close with (Settings, Moving heads): 'shutter' (default) or 'dimmer'. The loop sets it each second; the
- * Heads page and DeadZones aiming ask it so they don't fight the dimmer while plane safety holds it.
- */
-function airdefender_close_with(?array $settings = null): string
-{
-    static $current = null;
-    if ($settings !== null) {
-        $v = strtolower(trim((string) ($settings['closeWith'] ?? 'shutter')));
-        $current = $v === 'dimmer' ? 'dimmer' : 'shutter';
-    } elseif ($current === null) {
-        return function_exists('airdefender_load_settings') ? airdefender_close_with(airdefender_load_settings()) : 'shutter';
-    }
-    return $current;
-}
-
-/*
- * The channels plane safety holds for the enabled heads, channel => [value, name], by Close with: the shutter at its
- * closed value, or the dimmer at 0. A head with no dimmer channel set falls back to its shutter (and is named in
- * $noDimmer, for the log).
- */
-function airdefender_close_channels(array $resolved, string $closeWith, array &$noDimmer = []): array
-{
-    $out = [];
-    $noDimmer = [];
-    foreach ($resolved as $h) {
-        if (!$h['enabled'] || $h['channel'] === null) {
-            continue;
-        }
-        $dimmer = $closeWith === 'dimmer' ? ($h['dimmer'] ?? null) : null;
-        if ($closeWith === 'dimmer' && $dimmer === null) {
-            $noDimmer[] = $h['label'];
-        }
-        if ($dimmer !== null) {
-            $out[$dimmer] = [0, $h['label'] . ' dimmer'];
-        } else {
-            $out[$h['channel']] = [$h['closed'], $h['label']];
-        }
-    }
-    ksort($out);
-    return $out;
 }
 
 /* All heads, keyed 1..8. $lastKnown is head number => channel. */

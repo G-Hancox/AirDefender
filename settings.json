@@ -101,12 +101,6 @@
             "settings": [
                 "feedDebug"
             ]
-        },
-        "airdefenderHeadsClose": {
-            "description": "Closing",
-            "settings": [
-                "closeWith"
-            ]
         }
     },
     "settings": {
@@ -495,16 +489,6 @@
             "tip": "Off: Emergency close keeps the heads closed until you press Open heads. On: Emergency close still closes them at once, then asks for how long: Until I open them (the default, and what stays if nothing is picked in 30 seconds), or 1 to 10 minutes, after which the heads go back to normal and open unless Air Defender sees an aircraft. While a timer runs, the top box counts down, with Open heads and Keep closed. Player only.",
             "type": "checkbox",
             "default": "0"
-        },
-        "closeWith": {
-            "description": "Close with",
-            "tip": "What Air Defender closes on each head while a plane is near (and for Emergency close): the shutter, or the dimmer (to 0). The same result either way; pick the one you'd rather wear. A head with no Dimmer ch. set uses its shutter. DeadZones always uses the shutter.",
-            "type": "select",
-            "options": {
-                "Shutter": "shutter",
-                "Dimmer": "dimmer"
-            },
-            "default": "shutter"
         }
     }
 }

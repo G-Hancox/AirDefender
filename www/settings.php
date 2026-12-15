@@ -196,7 +196,6 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
         </div>
 
         <div class="tab-pane fade" id="ad-heads" role="tabpanel" aria-labelledby="ad-heads-tab">
-            <?php airdefender_print_group('Closing', array('closeWith')); ?>
             <h2>Moving heads</h2>
             <?php
             // Only a warning when a head is set to a model; heads on manual channels don't need FPP's model list.
@@ -219,7 +218,6 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
                         <th scope="col">Start<br>ch. <?php echo airdefender_q("The head's first FPP channel, from xLights. Set for you when a model is picked."); ?></th>
                         <th scope="col">Shutter<br>ch. <?php echo airdefender_q("The shutter's channel in the fixture's DMX chart (for example 7)."); ?></th>
                         <th scope="col">Closed <?php echo airdefender_q('The shutter value that closes it, 0 to 255.'); ?></th>
-                        <th scope="col">Dimmer<br>ch. <?php echo airdefender_q("The dimmer's channel in the fixture's DMX chart. Used when <b>Close with</b> is <b>Dimmer</b> (held at 0), and by DeadZones for aiming. Empty: the head closes with its shutter."); ?></th>
                         <th scope="col">FPP<br>channel <?php echo airdefender_q('The channel Air Defender closes, worked out from the above.'); ?></th><th scope="col"><span class="visually-hidden">Remove</span></th>
                     </tr></thead>
                     <tbody>
@@ -255,8 +253,6 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
                             <td><input type="number" class="form-control form-control-sm" data-field="Start" value="<?php echo $start > 0 ? $start : ''; ?>" data-manual="<?php echo $start > 0 ? $start : ''; ?>" min="1" max="<?php echo AIRDEFENDER_MAX_CHANNEL; ?>" step="1" aria-label="Head <?php echo $n; ?> start channel"></td>
                             <td><input type="number" class="form-control form-control-sm" data-field="Offset" value="<?php echo $offset; ?>" min="1" max="512" step="1" aria-label="Head <?php echo $n; ?> shutter channel in the fixture"></td>
                             <td><input type="number" class="form-control form-control-sm" data-field="ClosedValue" value="<?php echo max(0, min(255, (int) airdefender_page_setting("head{$n}ClosedValue", '0'))); ?>" min="0" max="255" step="1" aria-label="Head <?php echo $n; ?> closed value"></td>
-                            <?php $airdefenderDim = (int) airdefender_page_setting("head{$n}DimmerCh", '0'); ?>
-                            <td><input type="number" class="form-control form-control-sm" data-field="DimmerCh" value="<?php echo $airdefenderDim > 0 ? $airdefenderDim : ''; ?>" min="1" max="512" step="1" placeholder="&ndash;" aria-label="Head <?php echo $n; ?> dimmer channel in the fixture"></td>
                             <td class="small" data-result></td>
                             <td class="text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-danger" data-remove title="Remove this head" aria-label="Remove head <?php echo $n; ?>"><i class="fas fa-trash"></i></button>
@@ -754,7 +750,7 @@ HTML
     #adHeads select { min-width: 6.5rem; width: 100%; }
     #adHeads input[data-field="Name"] { min-width: 7rem; width: 100%; }
     #adHeads input[data-field="Start"] { width: 6.5rem; }
-    #adHeads input[data-field="Offset"], #adHeads input[data-field="DimmerCh"] { width: 3.75rem; }
+    #adHeads input[data-field="Offset"] { width: 3.75rem; }
     #adHeads input[data-field="ClosedValue"] { width: 4.25rem; }
     /* Lamp: every box fits 3 digits; the Head column is left as it is. */
     #adLamps { min-width: 0; }
@@ -944,30 +940,10 @@ HTML
             field(row, 'Enabled').checked = false; field(row, 'Name').value = ''; field(row, 'Model').value = '';
             field(row, 'Start').disabled = false; field(row, 'Start').value = ''; field(row, 'Start').setAttribute('data-manual', '');
             field(row, 'Offset').value = 1; field(row, 'ClosedValue').value = 0; row.setAttribute('data-channel', 0);
-            if (field(row, 'DimmerCh')) { field(row, 'DimmerCh').value = ''; }
             if (rows.filter(function (r) { return !r.classList.contains('d-none'); }).length > 1) { row.classList.add('d-none'); }
             showRow(row); updateAdd(); updateDeadZones();
             toast(name + ' removed.');
         });
-    });
-    // Dimmer ch.: the same setting as DeadZones' Dimmer ch., kept in step.
-    rows.forEach(function (row) {
-        var dim = field(row, 'DimmerCh');
-        if (!dim) { return; }
-        var dzDim = function () { return document.querySelector('#adDzHeads tr[data-dz-head="' + row.getAttribute('data-head') + '"] [data-dz-field="DimmerCh"]'); };
-        dim.addEventListener('change', function () {
-            var v = this.value.trim() === '' ? 0 : parseInt(this.value, 10);
-            if (isNaN(v) || v < 0 || v > 512) {
-                toast(label(row) + ': enter 1 to 512 for the dimmer channel, or leave it empty.', false);
-                var old = parseInt(setting(key(row, 'DimmerCh'), '0'), 10);
-                this.value = old > 0 ? old : '';
-                return;
-            }
-            this.value = v > 0 ? v : '';
-            save(key(row, 'DimmerCh'), v, label(row) + '\u2019s dimmer channel');
-            if (dzDim()) { dzDim().value = v > 0 ? v : ''; }
-        });
-        if (dzDim()) { dzDim().addEventListener('change', function () { dim.value = this.value; }); }
     });
     // Reorder, like FPP's MultiSync page: press to unlock, drag the heads by their grips, press again to lock the new order.
     // Each head takes everything that belongs to it (settings, DeadZones values, zones) to its new place.
@@ -1667,7 +1643,6 @@ HTML
             var imp = used && imported(row);
             if (imp) { anyImported = true; } else if (used) { anyByHand = true; }
             ['PanCh', 'TiltCh', 'DimmerCh'].forEach(function (f) { dz.querySelector('[data-dz-field="' + f + '"]').disabled = imp; });
-            if (row && field(row, 'DimmerCh')) { field(row, 'DimmerCh').disabled = imp; }
         });
         $id('adDzNone').classList.toggle('d-none', any);
         $id('adDzXlRow').classList.toggle('d-none', !anyByHand);
