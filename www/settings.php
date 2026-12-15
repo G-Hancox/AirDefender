@@ -51,6 +51,13 @@ function airdefender_print_group(string $title, array $items, array $options = a
     echo "</div><br>\n";
 }
 
+/* FPP's (?) help icon with its tip (HTML allowed). */
+function airdefender_q(string $tip): string
+{
+    return "<span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='" . htmlspecialchars($tip, ENT_QUOTES)
+        . "'><img src='images/redesign/help-icon.svg' class='icon-help' alt='help'></span>";
+}
+
 /* One row in FPP's settings layout: a label and a field. */
 function airdefender_row(string $id, string $label, string $field, string $class = ''): string
 {
@@ -191,11 +198,6 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
         <div class="tab-pane fade" id="ad-heads" role="tabpanel" aria-labelledby="ad-heads-tab">
             <?php airdefender_print_group('Closing', array('closeWith')); ?>
             <h2>Moving heads</h2>
-            <p class="text-body-secondary">
-                Pick each head's <b>model</b>, or choose <b>Manual</b> and enter its <b>start channel</b> from xLights.
-                <b>Shutter ch.</b> is the shutter's channel in the fixture's DMX chart (for example 7), and <b>Closed</b> the value
-                that closes it. Air Defender works out the FPP channel.
-            </p>
             <?php
             // Only a warning when a head is set to a model; heads on manual channels don't need FPP's model list.
             $airdefenderUsesModels = false;
@@ -212,12 +214,13 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
             <div class="table-responsive position-relative">
                 <table class="table table-sm align-middle airdefender-heads" id="adHeads">
                     <thead><tr>
-                        <th scope="col">On</th><th scope="col">Name</th><th scope="col">Model</th>
-                        <th scope="col" title="The head's first FPP channel, from xLights">Start<br>ch.</th>
-                        <th scope="col" title="The shutter's channel in the fixture's DMX chart">Shutter<br>ch.</th>
-                        <th scope="col" title="The value that closes the shutter">Closed</th>
-                        <th scope="col" title="The dimmer's channel in the fixture's DMX chart (used when Close with is Dimmer)">Dimmer<br>ch.</th>
-                        <th scope="col">FPP<br>channel</th><th scope="col"><span class="visually-hidden">Remove</span></th>
+                        <th scope="col">On</th><th scope="col">Name</th>
+                        <th scope="col">Model <?php echo airdefender_q("Pick the head's FPP model, or <b>Manual</b> and enter its start channel. <b>Imported</b>: it came from <b>Import models from xLights</b>, and its channels are locked. Head not in the list? In FPP Connect, set the <b>Models</b> column to <b>All</b> (Local leaves out heads on other controllers) and upload again."); ?></th>
+                        <th scope="col">Start<br>ch. <?php echo airdefender_q("The head's first FPP channel, from xLights. Set for you when a model is picked."); ?></th>
+                        <th scope="col">Shutter<br>ch. <?php echo airdefender_q("The shutter's channel in the fixture's DMX chart (for example 7)."); ?></th>
+                        <th scope="col">Closed <?php echo airdefender_q('The shutter value that closes it, 0 to 255.'); ?></th>
+                        <th scope="col">Dimmer<br>ch. <?php echo airdefender_q("The dimmer's channel in the fixture's DMX chart. Used when <b>Close with</b> is <b>Dimmer</b> (held at 0), and by DeadZones for aiming. Empty: the head closes with its shutter."); ?></th>
+                        <th scope="col">FPP<br>channel <?php echo airdefender_q('The channel Air Defender closes, worked out from the above.'); ?></th><th scope="col"><span class="visually-hidden">Remove</span></th>
                     </tr></thead>
                     <tbody>
                     <?php for ($n = 1; $n <= AIRDEFENDER_HEADS; $n++):
@@ -331,20 +334,18 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
                 <button type="button" class="btn btn-sm btn-primary" id="adMhXlApply">Add heads</button>
                 <button type="button" class="btn btn-sm btn-link" id="adMhXlCancel">Cancel</button>
             </div>
-            <div class="form-text mt-2">
-                Head not in the model list? In FPP Connect, set the <b>Models</b> column to <b>All</b> (Local leaves out heads on other controllers) and upload again.
-            </div>
             <!-- Lamp: for the dashboard's Heads page (Lamp on / Lamp off). Only heads with a discharge lamp that doesn't
                  strike by itself need it; leave it empty for LED heads. -->
-            <h3 class="h5 mt-4" id="adLampTitle">Lamp <span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='For the Heads tab&rsquo;s Lamp on / Lamp off, for heads whose lamp doesn&rsquo;t come on by itself. From the fixture&rsquo;s DMX chart: the lamp (or control/reset) channel, the on and off values, and how long to hold them (most fixtures ignore a quick blip). Leave empty for LED heads.'><img src='images/redesign/help-icon.svg' class='icon-help' alt='help'></span></h3>
+            <br>
+            <h2 id="adLampTitle">Lamp <?php echo airdefender_q("For the dashboard Heads tab's <b>Lamp on</b> / <b>Lamp off</b>, for heads with a bulb that has to be struck. Leave empty for LED heads."); ?></h2>
             <div class="table-responsive">
-                <table class="table table-sm align-middle w-auto" id="adLamps" aria-labelledby="adLampTitle">
+                <table class="table table-sm align-middle w-auto airdefender-heads" id="adLamps" aria-labelledby="adLampTitle">
                     <thead><tr>
                         <th scope="col">Head</th>
-                        <th scope="col" title="The lamp or control channel in the fixture's DMX chart">Lamp ch.</th>
-                        <th scope="col" title="The value that strikes the lamp">Lamp on</th>
-                        <th scope="col" title="The value that turns the lamp off">Lamp off</th>
-                        <th scope="col" title="How long the value is held (most fixtures ignore a quick blip)">Hold (s)</th>
+                        <th scope="col">Lamp<br>ch. <?php echo airdefender_q("The lamp (or control/reset) channel in the fixture's DMX chart."); ?></th>
+                        <th scope="col">Lamp<br>on <?php echo airdefender_q('The value that strikes the lamp, 0 to 255.'); ?></th>
+                        <th scope="col">Lamp<br>off <?php echo airdefender_q('The value that turns the lamp off, 0 to 255.'); ?></th>
+                        <th scope="col">Hold<br>(s) <?php echo airdefender_q('How long the value is held, 1 to 30 seconds (most fixtures ignore a quick blip). 15 by default.'); ?></th>
                     </tr></thead>
                     <tbody>
                     <?php for ($n = 1; $n <= AIRDEFENDER_HEADS; $n++):
@@ -366,13 +367,11 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
                     </tbody>
                 </table>
             </div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <label class="form-label mb-0" for="adLampCooldown">After Lamp off, wait</label>
-                <?php $airdefenderCool = (int) airdefender_page_setting('lampCooldown', '5'); ?>
-                <input type="number" class="form-control form-control-sm w-auto" id="adLampCooldown" min="0" max="30" step="1" size="4"
-                    value="<?php echo $airdefenderCool >= 0 && $airdefenderCool <= 30 ? $airdefenderCool : 5; ?>">
-                <span>min before Lamp on</span> <span data-bs-toggle='tooltip' data-bs-html='true' data-bs-placement='auto' data-bs-title='A hot discharge lamp can&rsquo;t strike again, and trying wears it. 0 to 30 minutes; 5 by default.'><img src='images/redesign/help-icon.svg' class='icon-help' alt='help'></span>
-            </div>
+            <?php $airdefenderCool = (int) airdefender_page_setting('lampCooldown', '5');
+            echo "<div class='container-fluid settingsTable settingsGroupTable'>" . airdefender_row('adLampCooldownRow', 'Wait after Lamp off',
+                "<input type='number' class='form-control form-control-sm d-inline-block ad-num3' id='adLampCooldown' min='0' max='30' step='1' value='"
+                . ($airdefenderCool >= 0 && $airdefenderCool <= 30 ? $airdefenderCool : 5) . "'> min "
+                . airdefender_q("Before <b>Lamp on</b> works again. A hot bulb can't strike again, and trying wears it. 0 to 30 minutes; 5 by default.")) . "</div>"; ?>
         </div>
 
         <div class="tab-pane fade" id="ad-when" role="tabpanel" aria-labelledby="ad-when-tab">
@@ -757,6 +756,10 @@ HTML
     #adHeads input[data-field="Start"] { width: 6.5rem; }
     #adHeads input[data-field="Offset"], #adHeads input[data-field="DimmerCh"] { width: 3.75rem; }
     #adHeads input[data-field="ClosedValue"] { width: 4.25rem; }
+    /* Lamp: every box fits 3 digits; the Head column is left as it is. */
+    #adLamps { min-width: 0; }
+    #adLamps input[type="number"], .ad-num3 { min-width: 0; width: 4.25rem; }
+    .airdefender-heads th { vertical-align: bottom; }
 </style>
 
 <script>

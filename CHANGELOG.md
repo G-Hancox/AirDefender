@@ -13,7 +13,8 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
   how many heads it closed, and with what.
 - **Moving heads tab tidied.** Closing is now at the top. The heads table is narrower: each box is sized for what goes
   in it (fixture channels are 1–2 digits, Closed up to 255, start channels up to 7 digits), and **Manual channel** is
-  now just **Manual**.
+  now just **Manual**. The Lamp table matches it: every box fits 3 digits. Explanations moved into the (?) icons on
+  each column, and Lamp and its wait look like the rest of the settings.
 
 ## 1.24.0 (2026-12-14)
 
