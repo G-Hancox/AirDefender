@@ -601,7 +601,7 @@ while (true) {
         }
         if ($h['enabled'] && $h['channel'] !== null) {
             $heads[$h['channel']] = $h['closed'];
-            $headNames[$h['channel']] = "{$h['label']} (ch {$h['channel']}, {$h['kind']})";
+            $headNames[$h['channel']] = "{$h['label']} (ch {$h['channel']}" . ($h['kind'] !== '' ? ", {$h['kind']}" : '') . ")";
         }
         airdefender_log_once("head{$n}", $h['enabled'] && $h['message'] !== '' ? $h['message'] . '.' : null);
     }

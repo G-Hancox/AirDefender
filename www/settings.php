@@ -221,7 +221,7 @@ $airdefenderFeedRows .= airdefender_row('adCompareRow', 'Compare services',
                         <th scope="col">On</th><th scope="col">Name</th>
                         <th scope="col">Model</th>
                         <th scope="col">Start<br>ch.</th>
-                        <th scope="col" id="adOffTh">Shutter<br>ch.</th>
+                        <th scope="col" id="adOffTh">Shutter /<br>Dimmer ch.</th>
                         <th scope="col">Closed</th>
                         <th scope="col">FPP<br>channel</th><th scope="col"><span class="visually-hidden">Remove</span></th>
                     </tr></thead>
@@ -874,20 +874,23 @@ HTML
         if (off > models[model].count) { return [0, 'Past the end of this model (' + models[model].count + ' ch)', 'text-danger']; }
         return [models[model].start + off - 1, 'ch ' + (models[model].start + off - 1), 'text-success-emphasis'];
     }
-    // Shutter or dimmer: a head whose Shutter ch. is its dimmer (DeadZones' Dimmer ch.) closes with the dimmer. Words only.
+    // Shutter or dimmer, only when it's known (words only): the dimmer when the Shutter ch. is the head's dimmer
+    // (DeadZones' Dimmer ch.); the shutter for an Imported head; otherwise '' (a head entered by hand could be either).
     function kindOf(row) {
         var dz = document.querySelector('#adDzHeads tr[data-dz-head="' + row.getAttribute('data-head') + '"] [data-dz-field="DimmerCh"]');
         var d = dz ? parseInt(dz.value, 10) : 0, off = parseInt(field(row, 'Offset').value, 10);
-        return d > 0 && d === off ? 'dimmer' : 'shutter';
+        return d > 0 && d === off ? 'dimmer' : imported(row) ? 'shutter' : '';
     }
+    // "Shutter / Dimmer ch." unless every head that's On is known to be one of them.
     function offHeader() {
-        var kinds = {};
-        rows.forEach(function (r) { if (!r.classList.contains('d-none')) { kinds[kindOf(r)] = 1; } });
-        $id('adOffTh').innerHTML = kinds.dimmer && kinds.shutter ? 'Shutter /<br>Dimmer ch.' : kinds.dimmer ? 'Dimmer<br>ch.' : 'Shutter<br>ch.';
+        var kinds = {}, n = 0;
+        rows.forEach(function (r) { if (!r.classList.contains('d-none') && field(r, 'Enabled').checked) { kinds[kindOf(r) || 'either'] = 1; n++; } });
+        $id('adOffTh').innerHTML = n && !kinds.either && !kinds.shutter ? 'Dimmer<br>ch.'
+            : n && !kinds.either && !kinds.dimmer ? 'Shutter<br>ch.' : 'Shutter /<br>Dimmer ch.';
     }
     function showRow(row) {
         var r = resolve(row), on = field(row, 'Enabled').checked, cell = row.querySelector('[data-result]');
-        cell.textContent = on ? r[1] + (r[0] > 0 ? ' \u00b7 ' + kindOf(row) : '') : 'Off';
+        cell.textContent = on ? r[1] + (r[0] > 0 && kindOf(row) ? ' \u00b7 ' + kindOf(row) : '') : 'Off';
         cell.className = 'small text-nowrap ' + (on ? r[2] : 'text-body-secondary');
         offHeader();
         return r;

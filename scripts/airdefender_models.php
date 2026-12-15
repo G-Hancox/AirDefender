@@ -91,10 +91,12 @@ function airdefender_resolve_head(array $settings, int $n, ?array $models, ?int 
     $closed = max(0, min(255, (int) ($settings["head{$n}ClosedValue"] ?? 0)));
     $fallback = $lastKnown !== null && $lastKnown > 0 ? $lastKnown : ($saved > 0 ? $saved : null);
 
-    // Words only: a head whose Shutter ch. is its dimmer (LED heads) closes with the dimmer.
+    // Words only, when known: the dimmer when the Shutter ch. is the head's dimmer (LED heads); the shutter for an
+    // imported head; '' for one entered by hand (it could be either).
     $dimmer = (int) ($settings["head{$n}DimmerCh"] ?? 0);
+    $imported = $model === '' && trim((string) ($settings["head{$n}Source"] ?? '')) === 'xlights';
     $head = ['enabled' => $truthy, 'label' => $label, 'model' => $model, 'channel' => null, 'closed' => $closed,
-             'kind' => $dimmer > 0 && $dimmer === $offset ? 'dimmer' : 'shutter', 'status' => 'unset', 'message' => ''];
+             'kind' => $dimmer > 0 && $dimmer === $offset ? 'dimmer' : ($imported ? 'shutter' : ''), 'status' => 'unset', 'message' => ''];
 
     if ($model === '') {
         if ($start > 0) {
