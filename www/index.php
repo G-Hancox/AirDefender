@@ -893,10 +893,13 @@ $airdefenderPage = array(
         var dbg = f.debugUntil > 0 ? ' · detailed logging' : '';
         // Cross-check with online: words only when it's missing many (missing some just turns the dish amber).
         var xc = live.xcheck, cg = xc && xc.status === 'many' ? ' \u00b7 Receiver: missing planes' : '';
-        // Your receiver: messages a second and aircraft it's tracking, the way its own map shows them.
-        var rx = f.rx ? (f.rx.msgRate !== null ? ' \u00b7 ' + num(f.rx.msgRate) + '\u00a0msg/s' : '')
+        // Your receiver: messages a second and aircraft it's tracking, the way its own map shows them. Kept short:
+        // "Receiver · 287 msg/s · 41 planes" (live numbers already say it's answering).
+        var phone = window.matchMedia && window.matchMedia('(max-width: 575.98px)').matches;   // "287/s" on a phone
+        var rx = f.rx ? (f.rx.msgRate !== null ? ' \u00b7 ' + num(f.rx.msgRate) + (phone ? '/s' : '\u00a0msg/s') : '')
             + ' \u00b7 ' + f.rx.planes + (f.rx.planes === 1 ? '\u00a0plane' : '\u00a0planes') : '';
-        return (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + rx + ' · answering' + cg : 'not checked yet') + dbg;
+        if (f.rx && !f.onBackup) { label = 'Receiver'; }
+        return (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + rx + (rx ? '' : ' · answering') + cg : 'not checked yet') + dbg;
     }
     var rxDlg = null;
     root.querySelectorAll('[data-rx-open]').forEach(function (b) {

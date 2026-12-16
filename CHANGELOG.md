@@ -2,6 +2,11 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.25.1 (2026-12-16)
+
+- **Sky header fits again.** With your own receiver it now just says *Receiver · 287 msg/s · 41 planes* (the live
+  numbers already say it's answering), and *287/s* on a phone. A backup service still shows its own name.
+
 ## 1.25.0 (2026-12-16)
 
 - **Your receiver's numbers on the dashboard.** With your own receiver answering, the flight data line (Sky card,
