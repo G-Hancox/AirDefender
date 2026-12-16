@@ -2,7 +2,7 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
-## 1.25.0 (2026-12-15)
+## 1.25.0 (2026-12-16)
 
 - **Your receiver's numbers on the dashboard.** With your own receiver answering, the flight data line (Sky card,
   and Lite) shows its **messages a second** and how many **planes** it's tracking: *Your receiver on your network ·
