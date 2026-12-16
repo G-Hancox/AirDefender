@@ -147,7 +147,9 @@ if (!function_exists('airdefender_deadzones_file')) {
                 'tiltRange' => $int("head{$n}TiltRange", 270, 1, 3600),
                 'tiltSlew' => $int("head{$n}TiltSlew", 180, 1, 3600),
                 // For aiming (scripts/airdefender_aim.php): dimmer FPP channel (0 if not set) and the shutter's open value.
-                'dimmer' => ($dim = $int("head{$n}DimmerCh", 0, 1, 512)) ? $start + $dim - 1 : 0,
+                // An LED head's Shutter ch. is its dimmer: then it's only the shutter here, so plane safety and the
+                // DeadZones keep it closed (aiming and the Heads page never drive it as a dimmer on its own).
+                'dimmer' => ($dim = $int("head{$n}DimmerCh", 0, 1, 512)) && $start + $dim - 1 !== (int) $h['channel'] ? $start + $dim - 1 : 0,
                 'open' => max(0, min(255, (int) ($settings["head{$n}ShutterOpen"] ?? 255))),
                 'tiltMin' => max(0, min(255, (float) ($mine['tiltMin'] ?? 0))),
                 'tiltMax' => max(0, min(255, (float) ($mine['tiltMax'] ?? 255))),

@@ -30,4 +30,6 @@ check('no hex: goes by callsign', ($s3['id:NOHEX']['seen'] ?? 0) === 1);
 $r = airdefender_seen_report($s, [$a, ['id' => 'OTHER', 'hex' => 'ffffff']]);
 check('report adds seen / closed to the list', $r[0]['seenN'] === 2 && $r[0]['closedAt'] === [$t + 1000]);
 check('a plane not counted is left alone', !isset($r[1]['seenN']));
+$p = airdefender_seen_prune(['old' => ['seen' => 1, 'closed' => [], 'last' => $t], 'new' => ['seen' => 1, 'closed' => [], 'last' => $t + 43000]], $t + 43201);
+check('not seen for 12 hours: forgotten; recent kept', !isset($p['old']) && isset($p['new']));
 exit($failures ? 1 : 0);

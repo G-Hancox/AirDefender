@@ -498,6 +498,7 @@ $trackKey = '';             // whose track it is: the aircraft holding the heads
 $predictStats = [];         // tonight's Predictive tracking count, in memory only (airdefender_predict_stats)
 $seen = [];                 // this show's seen / closed count per aircraft, in memory only (airdefender_seen.php)
 $seenClosedBy = [];         // planes already counted as closing the heads this time they're closed
+$seenPrunedAt = 0;          // when planes not seen for 12 hours were last forgotten
 $insideNow = false;         // an aircraft inside the limits at the latest check
 
 airdefender_log("Detection loop started (Air Defender " . airdefender_version() . ", pid " . getmypid() . ").");
@@ -946,6 +947,10 @@ while (true) {
             $nearby = airdefender_nearby($lat, $lon, $maxNm, $maxFt, $planes, 40, $predictLines);
             if ($role === 'master') {
                 $seen = airdefender_seen_update($seen, $nearby, $now);
+                if ($now - $seenPrunedAt >= 600) {
+                    $seen = airdefender_seen_prune($seen, $now);
+                    $seenPrunedAt = $now;
+                }
             }
             airdefender_log_once('feed', null);
             $hit = airdefender_find_trigger($lat, $lon, $maxNm, $maxFt, $planes);

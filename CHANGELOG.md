@@ -11,11 +11,14 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 - **How often you've had that aircraft.** The aircraft card has a **This show** line: *seen 5 · closed 2 (7:41 PM,
   8:15 PM)*. Seen is each time it shows up on the radar (again after 10 minutes gone); closed is each time it closed
   the heads (with more than 3, the last 3 times). Matched by ICAO code, so a new callsign is the same plane. In memory
-  only, never written to the SD card; it starts again with each show and after a restart.
+  only, never written to the SD card; it starts again with each show and after a restart (and a plane not seen for 12
+  hours is forgotten, for Air Defender left checking all day).
 - **Works with LED heads out of the box.** Many LED heads have no shutter that closes: their strobe channel only
   strobes. For those, Air Defender uses the **dimmer** at 0. **Import models from xLights** now picks it for you: the
   model's Shutter Channel if it has one (lamp heads), else its Dimmer Channel, else a channel named Dimmer or
   Intensity, at 0. A head with none of those comes in **Off** with a note, so it never sits on channel 1 (often Pan).
+  On a head like that, aiming (DeadZones) and the Heads page treat the channel as its shutter, so a plane or a
+  DeadZone keeps it dark while you're moving it.
   The column reads **Shutter / Dimmer ch.**, so it's clear either one goes there; when every head is imported and
   they're all lamp heads or all LED heads, it narrows to **Shutter ch.** or **Dimmer ch.** Imported heads say what
   they close (`ch 644 · dimmer`), and so does the log: "Closing 2 head(s): MH1 (ch 82454, shutter), MH2 (ch 644,

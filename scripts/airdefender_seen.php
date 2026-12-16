@@ -8,7 +8,8 @@
  * time it starts checking for a show. Aircraft are matched by their ICAO hex, so a new callsign is the same plane.
  */
 
-const AIRDEFENDER_SEEN_GAP_SEC = 600;   // gone this long, then back: a new pass
+const AIRDEFENDER_SEEN_GAP_SEC = 600;      // gone this long, then back: a new pass
+const AIRDEFENDER_SEEN_KEEP_SEC = 43200;   // not seen for 12 hours: forgotten (for Air Defender left checking all day)
 
 /* The plane's key: its hex (top level in the dashboard list, in 'info' in the feed's planes), else its callsign. */
 function airdefender_seen_key(array $p): string
@@ -53,6 +54,17 @@ function airdefender_seen_closed(array $seen, array $trigger, int $now): array
     $e['last'] = $now;
     $e['closed'][] = $now;
     $seen[$k] = $e;
+    return $seen;
+}
+
+/* Forget planes not seen for AIRDEFENDER_SEEN_KEEP_SEC, so a show that never stops doesn't count (or grow) forever. */
+function airdefender_seen_prune(array $seen, int $now): array
+{
+    foreach ($seen as $k => $e) {
+        if ($now - $e['last'] > AIRDEFENDER_SEEN_KEEP_SEC) {
+            unset($seen[$k]);
+        }
+    }
     return $seen;
 }
 

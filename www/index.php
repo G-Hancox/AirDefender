@@ -894,7 +894,7 @@ $airdefenderPage = array(
         // Cross-check with online: words only when it's missing many (missing some just turns the dish amber).
         var xc = live.xcheck, cg = xc && xc.status === 'many' ? ' \u00b7 Receiver: missing planes' : '';
         // Your receiver: messages a second and aircraft it's tracking, the way its own map shows them.
-        var rx = f.rx && !f.onBackup ? (f.rx.msgRate !== null ? ' \u00b7 ' + num(f.rx.msgRate) + '\u00a0msg/s' : '')
+        var rx = f.rx ? (f.rx.msgRate !== null ? ' \u00b7 ' + num(f.rx.msgRate) + '\u00a0msg/s' : '')
             + ' \u00b7 ' + f.rx.planes + (f.rx.planes === 1 ? '\u00a0plane' : '\u00a0planes') : '';
         return (f.lastOkAgo !== null && f.lastOkAgo !== undefined ? label + rx + ' · answering' + cg : 'not checked yet') + dbg;
     }
