@@ -438,6 +438,9 @@ $primaryLast = [];           // the chosen service's last checks (true: answered
 $primaryGood = 0;            // while staying on the backup, its answers in a row
 $probeAt = 0;                // and when to ask it next
 $feedUsed = null;            // the service that gave the last good answer
+$rxStats = null;             // your receiver's last answer: messages total, when, aircraft tracked (airdefender_feed_counts)
+$rxPrev = null;              // the one before, for messages a second
+$rxReport = null;            // what the dashboard shows: ['msgRate' => n|null, 'planes' => n]
 // adsb.lol without a key: today's count (kept in the status file, in memory, so a restart doesn't forget it).
 $lolUsed = airdefender_state_read()['lolUsed'] ?? [];
 $lolUsed = is_array($lolUsed) ? $lolUsed : [];
@@ -679,10 +682,11 @@ while (true) {
     if ($detecting && $now >= $nextFetchAt) {
         $nextFetchAt = $now + $fetchInterval;
 
-        $fetchOneRaw = function (string $template, ?float $nm = null) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm, $lolKey, &$lolUsed, $now, $svcKeys): array {
+        $fetchOneRaw = function (string $template, ?float $nm = null) use ($receiverAddress, &$receiverUrl, $lat, $lon, $feedNm, $lolKey, &$lolUsed, $now, $svcKeys, &$rxStats): array {
             if ($template === AIRDEFENDER_FEED_RECEIVER) {
                 $before = $receiverUrl;
                 [$got, $err] = airdefender_fetch_receiver($receiverAddress, $receiverUrl);
+                $rxStats = $got !== null ? airdefender_feed_stats() : null;
                 if ($receiverUrl !== null && $receiverUrl !== $before) {
                     airdefender_log("Receiver found: reading {$receiverUrl}.");
                 }
@@ -692,6 +696,7 @@ while (true) {
             if (airdefender_is_receiver_feed($template)) {
                 // A receiver on this FPP: refuse data its decoder stopped writing.
                 [$got, $err] = airdefender_fetch_feed($u, AIRDEFENDER_RECEIVER_MAX_AGE_SEC, 4);
+                $rxStats = $got !== null ? airdefender_feed_stats() : null;
                 return [$got, $err, $u];
             }
             if ($template === AIRDEFENDER_FEED_ADSBLOL && $lolKey === '') {
@@ -750,6 +755,7 @@ while (true) {
 
         $planes = null;
         $errors = [];
+        $rxStats = null;
         $feedUsed = $feedTemplate;
         $feedLabel = airdefender_feed_label($feedTemplate);
         $checkStart = microtime(true);
@@ -867,6 +873,14 @@ while (true) {
             }
         } else {
             $feedError = null;
+        }
+        // Your receiver's numbers, when it's the one that answered (a backup service has none).
+        $rxIsUsed = $feedUsed === AIRDEFENDER_FEED_RECEIVER || airdefender_is_receiver_feed((string) $feedUsed);
+        if ($planes !== null && $rxIsUsed && $rxStats !== null) {
+            $rxReport = ['msgRate' => airdefender_rx_rate($rxPrev, $rxStats), 'planes' => $rxStats['planes']];
+        } elseif (!$rxIsUsed || $planes === null) {
+            $rxReport = null;
+            $rxPrev = null;
         }
 
         if ($feedError === null) {
@@ -1224,6 +1238,8 @@ while (true) {
         ] : null,
         'aircraftCount' => $aircraftCount,
         'feedUsed' => $feedUsed ? airdefender_feed_label($feedUsed) : null,
+        // Your receiver, while it's the one answering: messages a second and aircraft it's tracking (null otherwise).
+        'rx' => $role === 'master' && $detecting ? $rxReport : null,
         'feedOnBackup' => $onBackup,
         'lolUsed' => $lolUsed,
         'lolSlow' => $lolSlow,

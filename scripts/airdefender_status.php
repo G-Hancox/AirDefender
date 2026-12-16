@@ -97,6 +97,9 @@ function airdefender_live_status(bool $detailed = false): array
             'lolLeft' => isset($state['lolLeft']) ? (int) $state['lolLeft'] : null,   // adsb.lol without a key: checks left today
             'lolSlow' => !empty($state['lolSlow']),   // and its slow mode: every 30 s, Predictive tracking on
             'debugUntil' => (int) ($state['feedDebugUntil'] ?? 0),   // Detailed feed logging is on until then
+            // Your receiver, while it's answering: messages a second (null until two answers) and aircraft tracked.
+            'rx' => is_array($state['rx'] ?? null) ? ['msgRate' => isset($state['rx']['msgRate']) ? (int) $state['rx']['msgRate'] : null,
+                'planes' => (int) ($state['rx']['planes'] ?? 0)] : null,
         ],
         // Cross-check with online: your own receiver against the backup service (scripts/airdefender_crosscheck.php).
         'xcheck' => is_array($state['xcheck'] ?? null) ? $state['xcheck'] : null,

@@ -288,7 +288,58 @@ function airdefender_fetch_feed(string $url, int $maxAgeSec = 0, int $timeout = 
     if (!array_key_exists('aircraft', $json) && !array_key_exists('ac', $json)) {
         return [null, "That address answered, but not with aircraft data"];
     }
+    airdefender_feed_stats(airdefender_feed_counts($json));
     return [airdefender_parse_aircraft($json), null];
+}
+
+/*
+ * A receiver's own numbers from its aircraft.json, for the dashboard: its running message total (readsb's
+ * "messages") with the time it was written, and how many aircraft it's tracking (heard in the last minute, the way
+ * tar1090 counts them). Online services leave out "messages".
+ */
+function airdefender_feed_counts(array $json): array
+{
+    $list = $json['aircraft'] ?? $json['ac'] ?? [];
+    $planes = 0;
+    foreach (is_array($list) ? $list : [] as $a) {
+        if (is_array($a) && (float) ($a['seen'] ?? 0) <= 60) {
+            $planes++;
+        }
+    }
+    $at = isset($json['now']) && is_numeric($json['now']) ? (float) $json['now'] : null;
+    return ['messages' => isset($json['messages']) && is_numeric($json['messages']) ? (float) $json['messages'] : null,
+            'at' => $at !== null && $at > 1e11 ? $at / 1000 : $at, 'planes' => $planes];
+}
+
+/* The last answer's numbers (airdefender_feed_counts); set by airdefender_fetch_feed. */
+function airdefender_feed_stats(?array $set = null): ?array
+{
+    static $last = null;
+    if ($set !== null) {
+        $last = $set;
+    }
+    return $last;
+}
+
+/*
+ * Messages a second, from two answers' running totals ($prev is kept by the caller between checks). Null until there
+ * are two, when the decoder restarted (the total went down) or no time passed.
+ */
+function airdefender_rx_rate(?array &$prev, array $now): ?int
+{
+    $rate = null;
+    if ($prev !== null && $now['messages'] !== null && $prev['messages'] !== null && $now['at'] !== null && $prev['at'] !== null) {
+        $dt = $now['at'] - $prev['at'];
+        $dm = $now['messages'] - $prev['messages'];
+        if ($dt > 0 && $dm >= 0) {
+            $rate = (int) round($dm / $dt);
+        } elseif ($dt === 0.0 && isset($prev['rate'])) {
+            $rate = $prev['rate'];   // the same file again: keep the last rate
+            return $rate;
+        }
+    }
+    $prev = $now + ['rate' => $rate];
+    return $rate;
 }
 
 /*

@@ -357,6 +357,9 @@ arrows), then press the lock again to save it.
   over 5 minutes), **Missing some** (50 to 84%), **Missing many** (under half: the backup fills in the missing ones
   and FPP warns), or **Too few planes to tell**. Works from the first minute, whatever the traffic; the satellite
   dish beside the flight data line shows it (amber, red) and opens the counts. Nothing is saved.
+- With your own receiver answering, the flight data line also shows how busy it is: **messages a second** it's
+  decoding and how many **planes** it's tracking (heard in the last minute), like its own map shows. Read from the same
+  answer, so it asks the receiver nothing extra.
 - **Heads** (the tab beside Test) shows every head live: the shutter, dimmer, pan and tilt values FPP is sending it,
   and who's holding it (the show, Air Defender, DeadZones or Manual control). It keeps updating during a show. Press
   **Start manual control** and tick the heads to work (MH1, MH2 ... by their number in Settings; **All** ticks every one), and each button works all the ticked heads, while nothing is playing: shutter, dimmer, pan and tilt, **Centre**, and **Lamp on** /

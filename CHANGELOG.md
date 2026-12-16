@@ -4,6 +4,10 @@ Release notes and questions: the [Air Defender Facebook group](https://www.faceb
 
 ## 1.25.0 (2026-12-15)
 
+- **Your receiver's numbers on the dashboard.** With your own receiver answering, the flight data line (Sky card,
+  and Lite) shows its **messages a second** and how many **planes** it's tracking: *Your receiver on your network ·
+  287 msg/s · 41 planes · answering*. Worked out from the answer it already gives each check, so nothing extra is
+  asked of the receiver; gone while a backup service is filling in.
 - **How often you've had that aircraft.** The aircraft card has a **This show** line: *seen 5 · closed 2 (7:41 PM,
   8:15 PM)*. Seen is each time it shows up on the radar (again after 10 minutes gone); closed is each time it closed
   the heads (with more than 3, the last 3 times). Matched by ICAO code, so a new callsign is the same plane. In memory
