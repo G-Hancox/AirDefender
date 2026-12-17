@@ -16,6 +16,7 @@
 
 require_once(__DIR__ . "/airdefender_adsb.php");
 require_once(__DIR__ . "/airdefender_feeds.php");   // AIRDEFENDER_FEED_RECEIVER
+require_once(__DIR__ . "/airdefender_files.php");   // airdefender_write_atomic
 
 // Receiver data older than this means its decoder has probably stopped while
 // its web server goes on serving the last file.
@@ -66,7 +67,48 @@ function airdefender_receiver_host_error(string $host): ?string
             return "{$host} is not on your home network; Air Defender only reads a receiver on your own network";
         }
     }
+    airdefender_receiver_known_ip($host, $ips[0]);
     return null;
+}
+
+/*
+ * The IP a receiver's name (like adsb-feeder.local) last pointed to, for when the name can't be looked up: the
+ * router answers those lookups, so with the router stuck the name fails while the receiver is still right there on
+ * the switch. Remembered in plugindata/AirDefender/receiver_ip.json, written only when it changes (rare: routers
+ * give a device the same address back). $ip given: remember it. Returns the IP for $host, or null.
+ */
+function airdefender_receiver_ip_file(): string
+{
+    require_once(__DIR__ . "/airdefender_deadzones.php");   // airdefender_deadzones_dir: plugindata, or the plugin folder
+    return airdefender_deadzones_dir() . '/receiver_ip.json';
+}
+
+function airdefender_receiver_known_ip(string $host, ?string $ip = null): ?string
+{
+    static $map = null;
+    if ($map === null) {
+        $j = json_decode((string) @file_get_contents(airdefender_receiver_ip_file()), true);
+        $map = is_array($j) ? $j : [];
+    }
+    $host = strtolower(trim($host, '[]'));
+    if ($ip !== null && airdefender_is_local_ip($ip) && ($map[$host] ?? null) !== $ip) {
+        unset($map[$host]);
+        $map[$host] = $ip;
+        $map = array_slice($map, -4, null, true);   // a few names at most
+        airdefender_write_atomic(airdefender_receiver_ip_file(), json_encode($map) . "\n");
+    }
+    $v = $map[$host] ?? null;
+    return is_string($v) && airdefender_is_local_ip($v) ? $v : null;
+}
+
+/* Set when the last look-up used the remembered IP (the name couldn't be found): [name, ip], else null. */
+function airdefender_receiver_via_ip(?array $set = null, bool $clear = false): ?array
+{
+    static $via = null;
+    if ($clear || $set !== null) {
+        $via = $set;
+    }
+    return $via;
 }
 
 /*
@@ -85,6 +127,14 @@ function airdefender_receiver_candidates(string $address): array
         return [[], "\"{$address}\" is not a valid receiver address"];
     }
     $err = airdefender_receiver_host_error($parts['host']);
+    airdefender_receiver_via_ip(null, true);
+    if ($err !== null && strpos($err, "Can't find") === 0 && ($known = airdefender_receiver_known_ip($parts['host'])) !== null) {
+        // The name can't be looked up (router down?): try the address it pointed to last.
+        airdefender_receiver_via_ip([$parts['host'], $known]);
+        $url = preg_replace('#^(https?://)' . preg_quote($parts['host'], '#') . '#i', '${1}' . $known, $url);
+        $parts['host'] = $known;
+        $err = null;
+    }
     if ($err !== null) {
         return [[], $err];
     }
@@ -165,6 +215,9 @@ function airdefender_fetch_receiver(string $address, ?string &$found = null): ar
     }
     $found = null;
     $host = parse_url($urls[0], PHP_URL_HOST);
+    if (($via = airdefender_receiver_via_ip()) !== null) {
+        return [null, "Can't find the receiver {$via[0]} on the network, and it didn't answer at its last address {$via[1]} either"];
+    }
     if (!in_array(true, $open, true)) {
         return [null, "Can't reach the receiver at {$host}: check it is on and the address is right"];
     }

@@ -2,6 +2,15 @@
 
 Release notes and questions: the [Air Defender Facebook group](https://www.facebook.com/groups/1148027754367289).
 
+## 1.25.2 (2026-12-16)
+
+- **Your receiver keeps working when the router goes down.** A receiver set up by name (like `adsb-feeder.local`)
+  needs the router to look that name up, so with the router stuck Air Defender lost the receiver too, even though it
+  was still running on the switch, and (with Close heads if the feed is down on) closed the heads until the router
+  came back. Now it remembers the IP the name points to and, if the name can't be found, reads the receiver at that
+  IP instead: live data the whole time. The log says so once, and Settings shows it under Receiver address
+  (*adsb-feeder.local → 192.168.50.23*). Saved in plugindata only when the IP changes, which is rare.
+
 ## 1.25.1 (2026-12-16)
 
 - **Sky header fits again.** With your own receiver it now just says *Receiver · 287 msg/s · 41 planes* (the live

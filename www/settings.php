@@ -84,6 +84,13 @@ if (in_array(airdefender_page_setting('adsbSourceUrl'), AIRDEFENDER_FEED_LEGACY_
     $pluginSettings['adsbSourceUrl'] = AIRDEFENDER_FEED_RECEIVER;
 }
 
+// The address the receiver's name last pointed to (used if the name can't be looked up): shown under its address.
+require_once(dirname(__DIR__) . "/scripts/airdefender_receiver.php");
+$airdefenderRxAddr = trim((string) ($pluginSettings['receiverAddress'] ?? ''));
+$airdefenderRxHost = (string) parse_url(preg_match('#^https?://#i', $airdefenderRxAddr) ? $airdefenderRxAddr : 'http://' . $airdefenderRxAddr, PHP_URL_HOST);
+$airdefenderRxIp = $airdefenderRxHost !== '' && filter_var(trim($airdefenderRxHost, '[]'), FILTER_VALIDATE_IP) === false
+    ? airdefender_receiver_known_ip($airdefenderRxHost) : null;
+
 // The services, as FPP's select helper takes them: label => value.
 $airdefenderFeedOptions = array_flip(airdefender_feed_options());
 list($airdefenderFppLat, $airdefenderFppLon) = airdefender_fpp_location();
@@ -769,6 +776,15 @@ HTML
 <script>
 (function () {
     var PLUGIN = 'AirDefender';
+    // Under Receiver address: the IP its name last pointed to.
+    (function () {
+        var ip = <?php echo json_encode($airdefenderRxIp); ?>, host = <?php echo json_encode($airdefenderRxHost); ?>, box = document.getElementById('receiverAddress');
+        if (!ip || !box) { return; }
+        var note = document.createElement('div');
+        note.className = 'form-text';
+        note.textContent = host + ' \u2192 ' + ip + ' (used if the name can\u2019t be found, like when the router is down)';
+        box.parentElement.appendChild(note);   // after the (?)
+    })();
     var API = 'plugin.php?plugin=AirDefender&page=www/test_api.php&nopage=1';
     var models = <?php echo json_encode(is_array($airdefenderModels) ? $airdefenderModels : new stdClass()); ?>;
     var modelsKnown = <?php echo $airdefenderModels === null ? 'false' : 'true'; ?>;

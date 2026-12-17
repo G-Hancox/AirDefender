@@ -875,6 +875,9 @@ while (true) {
         } else {
             $feedError = null;
         }
+        // The receiver's name couldn't be looked up, so it was read at the address it last had (logged once).
+        $via = function_exists('airdefender_receiver_via_ip') ? airdefender_receiver_via_ip() : null;
+        airdefender_log_once('rx-via', $via !== null ? "Can't look up {$via[0]} (is the router down?): reading the receiver at its last address, {$via[1]}." : null);
         // Your receiver's numbers, when it's the one that answered (a backup service has none).
         $rxIsUsed = $feedUsed === AIRDEFENDER_FEED_RECEIVER || airdefender_is_receiver_feed((string) $feedUsed);
         if ($planes !== null && $rxIsUsed && $rxStats !== null) {

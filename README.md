@@ -490,6 +490,10 @@ receiver lists every aircraft it hears and Air Defender works out which are near
 3. Press **Ping** beside it under **Compare services**. It finds where the receiver publishes its aircraft list (tar1090, SkyAware or port 8080)
    and shows `OK · N aircraft nearby · reading http://…`.
 
+A name like `adsb-feeder.local` works too. Air Defender remembers the IP that name points to (shown under Receiver
+address), and if the name ever can't be looked up, usually because the router is down while the receiver is still
+running on your switch, it reads the receiver at that IP instead and logs it once. Saved only when the IP changes.
+
 Air Defender only accepts addresses on your home network. If the receiver's decoder stops while its web page keeps
 running, its data goes stale: Air Defender notices after 2 minutes and treats it like a feed that isn't answering.
 Turn on **Close heads if the feed is down** if you want the heads closed whenever that happens: once nothing has
